@@ -1,0 +1,2438 @@
+\documentclass[11pt]{article}
+%\overfullrule=5pt
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\PSL}{PSL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\sn}{sn}
+\DeclareMathOperator{\cn}{cn}
+\DeclareMathOperator{\dn}{dn}
+\newcommand{\Q}{{\mathbb Q}}
+\newcommand{\Z}{{\mathbb Z}}
+\newcommand{\R}{{\mathbb R}}
+\newcommand{\C}{{\mathbb C}}
+\newcommand{\z}{\zeta}
+\newcommand{\al}{\alpha}
+\newcommand{\be}{\beta}
+\newcommand{\ga}{\gamma}
+\newcommand{\om}{\omega}
+\renewcommand{\z}{\zeta}
+\renewcommand{\th}{\theta}
+\newcommand{\G}{\Gamma}
+\newcommand{\new}{\text{new}}
+\newcommand{\T}{\Theta}
+
+\def\kbd#1{{\tt #1}}
+
+\begin{document}
+\pagestyle{plain}
+
+\title{Tutorial for the Pari Library}
+\author{Henri Cohen}
+
+\maketitle
+
+\smallskip
+
+\section{A First Example: Somos Sequences}
+
+This tutorial is meant as a gentle introduction to programming the Pari
+Library, and does not replace fuller courses that may be given. We assume
+reasonable knowledge of the use of the {\tt GP} interpreter, and also
+a reasonable familiarity with the C language: note that I am not at all
+an expert in the C language, but I have been using it to program the Library
+for decades without knowing all the subtleties.
+
+We assume installed the complete source code, for instance from a {\tt GIT}
+repository.
+
+I believe that the best way to start is simply to write a new function for
+{\tt Pari/GP}, and we will comment each step as we go along.
+
+\medskip
+
+{\bf Example 1.} As a reasonably complete simple first example, let us write a
+program which computes Somos sequences. Let us start with the simplest non-trivial
+one, we will generalize later.
+
+The Somos-4 sequence is defined by $a_0=a_1=a_2=a_3=1$, and for $n\ge4$ by the
+recursion
+$$a_n=\dfrac{a_{n-1}a_{n-3}+a_{n-2}^2}{a_{n-4}}$$
+What makes this sequence interesting is that all the $a_n$ are integers, although
+we keep dividing by $a_{n-4}$.
+
+Given an integer $N$, we want to output the $N+1$-component vector
+$(a_0,a_1,\dotsc,a_N)$. Since {\tt GP} vectors start at 1 and not 0 we must
+make shifts by $1$, so a possible {\tt GP} program would be the following:
+
+\begin{verbatim}
+somos4(N)=
+{ my(V);
+  if(N<0,error("N<0 in somos4"));
+  if(N<=3,return(vector(N+1,i,1)));
+  V=vector(N+1);for(i=0,3,V[i+1]=1);
+  for(n=4,N,
+    my(R=V[n]*V[n-2]+V[n-1]^2);
+    if(R%V[n-3],error("Somos4 sequence is not integral ???"));
+    V[n+1]=R/V[n-3]);
+  return(V); }
+\end{verbatim}
+
+We would now like to add this nice function to the GP interpreter. First,
+we have to put the C code which we are going to write \emph{somewhere}.
+Of course we could do everything from scratch, but we are lazy and will use
+the existing Library tree. Since this is an arithmetic function, we will
+add it to one of the arithmetic programs of the Library, which not surprisingly
+are in {\tt src/basemath/arithx.c} with x=1 or 2. Let us add it to {\tt arith2.c}.
+So open that file, and at the end (after the {\tt issquarefree} program) let us
+write our code. We begin as follows:
+
+\medskip
+
+\begin{verbatim}
+GEN
+somos4(long N)
+{
+  GEN V;
+  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
+  if (N <= 3) return const_vec(N + 1, gen_1);
+  V = cgetg(N + 2, t_VEC);
+  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
+\end{verbatim}
+
+\medskip
+
+We first meet the most important word in the Library: {\tt GEN}. All Pari-specific
+objects are {\tt GEN}'s, we will of course see how they are handled. {\tt GEN}
+simply stands for ``GENeric''.
+
+So the above declares a function {\tt somos4} which will return a {\tt GEN} and
+takes as argument an ordinary C long. The first instruction says that we
+will need a vector V (we do not know that it is a vector yet).
+
+The next line shows a primitive but absolutely correct way of handling errors:
+we must have an error if $N<0$, so we use the function {\tt pari\_err(e\_MISC,s)},
+where {\tt s} is any string (MISC means miscellaneous), which tells the program
+that we have made an error, and the effect will be to terminate the program
+after writing the error message ``s''. There are many more possibilities for
+handling errors, but for now this is sufficient.
+
+The next function that we meet is {\tt const\_vec}, which simply creates
+a constant vector. We want it to be full of 1's, and the preexisting
+Pari object {\tt gen\_1} represents 1 as a GEN (there also exists
+{\tt gen\_m2, gen\_m1, gen\_0, gen\_1, gen\_2, ghalf}, as well as
+{\tt gen\_I()}, but for complicated reasons this last one is a function with 0
+arguments).
+
+We now come to the command {\tt cgetg}, here {\tt V = cgetg(N + 2, t\_VEC);},
+which is by far the most important way to construct new Pari objects, in other
+words new {\tt GEN's}. This command \emph{creates} on the Pari stack
+an object which will occupy $N+2$ words. In addition, it fills the code word
+(or words) with the necessary code which will tell the Library that it will be
+a vector, represented by {\tt t\_VEC}. Two crucial things to know about this
+construction: first, although the Library now knows that we will have a vector,
+the components are completely undefined, and trying to access them (we will
+see how) will probably result in a segfault. Note that this is completely
+different from the {\tt GP} function {\tt vector(N+1)} which not only
+creates the vector, but also fills it with zeros (and which is coded in
+the Library as {\tt zerovec(N+1)}). Second, it is essential to
+study the Library manual to know how many codewords are necessary. Many
+Pari types need only ONE codeword, with the essential exception of
+integers (type {\tt t\_INT}) and reals (type {\tt t\_REAL}), which have
+their specific {\tt cgetg} functions called (of course) {\tt cgeti} and
+{\tt cgetr}, as well as polynomials (type {\tt t\_POL}) and power series
+(type {\tt t\_SER}) for instance. So let us forget this for a moment: since a
+vector needs a single codeword, to create an $N+1$-element vector we thus need
+$N+2$ words, explaining the command {\tt V=cgetg(N+2,t\_VEC)}.
+
+The last instruction again involves the universal number 1, {\tt gen\_1}, and
+introduces another essential function, in fact a macro, {\tt gel(V, i + 1)},
+which means the $(i+1)$-st \emph{component} (not codeword) or the vector {\tt V}.
+The reason for the existence of this macro is as follows: we would have
+liked to write simply {\tt V[i + 1]}, and in fact this is correct C
+programming. But a GEN is programmed as {\tt *long}, in other words a pointer to
+long, so {\tt V[i+1]} is a {\tt long}, not a {\tt GEN}, so we would have to
+typecast it as {\tt (GEN)V[i+1]}.
+This macro can be used as here on the left-hand side of an assignment (an
+\emph{lvalue}), or on the right-hand side, so we almost never have to do any
+typecasting.
+
+(Note: we would have liked to have the type GEN to be a pointer also to a GEN,
+but this is not possible in the C-language, although it is possible in other
+languages.)
+
+\medskip
+
+Let us now continue our program:
+
+\begin{verbatim}
+GEN
+somos4(long N)
+{
+  GEN V;
+  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
+  if (N <= 3) return const_vec(N + 1, gen_1);
+  V = cgetg(N + 2, t_VEC);
+  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
+  for (n = 4; n <= N; n++)
+  {
+    GEN R = gadd(gmul(gel(V, n), gel(V, n - 2)), gsqr(gel(V, n - 1)));
+    if (!gequal0(gmod(R, gel(V, n - 3))))
+      pari_err(e_MISC, "Somos4 sequence is not integral ???");
+    gel(V, n + 1) = gdiv(R, gel(V, n - 3));
+  }
+  return V;
+}
+\end{verbatim}
+
+We now meet the standard arithmetic operations such as: addition ({\tt gadd}),
+multiplication ({\tt gmul}), squaring ({\tt gsqr}), division ({\tt gdiv}),
+inversion ({\tt ginv}), remaindering, i.e., modulo (not to be confused with
+INTMODs) ({\tt gmod}), comparison ({\tt gcmp}), as well as the comparison to 0,
+({\tt gequal0}), or to 1 ({\tt gequal1}). The names are usually
+self-explanatory, the initial letter {\tt g} meaning usually that the \emph{result}
+is a {\tt GEN} (except for the comparison operators which return 0 or 1), and the
+arguments are by default also {\tt GEN}'s (we will see below what to do when some of the arguments are {\tt long}s). We will see later the powering function
+{\tt gpow}, which needs some extra information.
+
+Note that a function such as {\tt gadd}, {\tt gmul}, and so on
+require two {\tt GEN} arguments and \emph{creates} a new {\tt GEN} on the
+{\tt Pari} stack. It is possible to avoid creating a new {\tt GEN} using
+other types of functions, but we will not see this here.
+
+Our program is now almost ready, we need of course to add the forgotten
+declaration {\tt long i, n;}. Remember that in the {\tt GP}
+interpreter, loop variables such as {\tt i} and {\tt n} above \emph{should not}
+be declared (using {\tt my()} or {\tt local()}), but of course in C it is
+compulsory.
+
+Also, we will soon see the essential role played by garbage collecting, so we
+should add some instructions to that effect, but for a first simple example
+it is not necessary.
+
+\medskip
+
+Now, how do we use this program from {\tt GP} ? Nothing simpler. Since
+we cleverly have added it to the file {\tt arith2.c} which is in the usual
+tree for compiling the {\tt Pari} source, we simply go the head of the tree,
+usually a directory simply called {\tt pari}, and type {\tt make}. If you
+did not make any typos, it should compile perfectly, and you can now launch
+a new version of {\tt GP}, probably by typing {\tt ./gp}, and to have access
+to your program, you simply use the {\tt install} command of the {\tt GP}
+interpreter, and since we have put our program in the standard Library which
+is the default, there is no need to specify a library, so we simply write
+for instance inside {\tt GP}:
+
+\begin{verbatim}
+? install(somos4, L);
+? somos4(10)
+% = [1, 1, 1, 1, 2, 3, 7, 23, 59, 314, 1529]
+\end{verbatim}
+
+  The install prototype {\tt L} means that the input is a long (as opposed to a
+  {\tt GEN}, which would be coded {\tt G}), and since the output is not specified,
+  by default it is a {\tt GEN}. Note for future reference that if the output
+  had been a {\tt long} or an {\tt int}, the prototype must then \emph{begin}
+  with a lowercase l, for instance {\tt install(myprog, lL)}.
+  We can of course have more complicated prototypes, we will see them in later
+  examples.
+
+\medskip
+
+{\bf Remark.} The above program is given as a simple example of Library
+programming. Very often, programming directly in the Library gives faster
+programs than the corresponding {\tt GP} script, but in the present example
+this is not the case.
+
+\medskip
+
+{\bf Exercise}
+
+\begin{enumerate}
+\item If possible without looking at the above example (or just briefly!)
+  write a similar program for the Somos5 sequence defined by
+  $a_i=1$ for $0\le i\le 4$ and
+  $$a_n=\dfrac{a_{n-1}a_{n-4}+a_{n-2}a_{n-3}}{a_{n-5}}$$
+\item The $k$-th Somos sequence is defined by
+  $a_i=1$ for $0\le i\le k-1$, and
+  $$a_n=\dfrac{\sum_{1\le j\le [k/2]}a_{n-j}a_{n-(k-j)}}{a_{n-k}}\;.$$
+  Write a general program {\tt somos(N, k)} for computing $N$ terms of the $k$-th
+  Somos sequence. Check numerically that the sequence seems integral for
+  $4\le k\le 7$ (this is true but not completely trivial to prove), and not
+  always integral for $k\ge8$.
+\end{enumerate}
+
+\section{Next Example: Computation of an Infinite Series}
+
+You probably know that {\tt Pari/GP} has very powerful numerical summation
+and integration programs such as {\tt sumnum} and {\tt intnum}. Our goal in
+the present example is not to replace or improve these programs (if it was
+reasonably possible, we would have done it), but to show how to program in C
+the sum of a sufficiently rapidly convergent series, so that {\tt sumnum}
+is not necessary, but the more simple minded {\tt suminf} (which sums the
+terms until they are sufficiently small) suffices.
+
+Consider the function of a complex variable
+$$E_2(\tau)=1-24\sum_{n\ge1}\dfrac{nq^n}{1-q^n}\;,\text{\quad where\quad}q=e^{2\pi i\tau}\;.$$
+Even if you do not know the theory of modular forms or elliptic functions,
+you should know that this function is of great importance.
+
+We want to write a program to compute its values for $\Im(\tau)>0$, and for
+now we do not use the modular properties of $E_2$, but simply sum.
+A straightforward {\tt GP} program would be as follows:
+
+\begin{verbatim}
+E2(tau)=
+{ my(q=exp(2*Pi*I*tau));
+  return(1-24*suminf(n=1,n*q^n/(1-q^n))); }
+\end{verbatim}
+
+Translating this into a C program is not completely trivial because the
+{\tt GP} {\tt suminf} function has a more complicated interface than
+we want for the beginning of a tutorial (we will see in Section
+\ref{sec:sum} below how to do this).
+So we will write a longer but more explicit {\tt GP} script, as follows:
+
+\begin{verbatim}
+E2(tau)=
+{ my(q=exp(2*Pi*I*tau),B=getlocalbitprec(),S=0.,n=0,qn=1.);
+  while(exponent(qn)>-B,
+    n++;qn*=q;S+=n*qn/(1-qn));
+  return(1-24*S); }
+\end{verbatim}
+
+A corresponding C program could start as follows:
+
+\begin{verbatim}
+GEN
+E2(GEN tau, long prec)
+{
+  GEN q = gexp(gmul(gmul(gmul(gen_2, mppi(prec)), gen_I()), tau), prec);
+  GEN S = real_0(prec), qn = real_1(prec);
+  long n = 0, B = prec2nbits(prec);
+\end{verbatim}
+
+The first important thing to notice is that, although in {\tt GP} the function
+{\tt E2} has a single variable {\tt tau}, in the C Library it is essential
+to include the default precision {\tt prec} with which the computation will
+be done. Two crucial things to note concerning this: first, {\tt prec} is
+\emph{not} a reserved word, you can call it whatever you like, but when we
+will declare the prototype of {\tt E2} we will write
+{\tt install(E2,Gp)}, and the lowercase {\tt p} indicates that the second
+variable will be the precision of the computation.
+
+Second, if the computation involves only inexact real or complex numbers,
+the computation will be done with the accuracy of the \emph{input}, so
+{\tt prec} will be ignored, but nonetheless must be included in the function
+definition. Consider for instance the exponential function {\tt gexp}, with
+prototype {\tt GEN gexp(GEN z, long prec)}. If you call {\tt gexp(gen\_1, prec)},
+it absolutely needs to know {\tt prec} to perform the computation. On the
+contrary, if you call {\tt gexp(mppi(precold), prec)}, where {\tt mppi(precold)}
+computes $\pi$ to accuracy {\tt precold}, then {\tt prec} will be ignored,
+and the computation of the exponential will be done with the accuracy
+{\tt precold}.
+
+\smallskip
+
+The computation of {\tt q} in the next line looks complicated, but we have
+written it in this way so that everything is explicit. We will see that
+the Library has shortcuts (macros or inline functions) which will make
+programming much simpler.
+
+The quantity $2\pi i$ involves three constants $2$, $\pi$, and $i$.
+We have seen that $2$ is represented by {\tt gen\_2}. However, multiplying
+by $2$ or a power of $2$ is so common that the function {\tt gmul2n} exists
+for this purpose: writing {\tt gmul2n(z, k)} multiplies {\tt z} (which must
+be a {\tt GEN}), by $2^k$, where {\tt k} must be a {\tt long} (positive
+or negative).
+
+The ``constant'' $\pi$ depends of course on the desired accuracy, so is not
+really a constant but a function {\tt mppi(prec)} of the unique variable
+{\tt prec}. Finally, the constant {\tt i} is represented as the $0$-variable
+function {\tt gen\_I()}. Now since $2\pi i$ is so often encountered in
+mathematics, the Library has a short-hand for it: the function
+{\tt PiI2n(long n, long prec)} computes $2^n\pi i$ (in passing, note that
+{\tt Pi2n(long n, prec)} computes $2^n\pi$). Thus instead of
+{\tt gmul(gmul(gen\_2, mppi(prec)), gen\_I())}, we will simply write
+{\tt PiI2n(1, prec)}.
+
+\smallskip
+
+On the next line, we initialize {\tt S} to $0.$ and {\tt qn} to $1.$. In fact,
+in the present example it would not have mattered if we initialized them to
+$0$ ({\tt S=gen\_0}) and $1$ ({\tt qn=gen\_1}), but in other circumstances it
+is essential to initialize to real numbers (think of the difference between
+{\tt sum(n=1,1000000,1/n)} and {\tt sum(n=1,1000000,1/n,0.)}). This is done
+using the functions {\tt real\_0} and {\tt real\_1}. Note for more advanced
+readers: {\tt real\_1} is really useful, but it is in general bad practice to
+use {\tt real\_0}, but let us forget this in this example.
+
+The last line contains the macro {\tt prec2nbits}. Now I must admit that I
+don't really understand if {\tt prec} stands for the number of words occupied
+by a real number ({\tt prec = 4} at 38D on a 64 bit machine) or the number
+of bits of accuracy ({\tt prec = 128} at 38D). It doesn't matter,
+{\tt prec2nbits} does know, so $B$ will always be the number of bits. In
+this example I believe that {\tt B=prec} would also work, but let us be safe.
+We now continue our program, after simplifying the first instruction.
+
+\smallskip
+
+\begin{verbatim}
+GEN
+E2(GEN tau, long prec)
+{
+  GEN q = gexp(gmul(PiI2n(1, prec), tau), prec);
+  GEN S = real_0(prec), qn = real_1(prec);
+  long n = 0, B = prec2nbits(prec);
+  while (gexpo(qn) > -B)
+  {
+    n++; qn = gmul(qn, q);
+    S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
+  }
+  return gsubsg(1, gmulsg(24, S));
+}
+\end{verbatim}
+
+The function {\tt gexpo} is for all practical purposes the same as the
+{\tt GP} function {\tt exponent}. The new functions that we meet are
+{\tt gsubsg} and {\tt gmulsg}, where the letter {\tt s} stands for
+``single'', meaning a C {\tt long}, and of course {\tt g} for {\tt GEN}.
+Thus for all the standard arithmetic operations {\tt gadd}, {\tt gsub}, etc...,
+adding the suffix {\tt sg} means that the first operand will be a {\tt long}
+(i.e., not a {\tt GEN}), adding the suffix {\tt gs} would mean that the second
+operand is a {\tt long}, and even adding the suffix {\tt ss} would mean that
+both operands are {\tt long}s, the result still being a {\tt GEN}.
+
+As before, include this in the Library tree, for instance at the end of
+{\tt src/basemath/trans3.c}, compile it, and install it in the modified
+{\tt GP} by {\tt install(E2, Gp)}, where the letter {\tt p} is essential
+to indicate the variable {\tt prec}. For instance, check that
+$E_2(i)=3/\pi$.
+
+\medskip
+
+{\bf Exercise}
+
+\begin{enumerate}
+\item For $k\ge2$ an even integer, define
+  $$E_k(\tau)=1-\dfrac{2k}{B_k}\sum_{n\ge1}n^{k-1}\dfrac{q^n}{1-q^n}\;,\text{\quad where\quad}q=e^{2\pi i\tau}\;.$$
+  Write a more general program {\tt E(k,tau,prec)} which computes this
+  quantity. Type {\tt ??bernfrac} under {\tt GP} to see how to call the
+  $k$-th Bernoulli number $B_k$.
+\item Improve your program by replacing $q^n/(1-q^n)$ by $1/(q^{-n}-1)$.
+\item For a few complex values of $\tau$, check for instance that
+  $E_4(\tau)^2=E_8(\tau)$ and $E_4(\tau)E_6(\tau)=E_{10}(\tau)$.
+\end{enumerate}
+
+For this last question, you will of course write simple {\tt GP} commands.
+It is however essential to know how to create complex numbers in the Library.
+Assume you want to create the complex number $a+bi$, where $a$ and $b$ are
+real numbers represented as {\tt GEN}'s (usually if not always of type
+{\tt t\_INT}, {\tt t\_FRAC}, or {\tt t\_REAL}).
+There are two equivalent methods: the lazy method is simply
+to write {\tt z=mkcomplex(a, b)}. The completely explicit method would be
+to use explicitly the internal structure of complex numbers as follows:
+\begin{verbatim}
+z = cgetg(3, t_COMPLEX);
+gel(z,1) = a; gel(z, 2) = b;
+\end{verbatim}
+
+Although semantically correct, it would be \emph{very bad} practice to write
+
+\centerline{\tt z = gadd(a, gmul(b, gen\_I())); }
+
+\section{Same Example, with Garbage Collecting}
+
+We now come to one of the most subtle but crucial part of Library programming,
+garbage collecting.
+
+We keep the {\tt E2} example given above, installed in {\tt GP}. Under
+{\tt GP}, type the following:
+
+\begin{verbatim}
+? install(E2,Gp)
+? \p10000
+? E2(I/100);
+\end{verbatim}
+
+Since we were not at all clever, choosing $\tau=i/100$ will give a very
+slowly convergent series, so this should require a ridiculous 30 or so seconds,
+while if we had been clever and used the modular properties of $E_2$, it would
+have required less than 0.5 seconds. But
+that is not the point: before the program even finishes, you will (probably)
+get warnings from {\tt GP} that it needs to increase the stack size, and
+in fact if your defaults sizes are small, the program may even abort
+before finishing.
+
+To avoid this, we need some way to do garbage collecting during the
+computation. Indeed, the variables {\tt qn} and {\tt S} change at each
+iteration, so we can delete all previous values as we go along.
+
+Before doing this, let us consider the following modification to our program:
+
+\begin{verbatim}
+GEN
+E2new(GEN tau, long prec)
+{
+  pari_sp av = avma;
+  return gc_GEN(av, E2(tau, prec));
+}
+\end{verbatim}
+
+\noindent
+(of course in practice we do not create a new function but simply include
+the first instruction at the beginning and the second at the end of
+the initial program {\tt E2}). We meet here the two basic constructs of
+garbage collection: there is a reserved identifier {\tt avma} (for AVailable
+Memory Address) which at all times, as its name indicates, contains the first
+available address where {\tt Pari} can create new objects. Although this is
+of course a pointer to {\tt long}, for good programming practice we MUST
+use the specific type {\tt pari\_sp} meaning Pari stack pointer. Thus, to
+do garbage collecting the first thing to do is to keep the initial value of
+{\tt avma} in some variable, here {\tt av}.
+
+The second thing to do is to clear the garbage generated by the computations
+in the function. In most cases this is done with the simple function
+{\tt gc\_GEN}: the instruction {\tt gc\_GEN(av, z)} clears everything
+that you have computed before {\tt z} itself, and then {\tt copies} the
+value of {\tt z} at the initial available address {\tt av} and returns
+this copy. Thus, assuming
+{\tt z} was created before, this is identical to {\tt gcopy(z)}, where
+{\tt gcopy(z)} is the Library instruction which creates a new copy {\tt z}
+and all its components beginning at the first available address.
+
+\medskip
+
+{\bf Exercise.}
+
+In a {\tt GP} session where the above functions have been {\tt install}ed,
+type {\tt 1}, then {\tt $\backslash$x}. You will see a description in hexadecimal of the
+last computed expression in your session, i.e., {\tt 1} and in particular the
+first hex number is the Andres of that expression. Now call {\tt E2(I)},
+and again {\tt $\backslash$x}. The difference between the two addresses (minus the space
+occupied by {\tt 1}) will be the size occupied by your computation. This
+should be around 19600 bytes. Now do the same, but call {\tt E2new(I)}
+instead. Here the difference should be around 1744 bytes. The difference
+is not negligible, and of course if it accumulates, the stack will soon
+overflow.
+
+\smallskip
+
+Let us come back to the initial problem of stack overflow \emph{during}
+the computation of {\tt E2}. Here we need to save both the values of
+{\tt qn} and {\tt S}. A very clumsy (but perfectly correct) way of doing
+this is to use a temporary Pari vector variable containing both and
+doing the garbage collecting on this vector. Also, note that we want to
+keep the value of {\tt q}, so we cannot do the inner garbage collecting
+using {\tt av}, but we need a new stack pointer which is set \emph{after}
+the creation of {\tt q}. We could thus write something like this:
+
+\begin{verbatim}
+GEN
+E2(GEN tau, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN q = gexp(gmul(PiI2n(1, prec), tau), prec);
+  GEN S = real_0(prec), qn = real_1(prec);
+  long n = 0, B = prec2nbits(prec);
+  av2 = avma;
+  while (gexpo(qn) > -B)
+  {
+    GEN qnS;
+    n++; qn = gmul(qn, q);
+    S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
+    qnS = gc_GEN(av2, mkvec2(qn, S));
+    qn = gel(qnS, 1); S = gel(qnS, 2);
+  }
+  return gc_GEN(av, gsubsg(1, gmulsg(24, S)));
+}
+\end{verbatim}
+
+In this program, we use the function {\tt mkvec2} which creates a vector
+with 2 {\tt GEN} components (there also exist {\tt mkvec}, {\tt mkvec3},
+{\tt mkvec4}, {\tt mkvec5}, and {\tt mkvecn}). An instruction of the form
+{\tt z = mkvec2(qn, S)} is essentially equivalent to
+{\tt z = cgetg(3, t\_VEC); gel(z, 1) = qn; gel(z, 2) = S;}. Note that these
+are \emph{not} copies of {\tt qn} and {\tt S}, but simply pointers to their
+location, so they would be destroyed by
+garbage collecting. Luckily, {\tt gc\_GEN} does do this copying, so is safe.
+But (see below) other garbage collecting functions such as {\tt gerepileupto}
+do \emph{not} copy, so cannot be used with {\tt mkvecx}.
+
+You can now try the same experiment as before, calling this at 10000D with
+$\tau=i/100$, it will indeed still require around 30s, but there will be no
+more warnings concerning the stack.
+
+Now since this is an extremely frequent occurrence, the Library has of course
+considerably simplified this clumsy process. Instead of introducing
+a temporary variable {\tt qnS} and writing the complicated last line of
+the while loop, we use the command {\tt gerepileall} (sorry for the dual
+French-English name!) as follows:
+
+\begin{verbatim}
+gerepileall(av2, 2, &qn, &Sn);
+\end{verbatim}
+
+This is equivalent to the last line above of the while loop. The number $2$
+indicates the number of variables to be kept, and of course do not forget
+the {\tt \&} sign, since {\tt qn} and {\tt Sn} will be moved, so we not only
+need to know their values but also their addresses.
+
+There is still something a little stupid in the above program. Sure, the
+garbage accumulates, but not that much, so it is a waste of time to do
+the garbage collecting at \emph{each} loop. We could be clever, and only do
+it every 100 loops, say (try it!). If you do try it, you will notice that
+the program indeed runs faster since we have suppressed almost all garbage
+collection, but only \emph{slightly} faster (maybe 1 or 2\%). This is because
+the garbage handling of {\tt pari/GP} (essentially all the functions
+starting with {\tt gerepile} or {\tt gc\_}) is extremely efficient compared
+to other methods, used by almost all other systems.
+
+We can do something more elegant than that by using the function
+{\tt gc\_needed}: we write:
+
+\begin{verbatim}
+if(gc_needed(av2, 1) gerepileall(av2, 2, &qn, &S); 
+\end{verbatim}
+
+This instruction says that if $50\%$ of the stack is full, one should do
+a garbage collect (note: the integer $1$ in {\tt gc\_needed} can be changed to
+$2$ or more (which changes what proportion of the stack you allow to fill), but
+apart for very special needs, $1$ is sufficient).
+
+The final program is thus:
+
+\begin{verbatim}
+GEN
+E2(GEN tau, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN q = gexp(gmul(PiI2n(1, prec), tau), prec);
+  GEN S = real_0(prec), qn = real_1(prec);
+  long n = 0, B = prec2nbits(prec);
+  av2 = avma;
+  while (gexpo(qn) > -B)
+  {
+    n++; qn = gmul(qn, q);
+    S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
+    if (gc_needed(av2, 1)) gerepileall(av2, 2, &qn, &S);
+  }
+  return gc_GEN(av, gsubsg(1, gmulsg(24, S)));
+}
+\end{verbatim}
+
+Of course since this is such an important function, a much faster
+implementation of this program {\tt E2} and the more general program
+{\tt E} written in the above exercise, already exist in the {\tt Pari}
+Library under the name {\tt cxEk}, which must be installed under {\tt GP}
+or accessed using the {\tt GP} function {\tt elleisnum}, which however
+multiplies the result by suitable constants.
+
+\section{Next Example: Gegenbauer Polynomials}\label{sec:gegen}
+
+There exist many preprogrammed polynomial families in {\tt Pari/GP} such as
+{\tt pollegendre}, {\tt polchebyshev}, {\tt polhermite}, etc...
+Let us add one more: the Gegenbauer polynomials, defined by
+$$C_n^{\al}(x)=\sum_{0\le k\le\lfloor n/2\rfloor}(-1)^k\dfrac{(\al)_{n-k}}{k!(n-2k)!}(2x)^{n-2k}\;,$$
+where $(\al)_m=\al(\al+1)\cdots(\al+m-1)$ is the rising Pochhammer symbol. A naive
+{\tt GP} implementation is as follows:
+
+\begin{verbatim}
+poch(a,m)=prod(j=0,m-1,a+j);
+
+polgegen(a,n)=sum(k=0,n\2,(-1)^k*poch(a,n-k)/(k!*(n-2*k)!)*(2*'x)^(n-2*k));
+\end{verbatim}
+
+To see how to convert this into a C program for the Library, the only new
+thing to learn is how to represent the variable {\tt 'x} (or any other variable).
+This is simply done using the function {\tt pol\_x(long v)}, where {\tt v} is
+the variable number. For now, you only need to know that there exist two predefined
+variables: {\tt 'x} and {\tt 'y}, with respective variable numbers $0$ and $1$.
+There also exist {\tt pol\_0(long v)} and {\tt pol\_1(long v)} which
+create the constant polynomials 0 and 1 in the variable number {\tt v}.
+
+We give directly the full program, including garbage collection,
+as follows (evidently we should use Horner's rule, and more clever computation
+of the coefficients, but we are giving a simple example so no optimization),
+and will comment after:
+
+\begin{verbatim}
+GEN
+poch(GEN a, long m)
+{
+  GEN P = gen_1;
+  long j;
+  for (j = 0; j < m; j++) P = gmul(gaddgs(a, j), P);
+  return P;
+}
+
+GEN
+polgegen(GEN a, long n)
+{
+  pari_sp av = avma;
+  GEN P = gen_0, X2 = gmul2n(pol_x(0), 1);
+  long k;
+  for (k = 0; k <= n/2; k++)
+  {
+    GEN C;
+    C = gdiv(poch(a, n - k), gmul(mpfact(k), mpfact(n - 2*k)));
+    C = gmul(C, gpowgs(X2, n - 2*k));
+    if (odd(k)) C = gneg(C);
+    P = gadd(P, C);
+  }
+  return gc_GEN(av, P);
+}
+\end{verbatim}
+
+Comments on these programs. The {\tt poch} program is straightforward. For
+{\tt polgegen}, we first set {\tt X2} equal to {\tt 2x} (I usually
+reserve the variable {\tt X} for {\tt x} itself). The {\tt for}
+loop used to perform the summation has the variable k going up to {\tt n/2},
+but remember that in C, {\tt n/2} is computed as the integer part of {\tt n/2},
+while in {\tt GP}, {\tt n/2} would be a fraction if {\tt n} is odd, so we
+needed to write {\tt n$\backslash$2} in the {\tt GP} script (in fact {\tt n/2}
+would also have worked, but less elegant).
+
+In the program we meet several new functions: first {\tt mpfact}, which is the
+ordinary factorial function giving an \emph{integer}, i.e., a {\tt t\_INT}. Very
+often (not here), the factorials are large, and it is sufficient to have
+approximations as real numbers (as opposed to integers): in that case, you should
+use the function {\tt mpfactr}, which returns a {\tt t\_REAL}.
+
+Second, the function {\tt gpowgs}. As its last two letters implies, it takes
+two arguments, the first a {\tt GEN}, the second a C long. Concerning this:
+the most general powering function is (of course) {\tt gpow}. But in general,
+we compute $x^y$ as $\exp(y\log(x))$, so we need to specify the working accuracy,
+so {\tt gpow} has three variables {\tt gpow(GEN x, GEN y, long prec)}.
+But when $y$ is a C {\tt long}, we compute $x^y$ by the binary powering algorithm,
+so there is no need for {\tt prec}, and the prototype for {\tt gpowgs} is thus
+simply {\tt gpowgs(GEN x, long y)} (if $y$ is a {\tt t\_INT}, one also
+uses the binary powering algorithm, so {\tt prec} is ignored, and you may
+write {\tt gpow(GEN x, GEN y, 0)}, or better, use the specific function
+{\tt powgi}).
+
+Concerning the necessity of a {\tt prec}
+variable, a useful hint: in some cases, even though a function may
+\emph{require} a precision variable such as {\tt prec}, we may want either
+to ignore it completely, or to perform the computation to low accuracy
+(typical example: using a nontrivial formula you want to compute the number of
+terms necessary to obtain a certain accuracy in a computation. You could do
+the computation using C {\tt double}, but you can also do it in the Library
+with low precision). You have available for this purpose some predefined
+{\tt prec}'s, the most useful being {\tt DEFAULTPREC}, which is 64 bits, so
+slightly more than a C {\tt double} which is 52 bits.
+
+The last two new functions that we meet in the program are {\tt gneg} (negation)
+and {\tt odd}. Instead of {\tt odd(k)} we could have written {\tt k\%2}, or
+better {\tt k\&1L}, but {\tt odd(k)} is clearer. Note that this applies to C
+longs: for {\tt GEN} integers you have the function {\tt mpodd}.
+
+\medskip
+
+Since this example is about polynomials, here is some more detailed information
+and more useful functions for dealing with them. Let us assume that
+the {\tt GEN} variable {\tt P} is of type {\tt t\_POL}, a polynomial. The
+following functions, given with their prototypes, are essential (apart from
+{\tt varn}, their names are identical to the {\tt GP} names):
+
+\smallskip
+
+{\tt long varn(P)}: the variable number of the main variable of {\tt P},
+so that the variable itself of {\tt P} is {\tt pol\_x(varn(P))}.
+
+\smallskip
+
+{\tt long poldegree(GEN P, long v)}: degree of {\tt P} with respect to the variable
+{\tt v}. Here and everywhere else, {\tt v = -1} codes for the main variable of
+{\tt P}. If the polynomial is in the variable {\tt 'x}, you can also put {\tt v=0}.
+
+\smallskip
+
+{\tt GEN polcoef(GEN P, long n, long v)}: coefficient of degree {\tt n} in
+the variable {\tt v} of the polynomial {\tt P}.
+
+\smallskip
+
+{\tt GEN pollead(GEN P, long v)}: leading coefficient with respect to {\tt v}.
+
+\medskip
+
+More technical information: a polynomial has \emph{two} codewords and not one.
+The second codeword contains two items of information: first and foremost
+the variable number {\tt v}. And second, a bit indicating whether the polynomial
+is identically 0 or not. For instance, the {\tt pol\_x} function is programmed as
+follows:
+
+\begin{verbatim}
+GEN
+pol_x(long v)
+{
+  GEN p = cgetg(4, t_POL); /* 4 = 2 codewords + 2 coefficients */
+  p[1] = evalsigne(1) | evalvarn(v); /* set sign to nonzero and variable to v */
+  gel(p, 2) = gen_0; gel(p, 3) = gen_1; /* coefficients 0*x^0 + 1*x^1 */
+  return p;
+}
+\end{verbatim}
+
+Note: as creators of the Library, we can program in the way we like, and
+for instance in the above we use {\tt gel} to avoid explicit typecasts. But for
+good Library programming practice the
+use of the macro {\tt gel} should \emph{absolutely be reserved} for vectors,
+or possibly matrices and lists, where it
+is assumed that the number of codewords is one, and not two. If you do use
+{\tt gel} for polynomials (we \emph{strongly} insist that you should not),
+{\tt gel(P, m)} will give you the coefficient of $x^{m-1}$. In fact, this is
+as good a time as any to give the list of accessors to the components of
+types of {\tt GEN's}, including many that we have not met:
+
+\smallskip
+
+For {\tt V} of type {\tt t\_VEC} (vector) or {\tt t\_COL} (column vector),
+{\tt V[i]} is accessed by {\tt gel(V, i)}. For {\tt V} of type
+{\tt t\_VECSMALL}, one access {\tt V[i]} directly by {\tt V[i]}.
+
+\smallskip
+
+If the vector or column vector {\tt V} has components which are themselves
+vectors or column vectors, to access {\tt V[i][j]} you use {\tt gmael(V, i, j)}
+(there also exists {\tt gmael3}, etc...).
+
+\smallskip
+
+For {\tt M} of type {\tt t\_MAT}, you can use the macro {\tt gel(M, j)} to
+access the $j$th \emph{column} of {\tt M}, since a matrix is implemented as
+a vector of columns. There is no macro to access the $i$th row (as an
+exercise, you may want to write a function which does that). To access an
+individual entry (line $i$, column $j$) of the matrix, you could use {\tt gmael},
+since we know that a matrix is a vector of columns, but as {\tt gmael(j, i)}
+with $i$ and $j$ exchanged, which is not very elegant. Instead, use the macro
+{\tt gcoeff(i, j)}.
+
+For {\tt P} of type {\tt t\_POL} or {\tt t\_SER}, use the macro
+{\tt polcoef}.
+
+For {\tt Q} of type {\tt t\_FRAC} or {\tt t\_RFRAC}, use the functions
+{\tt numer} and {\tt denom} for the numerator and denominator. You could
+of course use {\tt gel(Q, 1)} and {\tt gel(Q, 2)}, but this is very bad
+programming practice, and in fact would \emph{crash} if at some point the
+fraction has simplified to an integer or polynomial.
+
+For {\tt z} of type {\tt t\_COMPLEX}, use the functions {\tt real\_i} and
+{\tt imag\_i}. Same remark as above: do \emph{not} use the {\tt gel} macro.
+Note that the functions {\tt greal} and {\tt gimag} create
+a \emph{copy} of the component you want to access, which is less efficient.
+
+\medskip
+
+{\bf Exercise}. As all orthogonal polynomials, the Gegenbauer polynomials
+satisfy a linear recursion, more precisely $C_0^{\al}(x)=1$,
+$C_1^{(\al)}(x)=2\al x$, and for $n\ge2$:
+$$C_n^{\al}(x)=\dfrac{1}{n}\left(2x(n+\al-1)C_{n-1}^{\al}-(n+2\al-2)C_{n-2}^{\al}\right)$$
+Write a C program to compute a vector of the first $N$ Gegenbauer polynomials
+using this recursion.
+
+\section{Interlude: Using C {\tt long}s and {\tt ulong}s in the Library}
+
+It is of course essential for efficiency to use C {\tt long}s or
+{\tt ulong}s as much as possible. Before seeing the specific tools
+that {\tt Pari} has for this purpose, some important warnings.
+
+If the operations that you perform can hold in the C {\tt long} or
+{\tt ulong} (unsigned long) types, you can (and should) of course
+use directly the C operations. Remember, however that they differ in
+several respects. First, in C division always gives the quotient:
+{\tt 1/2} in C gives 0, while in {\tt GP} it is equal to $1/2$.
+Second, and this is in my opinion a flaw in the initial design of C, as in
+most other programming languages: 
+division involving negative integers \emph{truncate} instead of
+taking the \emph{floor}. Thus all of {\tt (-7)/3}, {\tt 7/(-3)},
+and {\tt -7/3} give $-2$, and not $-3$. Same remarks of course for
+the remaindering operator $\%$. Also, do not abuse of {\tt ulong} as
+opposed to {\tt long}: it may happen that some functions which you
+think returns only nonnegative integers may also return negative ones,
+in which case combining this result with an {\tt ulong} will create
+nonsense. In preparing this tutorial I got stung by this bug because
+of the {\tt cbezout} function, see the {\tt iswolstenfast} program in
+Section \ref{sec:wolsten} below.
+
+Second, the powering symbol \verb!^! used in {\tt GP} means something completely
+different in C. If you want to compute $x^y$ where $x$ and $y$ are unsigned C
+{\tt long}s,
+you can use {\tt ulong upowuu(ulong x, ulong y)} if you are sure that the
+result will fit in an {\tt ulong}, and otherwise {\tt GEN powuu}
+(note: {\tt powss} does not exist).
+
+Third, do not confuse C {\tt array}s with {\tt Pari} vectors of
+type {\tt t\_VEC} or even {\tt t\_VECSMALL}. If you do not use at all
+any constructs using {\tt GEN}s you may of course use C arrays as much
+as you like, but it is essentially impossible (or at least strongly
+ill advised) to mix C arrays and {\tt Pari} vectors.
+
+\smallskip
+
+The Library gives you a few functions which compensate for the lack
+of the corresponding operations in C, and which have two {\tt long}
+arguments and returns a {\tt long} (similar functions exist for
+{\tt ulong}): {\tt smodss} (the true remainder), {\tt sdivss\_rem} (the
+true Euclidean division with remainder), {\tt maxss} and
+{\tt minss} (which should have been called {\tt smaxss} and {\tt sminss}
+since the corresponding functions on {\tt GEN}s are {\tt gmax} and
+{\tt gmin}).
+
+In addition, as you know from {\tt GP} itself, there is the
+{\tt t\_VECSMALL} type, which is a vector which contains only C
+{\tt longs} (as mentioned above, do \emph{not} confuse this with
+C arrays). Note that since the contents of a {\tt t\_VECSMALL} are
+not {\tt GENs}, to access or to fill such a vector you must
+\emph{not} use the {\tt gel} (Gen ELement) macro, otherwise you will
+get a type mismatch, but simply ordinary C vector notation: for instance
+\begin{verbatim}
+GEN V = cgetg(11, t_VECSMALL);
+for(i = 1; i <= 10; i++) V[i] = i*i;
+\end{verbatim}
+
+Note that, as in {\tt GP}, operations on {\tt t\_VECSMALL}s are rather
+limited, much less than on {\tt t\_VEC}s.
+
+\smallskip
+
+\section{Next Examples: Divisors, Factoring}
+
+After all, initially {\tt Pari} was designed to help number theorists,
+so we are going to give a few easy examples coming from number theory,
+and the C-functions that we can use.
+
+Recall that in our second example we defined
+$E_2(\tau)=1-24\sum_{n\ge1}nq^n/(1-q^n)$ with $q=e^{2\pi i\tau}$. If we
+expand the power series, we have in fact
+$$E_2(\tau)=1-24\sum_{n\ge1}\sigma_1(n)q^n\;,$$
+where more generally $\sigma_k(n)$ is the sum of the $k$th power of
+the (positive) divisors of $n$. This last function is of course
+preprogrammed in the Library.
+
+The main functions dealing with factoring and divisors are
+(not surprisingly) {\tt factor} and {\tt divisors}. But let us see
+this in more detail: the general factoring program (at least over $\Q$
+or $\Q(X)$) is called in C simply {\tt factor}, as in {\tt GP}. This
+is a very sophisticated program since the underlying domain can be
+almost anything. If we are dealing with integers, it is more elegant
+(although not compulsory) to use the specific programs available in
+that case: {\tt Z\_factor} if the input is a {\tt t\_INT}, or
+{\tt factoru} if the input is a C {\tt ulong} (in both cases the
+result is a 2-column matrix, hence a {\tt GEN}).
+
+Of course, once known the factorization (of an integer, say), it is
+easy (but not completely trivial) to obtain its divisors. The Library
+provides the function {\tt divisors} if the input is a {\tt t\_INT}
+(more general {\tt GEN}s such as {\tt t\_POL}s are of course also supported),
+and {\tt divisorsu} if the input is a C {\tt ulong}. In the first case
+the result is a {\tt t\_VEC}, but in the second case, since all the
+divisors are also {\tt ulong}s, the result is a {\tt t\_VECSMALL}.
+
+Thus, the $\sigma_k$ function could be reprogrammed as follows, assuming
+that the input is an {\tt ulong}:
+\begin{verbatim}
+GEN
+mysigma(ulong n, long k)
+{
+  pari_sp av = avma;
+  GEN D = divisorsu(n), S = gen_0;
+  long i;
+  for (i = 1; i < lg(D); i++) S = gadd(S, powuu(D[i], k));
+    /* D[i] and not gel(D, i) since D is a vecsmall */
+  return gc_GEN(av, S);
+}
+\end{verbatim}
+
+Here we meet the crucial function {\tt lg} which we have not met
+up to now: for any {\tt GEN} {\tt D} whatsoever, {\tt lg(D)} is
+the length (in words) of the object, including codewords, so you
+better know the number of codewords for each type. By far the most
+frequent use is for vectors/columns, in which case {\tt lg(D)}
+is simply one more than the number of components, since there is a
+single codeword, explaining the termination instruction {\tt i < lg(D)}.
+
+Also some more garbage collecting information: we have said that
+{\tt gc\_GEN} not only does garbage collecting, but mainly for safety
+reasons, also \emph{recopies} the result (essential for instance
+when the result is an {\tt mkvecn}, as we have seen above). But if
+we are really sure that the final result has already been copied
+(this is \emph{guaranteed} by all official {\tt GP} functions,
+here {\tt gadd}), then it is wasteful to do an additional copy
+(admittedly, the loss is only a few nanoseconds). Thus, instead of
+the safe {\tt gc\_GEN}, you can use instead the function {\tt gerepileupto}
+(again sorry for the French--English mix), in particular in the above
+example.
+
+Still another aspect of garbage collecting: if your function, not only
+has only C {\tt long} arguments, but has a {\tt long} (or even {\tt void})
+result, then the garbage collecting is much simpler: we simply must put
+back {\tt avma} to its initial values. After an initial {\tt av = avma;},
+in principle it suffices at the end instead of doing a {\tt gc\_GEN} or
+{\tt gerepileupto}, to write {\tt avma = av; } This usually works, but for
+technical reasons which I will not explain here it is better to use the
+command {\tt set\_avma}. For instance, in the case $k=1$, if the C {\tt long}
+$n$ is reasonably small, we can be sure that $\sigma_1(n)$ fits in a {\tt long}.
+One can then write (with no overflow check):
+\begin{verbatim}
+ulong
+usigma1u(ulong n)
+{
+  pari_sp av = avma;
+  GEN D = divisorsu(n);
+  long S = 0, i;
+  for (i = 1; i < lg(D); i++) S += D[i];
+  set_avma(av);
+  return S;
+}
+\end{verbatim}
+
+Note that it is essential to use {\tt set\_avma(av)} \emph{after} the final
+{\tt long} result has been computed. Consider for instance the following
+hypothetical program:
+\begin{verbatim}
+long
+myprog(long n)
+{
+  pari_sp av = avma;
+  GEN a, b, gR;
+  long R;
+  gR = Result of a complicated computation;
+  set_avma(av);
+  return (itos(gR));
+}
+\end{verbatim}
+({\tt itos} converts, if possible, a {\tt t\_INT} into a C {\tt long}).
+
+While the above program will almost always work, there may be some outside
+interference such as a user interrupt or other just between the last two
+instructions, so that {\tt gR} may have been corrupted. Thus, the proper way
+to program the last two instructions is
+
+\begin{verbatim}
+R = itos(gR);
+set_avma(av);
+return R;
+\end{verbatim}
+
+Before leaving this example, it is more than time to explain how to convert
+from C {\tt long} or {\tt ulong} to {\tt t\_INT} and conversely.
+The most general function to convert a C {\tt long} or {\tt ulong} to
+{\tt t\_INT} is {\tt stoi} (Single TO Int), the converse being {\tt itos} as
+we have just seen.
+
+There exist variants which are more elegant and save fractions of
+nanoseconds (because one need not worry about signs), such as {\tt utoi},
+{\tt itou}, etc..., but these are unnecessary in a first approach to the
+Library, although we may use them in some examples below.
+Beware that of course {\tt stoi} always works,
+but {\tt itos} may overflow if the {\tt t\_INT} is too large.
+
+While we are on the subject of converting from C to GEN and conversely,
+note the functions {\tt gtodouble} which tries if possible to convert a
+{\tt GEN} to a C {\tt double}, and {\tt dbltor} which converts a C
+{\tt double} to a {\tt t\_REAL} with accuracy 64 bits (even though {\tt double}
+only has 53). These names are historical (I am responsible), and
+{\tt dbltor} should have probably been called {\tt doubletor} to be consistent.
+
+\section{Next Example: Wolstenholme Primes}\label{sec:wolsten}
+
+In the Library there are of course C equivalents of the {\tt GP} functions
+involving primes, such as {\tt nextprime}, {\tt isprime}, etc... More subtle
+is the C-equivalent of {\tt forprime}, when we want to loop over primes.
+We choose as example the search for so-called \emph{Wolstenholme primes}.
+Let $p$ be a prime such that $p\ge11$. Wolstenholme's theorem says that the
+numerator of $H_{p-1}=\sum_{1\le a\le p-1}1/a$ is divisible by $p^2$.
+An interesting exercise in number theory shows that for $p\ge11$ prime the
+following properties are equivalent:
+\begin{enumerate}
+\item $p^3$ divides the numerator of $H_{p-1}=\sum_{1\le a\le p-1}1/a$
+\item $p^2$ divides the numerator of $H^{(2)}_{p-1}=\sum_{1\le a\le p-1}1/a^2$
+\item $p$ divides the numerator of $\sum_{p/6<a<p/4} 1/a^3$.
+\item $p$ divides the numerator of the Bernoulli number $B_{p-3}$.
+\item $\binom{2p-1}{p-1}\equiv1\pmod{p^4}$.
+\end{enumerate}
+A prime satisfying any one (or all) of these conditions is called a
+\emph{Wolstenholme prime}.
+
+We want to write a C program using the Library to search for such primes
+(without giving the answer, which of course you can find instantly by googling,
+only two are known, both less than $3000000$). Each of the above criteria
+would give a new program, but we want to focus on the prime search. So assume
+that we have written a yes/no program {\tt int iswolsten(ulong p)}, which knowing
+that {\tt p} is prime, outputs $1$ if $p$ is a Wolstenholme prime and $0$
+otherwise. We want to write a program which ranges from $p=11$ to some limit
+{\tt lim} and outputs the Wolstenholme primes. If {\tt iswolsten} is callable
+from {\tt GP} (which is easily done via the install command
+{\tt install(iswolsten,lL)}, where the \emph{initial} letter {\tt l} means
+that the result is a {\tt long}, which by abuse is identified with {\tt int}),
+we would simply write:
+\begin{verbatim}
+install(iswolsten,lL);
+do(lim)=forprime(p=11,lim,if(iswolsten(p),print(p)));
+\end{verbatim}
+We are now going to see how to do this {\tt forprime} loop in the Library.
+We will assume that we only work with {\tt ulong}'s, although corresponding
+loops exist for {\tt t\_INT}s.
+
+The three types and functions that one must learn are:
+
+\smallskip
+
+{\tt forprime\_t}: This is a type which will contain the iterator which will
+produce the primes.
+
+The function {\tt u\_forprime\_init} with prototype
+
+\centerline{\tt int u\_forprime\_init(forprime\_t *T, ulong a, ulong b)}
+\noindent
+where the primes will run from {\tt a} to {\tt b} (of course {\tt a} and {\tt b}
+need not be primes). For {\tt t\_INT} the function is of course
+{\tt forprime\_init} with two {\tt GEN} arguments.
+
+The function {\tt u\_forprime\_next} with prototype
+
+\noindent
+\centerline{\tt ulong u\_forprime\_next(forprime\_t *T)}
+(or simply {\tt forprime\_next} for {\tt t\_INT}), which as its name indicates,
+gives you the next prime as an {\tt ulong}, and returns 0 when the loop is
+finished, no more primes to use.
+
+\smallskip
+
+Thus, to program the above {\tt forprime} loop, one writes the following
+\begin{verbatim}
+void
+dowol(long lim)
+{
+  pari_sp av = avma;
+  forprime_t S;
+  ulong p;
+  u_forprime_init(&S, 11, lim);
+  while((p = u_forprime_next(&S)))
+    if(iswolsten(p)) output(utoi(p));
+  set_avma(av);
+  return;
+}
+\end{verbatim}
+
+We have not yet seen how to print a result using the Library. One of the
+most general commands is {\tt pari\_printf}, but we will not use it in this
+tutorial, but simply use the quick and dirty Library function {\tt output},
+which prints a single {\tt GEN} (if you want to print several, use
+{\tt mkvecn}), so we need to convert the {\tt ulong} {\tt p} into a
+{\tt GEN} using {\tt utoi} (of course {\tt stoi} would also have worked).
+
+Note that we have written compactly \verb!while((p = u_forprime_next(&S)))!,
+which does first the assignment of the next prime to the variable {\tt p},
+and second a test to see it {\tt p} is zero. We could have separated those
+two actions, but it would be more clumsy.
+
+\smallskip
+
+{\bf Aside on iterators}. The only reason that we need the above type of
+construction is that for obvious reasons {\tt forprime} does not exist in the
+C language, and is not easily simulated (for instance {\tt forstep} does not
+exist in C but is trivially simulated by the ordinary {\tt for} loop). Thus
+the Library has a large number of such iterators, with essentially identical
+use, for instance {\tt forsquarefree}, {\tt forvec}, {\tt forpart}, etc...
+For instance for {\tt forvec} you have the type {\tt forvec\_t}, the
+initialization {\tt forvec\_init}, and the iterator itself {\tt forvec\_next}.
+
+\smallskip
+
+Now that the main program is done, it remains to write one of the functions
+{\tt iswolsten}. We will write the simplest one (but probably the least efficient
+one), and suggest to the reader to write all the others and compare their speed.
+
+\begin{verbatim}
+int
+iswolsten(ulong p)
+{
+  pari_sp av = avma;
+  GEN N = numer(bernfrac(p - 3));
+  long R = smodis(N, p);
+  set_avma(av);
+  return R == 0;
+}
+\end{verbatim}
+
+As the last two letters indicate, the function {\tt smodis} returns the
+remainder (MOD) of the division of a {\tt t\_INT} by a C long, which is itself
+a long, whence the initial {\tt s}.
+
+\smallskip
+
+{\bf Exercise.} As suggested above, write four other {\tt iswolsten}
+programs in the Library using the four other equivalent conditions for being
+a Wolstenholme prime, and compare their speed. Note that if you program
+them directly using existing Library functions like {\tt harmonic},
+{\tt harmonic0}, or {\tt binomialuu}, you probably will not get very
+far in your search.
+
+\smallskip
+
+So let us try to be efficient. We will use the criterion that $p$ divides
+the numerator of $\sum_{p/6<a<p/4}1/a^3$, and assume that $p<2^{31}$ (we
+will be happy to change the program if we reach that limit). The idea
+is simply that if we denote by abuse of notation by $a^{-1}$ an
+\emph{integer} which is the inverse of $a$ modulo $p$ and $|a^{-1}|<p$, then
+the criterion is
+equivalent to saying that the sum of the C-\emph{integers} $(a^{-1})^3$
+between $p/6$ and $p/4$ is divisible by $p$. Finding the inverse of an integer
+modulo another is done using the extended Euclidean algorithm, called
+{\tt bezout} in {\tt GP} and in C, but there is of course a corresponding
+Library function for C {\tt long} called {\tt cbezout} (and the GCD is
+called {\tt cgcd} instead of {\tt ggcd} for {\tt GEN}). Thus a possible
+program is as follows:
+
+\begin{verbatim}
+int
+iswolstenfast(long p)
+{
+  long lim1 = (p+5)/6, lim2 = p/4;
+  long a, S = 0, ct = 0;
+  for (a = lim1; a <= lim2; ct++, a++)
+  {
+    long u, v, u3;
+    (void)cbezout(a, p, &u, &v);
+    /* u will be the inverse of a mod p */
+    u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
+    S += u3; if (ct%100) S %= p;
+  }
+  return S%p == 0;
+}
+\end{verbatim}
+Note that we do not need the result of the GCDs since we know they will
+all be equal to 1, so we typecast to {\tt (void)} the result.
+
+A crucial feature of this example is as follows: if {\tt p} is declared
+{\tt ulong} as it should, then the operations using {\tt long u, v, u3}
+afterwards will be completely wrong since {\tt u} may be negative. It
+is thus essential to declare {\tt p} as a {\tt long} and not as an
+{\tt ulong} in this program (we could also keep {\tt p} as an ulong
+and add after the {\tt cbezout} call: {\tt while (u < 0) u += p}).
+
+\section{Next Example: Bernoulli Numbers}
+
+Considering their importance, Bernoulli numbers have always been implemented
+in the Library, for instance by {\tt bernfrac} and {\tt bernvec}, which have
+the same C-name. The implementation is very efficient, but to familiarize
+ourselves with other types and functions in the Library, we are going to play
+with much less (in fact usually ridiculously less) efficient methods for computing
+them.
+
+\smallskip
+
+{\bf Example 1: Use of power series.}
+
+\smallskip
+
+After all, by definition the Bernoulli numbers are defined by
+$$\dfrac{x}{e^x-1}=\sum_{n\ge0}\dfrac{B_n}{n!}x^n$$
+We are going to reimplement {\tt bernvec}, such that {\tt bernvec(N)}
+gives the $N+1$-component vector $(B_0,B_2,\dotsc B_{2n})$. A possible
+{\tt GP} program could be
+
+\begin{verbatim}
+mybernvec(N)=
+{
+  S = x/(exp(x+O(x^(2*N+2)))-1);
+  return (vector(N+1,k,(2*k-2)!*polcoef(S, 2*k-2))); }
+\end{verbatim}
+
+This assumes that the power series of $\exp(x)$ has been programmed, which
+is of course the case, but if we make no such assumption we should write the
+following:
+
+\begin{verbatim}
+mybernvec(N)=
+{
+  my(E,S);
+  E = sum(k = 0, 2*N+1, x^k/k!, O(x^(2*N+2)));
+  S = x/(E-1);
+  return (vector(N+1,k,(2*k-2)!*polcoef(S, 2*k-2))); }
+\end{verbatim}
+
+Let us see how to do this in the Library. For the first method, we first
+need to know what is the C name of the exponential function, not surprisingly
+{\tt gexp}. But a new problem arises: how do we implement $O(x^{2N+2})$ ?
+There are a few ways to do this, but the simplest, if not the most
+elegant, is to use the function {\tt zeroser} with prototype
+{\tt GEN zeroser(long v, long e)}, which returns $O(X^e)$, where $X$
+is the variable with variable number $v$. We can now easily write our
+program:
+
+\begin{verbatim}
+GEN
+mybernvec(long N)
+{
+  pari_sp av = avma;
+  GEN X = pol_x(0), E, S, V;
+  long k;
+  E = gexp(gadd(X, zeroser(0, 2*N + 2)), 0);
+  S = gdiv(X, gsubgs(E, 1));
+  V = cgetg(N + 2, t_VEC);
+  for (k = 1; k <= N + 1; k++)
+    gel(V, k) = gmul(mpfact(2*k - 2), polcoef(S, 2*k - 2, 0));
+  return gc_GEN(av, V);
+}
+\end{verbatim}
+
+Two things to note about this program, which otherwise is totally
+straightforward. First, note that the prototype of the exponential function
+{\tt gexp} is {\tt GEN gexp(GEN z, long prec)}, so even, as here, where
+{\tt prec} is unnecessary since all the computations will be done in integers,
+it \emph{must} be included, so we simply set it to $0$. However, if instead
+we had needed something like $\exp(x+1+O(x^{2N+2}))$, writing
+\begin{verbatim}
+gexp(gadd(gaddgs(X, 1), zeroser(0, 2*N + 2)), 0);
+\end{verbatim}
+\noindent
+would crash or give
+an error, since the program needs to compute $\exp(1)$, where $1$ is the
+exact number $1$, and it cannot do this without knowing the accuracy to which
+it must be computed.
+
+A much more minor point is that we have written
+{\tt polcoef(S, 2*k - 2, 0)} because we \emph{know} that we have constructed
+the series $S$ with the variable $'x$ with number $0$. It would perhaps be
+safer in other circumstances to write {\tt polcoef(S, 2*k-2, -1)}, since
+the variable $-1$ always denotes the main variable.
+
+\smallskip
+
+Let us now implement the second program. The only thing to change is
+that we must reimplement $\exp(x)$, i.e., the instruction
+
+\begin{verbatim}
+E = sum(k=0,2*N+1,x^k/k!,O(x^(2*N+2)));
+\end{verbatim}
+
+Again not caring about efficiency, we simply write the following program
+snippet, where we recall that {\tt X} has already been set to {\tt pol\_x(0)}:
+
+\begin{verbatim}
+E = zeroser(0, 2*N + 2);
+for (k = 0; k <= 2*N + 1; k++)
+  E = gadd(E, gdiv(gpowgs(X, k), mpfact(k)));
+\end{verbatim}
+
+\smallskip
+
+{\bf Exercise}\begin{enumerate}\item It is of course much better to write
+$$x=(e^x-1)\sum_{n\ge0}\dfrac{B_n}{n!}x^n\;,$$
+and by expanding the series product, to deduce the well-known recursion
+for Bernoulli numbers:
+$$B_{2n}=-\dfrac{1}{2n+1}\left(-n-\dfrac{1}{2}+\sum_{0\le j\le n-1}\binom{2n+1}{2j}B_{2j}\right)\;.$$
+Write a new C program for computing {\tt bernvec(N)} using this recursion.
+For $1/2$, use {\tt ghalf}, and For the binomial coefficients, use the function
+{\tt ulong binomialuu(long n, long k)}, or if you feel like it, reprogram it
+  yourself!
+\item A much less trivial formula is as follows:
+  $$B_{2n}=-\dfrac{1}{(n+1)(2n+1)}\sum_{1\le j\le\lfloor n/2\rfloor} (2n-2j+1)\binom{n+1}{2j+1}B_{2n-2j}$$
+  for $n\ge2$, which has the advantage of needing only $n/2$ terms instead of
+  $n$ in the previous recursion. Write another C program using this
+  recursion together with $B_2=1/6$, and compare its speed with the
+  previous one. To represent $1/6$, you may either use the basic
+  operations, necessarily using {\tt stoi} or something similar, or a
+  useful function {\tt GEN sstoQ(long n, long d)} which
+  creates $n/d$.\end{enumerate}
+
+\smallskip
+
+{\bf Example 2: Use of Truncated Pascal Matrices}
+
+\smallskip
+
+Consider Pascal's triangle with the main diagonal of $1$'s suppressed,
+in other words the matrix $M_N=(m_{i,j})_{1\le i\le N}$ with
+$m_{i,j}=\binom{i}{j-1}$ if $i\ge j$ and $0$ otherwise. For instance
+$$M_4=\begin{pmatrix}1&0&0&0\\1&2&0&0\\1&3&3&0\\1&4&6&4\end{pmatrix}$$
+It is an amusing theorem that the first column of the inverse of this
+matrix is exactly the vector of all Bernoulli numbers $B_i$
+for $0\le i\le N$ (thus to simulate {\tt bernvec} one must then
+extract only the $B_{2i}$). This is of course an incredibly inefficient
+way of computing them, but let us program this in C, the {\tt GP}
+script for the computing the matrix being trivially
+\begin{verbatim}
+M(N)=matrix(N,N,i,j,if(i<j,0,binomial(i,j-1)));
+\end{verbatim}
+
+Remember that a matrix is a (row) vector of column vectors. We thus
+write the following:
+
+\begin{verbatim}
+GEN
+mybernvec2(long N)
+{
+  pari_sp av = avma;
+  GEN M, R, V;
+  long j;
+  M = cgetg(2*N + 2, t_MAT); /* matrix with 2N+1 columns */
+  for (j = 1; j <= 2*N + 1; j++)
+  {
+    GEN C = cgetg(2*N + 2, t_COL); /* Prepare space for a column */
+    long i;                        /*         with 2N+1 entries */
+    for (i = 1; i <= 2*N + 1; i++)
+    {
+      if (i < j) gel(C, i) = gen_0;
+      else gel(C, i) = binomialuu(i, j - 1);
+    }
+    gel(M, j) = C;
+  }
+  R = gel(ginv(M), 1); /* get first column */
+  V = cgetg(N + 2, t_VEC);
+  for (j = 0; j <= N; j++) gel(V, j + 1) = gel(R, 2*j + 1);
+  return gc_GEN(av, V);
+}
+\end{verbatim}
+
+It is good programming practice to include the instruction
+{\tt gel(M,j)=C} \emph{after} having filled the column {\tt C}, although
+it would also work if we included it before.
+
+The new instructions that we meet here are first
+{\tt binomialuu(long n, long k)}, which computes as a {\tt GEN} the
+binomial coefficient $\binom{n}{k}$, and the function {\tt ginv}
+for inverse.
+
+\section{Interlude: Fun with {\tt Pari} Types}
+
+To get a feel of how to use most {\tt Pari} types, we will just for fun
+reimplement the standard function $\exp(x)$, with no attempt at efficiency or
+even correctness in certain cases, but just so as to introduce new functions.
+The driver function is uninteresting, and would look something like:
+\begin{verbatim}
+GEN
+mygexp(GEN x, long prec)
+{
+  pari_sp av = avma;
+  GEN RES = gen_0; /* to keep the compiler happy */
+  long tx = typ(x);
+  switch(tx)
+  {
+    case t_INT: RES = mygexpint(x, prec); break;
+    case t_REAL: RES = mygexpreal(x, prec); break;
+    case t_COMPLEX: RES = mygexpcomplex(x, prec); break;
+    ... other types
+    default: pari_err(e_MISC, "mygexp not implemented for this type");
+  }
+  return gc_GEN(av, RES);
+}
+\end{verbatim}
+Thus, the function {\tt typ} gives the type of an object as a long
+(recall that in {\tt GP} the function {\tt type} gives a {\tt string} such as
+{\tt "t\_INT"}).
+
+We thus need to implement $\exp(x)$ for the types that we want. It is however not
+necessary to have one function per type. A very useful function when the input
+is scalar is the Library function {\tt GEN gtofp(GEN z, long prec)} which converts
+{\tt t\_INT}, {\tt t\_FRAC}, and {\tt t\_QUAD} to real or complex numbers
+with precision {\tt prec}. Note that on {\tt t\_REAL} and {\tt t\_COMPLEX}
+inputs it changes the accuracy to be {\tt prec}, which can increase or
+decrease the accuracy of the input. Thus, we can considerably simplify
+the {\tt switch} in the above program and write for instance
+\begin{verbatim}
+case t_INT: case t_FRAC: case t_QUAD: case t_REAL: case t_COMPLEX: 
+  RES = mygexpcomplex(gtofp(x, prec), prec); break;
+\end{verbatim}
+(or include the {\tt gtofp} instruction in the function {\tt mygexpcomplex}
+itself). If we do not want to change the accuracy of a {\tt t\_REAL} or
+of a {\tt t\_COMPLEX} with already inexact components, we should of course
+be a little more careful.
+
+\smallskip
+
+{\bf Exercise.} When you are a little more familiar with Library programming,
+look at the implementation of {\tt gtofp}, and write a new one which does
+not change the accuracy of inexact components.
+
+\smallskip
+
+A completely naive way of implementing the {\tt mygexpcomplex} function is
+similar to what we did for {\tt E2}:
+\begin{verbatim}
+static GEN
+mygexpcomplex(GEN x, long prec)
+{
+  GEN S = real_1(prec), xn = real_1(prec), factn = gen_1;
+  long B = prec2nbits(prec), n = 0;
+  while (gexpo(xn) - gexpo(factn) > -B)
+  {
+    n++; xn = gmul(x, xn); factn = gmulsg(n, factn);
+    /* xn will contain x^n and factn will contain n! */
+    S = gadd(S, gdiv(xn, factn));
+  }
+  return S;
+}
+\end{verbatim}
+
+A few remarks: since mygexpcomplex is a subprogram of the driver program
+{\tt mygexp}, it is good programming practice to declare it {\tt static}. For the
+same reason, since garbage collecting will be done in the the driver program,
+it would be a waste of time to do it here.
+
+Note that as written, this program could be incorrect since the quantity
+$x^n/n!$ may first increase in size before decreasing and tending rapidly to $0$.
+As an exercise, you may want to find if the program is really incorrect, and
+for which complex values of $x$. Also, if you are afraid that the computation
+of $n!$ takes too much time, you can replace {\tt factn = gen\_1} by
+{\tt factn = real\_1(prec)}.
+
+\smallskip
+
+The next interesting types for which the exponential function can be
+applied are polynomials, power series, and rational functions, of types
+{\tt t\_POL}, {\tt t\_SER}, and {\tt t\_RFRAC} respectively. In the same
+way that {\tt gtofp(z, prec)} converts integers, reals, fractions, and complex
+numbers to a real/complex with accuracy {\tt prec}, the function
+{\tt GEN toser\_i(GEN x)} converts polynomials and rational functions
+series to the {\tt t\_SER} type, essentially by adding $O(X^d)$ (i.e.,
+{\tt zeroser(v, d)}), where {\tt X} is the main variable of the polynomial or
+rational function, for a suitable integer {\tt d}, the default 
+\emph{series precision}. But contrary to \emph{real precision}, which is
+specified in all functions involving non-exact complex numbers as a last
+argument often (but not necessarily) named {\tt prec}, here there exists
+a \emph{default} series accuracy called {\tt precdl} which is a reserved
+identifier name. Thus {\tt toser\_i} does not have a second argument giving
+the series precision, but uses {\tt precdl} by default (for fun, ask
+us about the meaning of this ending ``{\tt dl}''). Of course, nothing
+prevents you from adding {\tt zeroser(v, d)} yourself to your polynomial or
+rational function, with a series precision {\tt d} of your own choosing.
+
+To summarize, one could use the code snippet
+\begin{verbatim}
+case t_POL: case t_RFRAC: case t_SER:
+  RES = mygexpser(toser_i(x), prec); break;
+\end{verbatim}
+
+It remains to program {\tt mygexpser}, hence first a small briefing on
+the {\tt t\_SER} type. Let {\tt z} be a {\tt GEN} of this type, and for
+brevity let us assume that it is not the zero series. As for polynomials
+you use {\tt varn(z)} to obtain the variable number of the main variable of
+{\tt z}, {\tt valser} to obtain the valuation, and {\tt lg(z) - 2} to
+obtain the number of terms in the series (since there are two codewords,
+you must subtract $2$). For instance, the series $z=2/x+3+4x^2+O(x^3)$
+has {\tt varn(z)=0} since the variable is {\tt x}, {\tt valser(z)=-1},
+and {\tt lg(z) = 2 + 4 = 6} since the coefficients are $(2,3,0,4)$.
+
+Finally, note that, as in {\tt GP}, you access coefficients of {\tt z}
+using {\tt polcoef}, and as usual do not forget to include the variable number
+at the end (or $-1$ if it is the main variable).
+
+The beginning of the program could be as follows (assuming that we know
+that the input {\tt z} is of type {\tt t\_SER}, or has been converted to that
+type using {\tt toser\_i}):
+
+\begin{verbatim}
+static GEN
+mygexpser(GEN z, long prec)
+{
+  GEN S, E = gen_1;
+  long v = valser(z), vkeep = v, n, N;
+  if (v < 0) 
+    pari_err(e_MISC, "exponential of a power series with negative valuation");
+  if (v == 0)
+  {
+    GEN a0 = polcoef(z, 0, -1);
+    z = gsub(z, a0); v = valser(z); E = gexp(a0, prec);
+  }
+\end{verbatim}
+Self-explanatory: one cannot compute $\exp(z)$ with $v<0$, but if $v=0$,
+$z$ is of the form $a_0+a_1X+\cdots$, so we write $\exp(z)=\exp(a_0)\exp(z-a_0)$,
+where $z-a_0$ will now have strictly positive valuation. However, to compute
+$\exp(a_0)$ we need an accuracy with which to make the computation, so we
+realize that we need to add a {\tt prec} argument to the function, which
+initially was not necessary (and is not necessary if $v>0$, in other words
+$a_0=0$). We keep {\tt E = gexp(a0, prec)} (initialized to {\tt gen\_1} by
+default) so as to multiply by it at the end.
+
+We now deal with a series with strictly positive valuation $v$. If $v=1$,
+the number of terms that we must take in the exponential series is exactly
+the number of significant terms of the series, which is {\tt lg(z) - 2}, except
+when {\tt z=0}, in which case one must take one term.
+If $v>1$, the number of necessary terms is the ceiling of this quantity divided
+by $v$. Thus, we finish our program as follows (and we lazily compute $z^n/n!$):
+\begin{verbatim}
+  N = (maxss(1, lg(z) - 2) + v - 1)/v; /* ceiling of a quotient in C */
+  S = gen_1;
+  for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
+  return gmul(E, S);
+/* Or, if we want to be clever, return vkeep > 0 ? S : gmul(E, S); */
+}
+\end{verbatim}
+
+There is in fact a very subtle but nasty bug in the above program. Try
+applying it to the series $z=\pi+x+O(x^3)$ for instance. If you have been lazy
+and not written the C program, you can also do it directly in {\tt GP}, the same
+bug appears, as shown by the following {\tt GP} example:
+
+\begin{verbatim}
+? z = Pi + x + O(x^3)
+% = 3.1415926... + x + O(x^3)
+? a0 = polcoef(z, 0); z -= a0
+% = 0.E-37 + x + O(x^3)
+? valuation(z, x)
+% = 0
+\end{verbatim}
+
+Unfortunately, or perhaps fortunately, {\tt 0.E-37} is not considered to be
+zero, so the valuation of {\tt z-a0} is still $0$, unfortunate if we want to
+compute its exponential. The way out of this is trivial \emph{once one understands
+the problem}: under {\tt GP} one uses the {\tt serchop(z,1)} function,
+which applied to our {\tt z} will return the desired \verb!x + O(x^3)!,
+and the same is valid in Library mode where you use {\tt GEN serchop(GEN z, long n)}.
+
+\smallskip
+
+A word about $p$-adic numbers, type {\tt t\_PADIC}. As mentioned in
+the {\tt Pari} manual, their implementation makes them slower than
+{\tt t\_INTMOD}s, and even for those it is usually much faster to do operations
+directly on {\tt t\_INT}s, and do the modulo operations at the end. On the
+other hand, it is a fact that essentially all complex functions have $p$-adic
+analogues, and in that case it is much simpler to use the {\tt t\_PADIC} type.
+
+A $p$-adic number $z$ is represented as $p^vu$, where $u\in\Z_p$ is either $0$
+or a $p$-adic unit, and $u$ is defined modulo $p^d$, i.e., is of the form
+$u=a_0+a_1p+a_2p^2+\cdots+a_{d-1}p^{d-1}+O(p^d)$. The Library functions
+{\tt padic\_p}, {\tt padic\_pd}, {\tt padic\_u}, {\tt precp}, and {\tt valp}
+return respectively $p$, $p^d$, $u$, $d$, and $v$. Analogous to the
+Library version of $O(X^e)$ is {\tt zeroser(v, e)}, the Library version
+of $O(p^e)$ is {\tt zeropadic(p, e)}.
+
+We will give very few examples with $p$-adic numbers, but simply mention
+that the {\tt mygexppadic} program that we must write is very analogous,
+but much simpler, than {\tt mygexpser}: it suffices to replace the series valuation
+{\tt valser} by the $p$-adic valuation {\tt valp}, to note that contrary to
+series one (probably) cannot compute the exponential of a $p$-adic with
+zero valuation, and that the number of significant terms which was
+{\tt lg(z)-2} is now simply {\tt precp(z)}. I leave the explicit writing of
+the program as a trivial exercise.
+
+\smallskip
+
+The final types to which one can think of applying {\tt mygexp} are linear
+algebra types, in particular {\tt t\_VEC}, {\tt t\_COL}, and {\tt t\_MAT}.
+For {\tt t\_VEC} and {\tt t\_COL}, the only reasonable thing to do is to
+compute the exponential component-wise. The program is thus trivial:
+\begin{verbatim}
+GEN mygexp(GEN z, long prec);
+
+static GEN
+mygexpveccol(GEN z, long prec)
+{
+  GEN V = gcopy(z); /* We should be more clever, see below */
+  long i;
+  for (i = 1; i < lg(V); i++) gel(V, i) = mygexp(gel(z, i), prec);
+  return V;
+}
+\end{verbatim}
+(Note the necessity in C of declaring the forward reference to {\tt mygexp}
+before the {\tt mygexpveccol} program.)
+
+Even though we lose time, the advantage of copying {\tt z} instead of
+creating a new vector from scratch, is that it copies both the type
+({\tt t\_VEC} or {\tt t\_COL}, but even {\tt t\_MAT} would work
+since the program is recursive) and the length.
+
+We could do slightly better by using {\tt shallowcopy} instead of
+{\tt gcopy} since this only copies the pointers, not the tree.
+But of course, the proper way is simply to replace {\tt V = gcopy(z)} by 
+{\tt V = cgetg(lg(z), typ(z))}. This exact instruction exists as
+{\tt cgetg\_copy} in the Library with prototype
+{\tt GEN cgetg\_copy(GEN z, long *plz)}, where {\tt plz} is a pointer which
+will contain the length of {\tt z}. So the above program should more
+properly be written:
+\begin{verbatim}
+static GEN
+mygexpveccol(GEN z, prec)
+{
+  long lz, i;
+  GEN V = cgetg_copy(z, &lz);
+  for (i = 1; i < lz; i++) gel(V, i) = mygexp(gel(z, i), prec);
+  return V;
+}
+\end{verbatim}
+
+Two remarks concerning applying functions to vectors. In the initial {\tt Pari}
+design, the philosophy was (and still is in large part) that any operation
+which could make some kind of sense should be allowed. In particular,
+applying functions such as transcendental functions to vectors makes sense
+if we apply them componentwise as we did above. This was probably a bad
+decision, in particular it may hide bugs. Indeed, since there now exists
+the {\tt GP} function {\tt apply}, it is not necessary to have this behavior
+since you can simply write for instance {\tt apply(exp, V)}.
+
+\smallskip
+
+In fact, the Library gives you macros which allow you to do exactly this
+in C. For instance, the above be written much more simply as
+\begin{verbatim}
+static GEN
+mygexpveccol(GEN x, prec)
+{ pari_APPLY_same(mygexp(gel(x, i), prec)); }
+\end{verbatim}
+which will product the exactly the same effect as above, keeping the same
+type (usually {\tt t\_VEC} or {\tt t\_COL}), or
+\begin{verbatim}
+static GEN
+mygexpveccol(GEN x, prec)
+{ pari_APPLY_type(t_VEC, mygexp(gel(x, i), prec)); }
+\end{verbatim}
+if we want to impose a specific type, here {\tt t\_VEC}
+(there also exist {\tt pari\_APPLY\_long} for {\tt t\_VECSMALL}).
+
+Note the following:
+
+-- the GEN variable \emph{must} be called {\tt x}, and the loop variable
+\emph{must} be called {\tt i} and should \emph{not} be declared.
+
+-- The {\tt return} statement is included, so do not add one.
+
+\medskip
+
+Concerning the final type {\tt t\_MAT}, one could try to write a program for the
+exponential of a matrix, and not simply an element-wise exponentiation, but
+we will not do this here.
+
+\section{Next Example: Adding a Function to the Library}
+
+We are now going to implement a small useful function which would deserve to
+be in the library, and explain how to add it so that it becomes part
+of your personal version of {\tt Pari/GP} and directly callable by {\tt GP}
+without any install.
+
+This new function is {\tt fracdep}, a generalization of {\tt lindep}. Given two
+real or complex numbers $x$ and $y$, we would like to know if there exist
+reasonably small integers $a$, $b$, $c$, and $d$ such that $ad-bc\ne0$ and
+$y=(ax+b)/(cx+d)$, i.e., if $x$ and $y$ are linked by a linear fractional
+transformation, and which returns that rational function if yes, and 0
+otherwise. We even want a vectorized version, where we can test
+simultaneously if some element of a first vector is linked to some element of
+a second vector. This of course is easily done as a {\tt GP} script, but we
+want to include it in the library.
+
+Testing if $y=(ax+b)/(cx+d)$ is equivalent to testing whether
+$xy$, $y$, $x$, and $1$ are $\Q$-linearly dependent, which is done
+with the function {\tt lindep} in {\tt GP}, or {\tt lindep0} in the Library.
+Recall that the {\tt GP} {\tt lindep} has a second {\tt flag} argument, by
+default $0$, if we want to specify some accuracy to check linear dependence,
+and we will use this default in {\tt lindep0}. We will also use a trick
+suggested by Bill to add an irrational number to the list to check for
+correctness of the {\tt lindep} output. This number must of course not
+be related to the inputs. We are going to use Euler's constant $\gamma$
+({\tt Euler()} in {\tt GP}, and {\tt mpeuler(prec)} in the Library) even
+though it is not known to be irrational, since it probably will never occur
+in the use of {\tt fracdep}.
+\begin{verbatim}
+static int
+iscomplextype(GEN z)
+{
+  long tz = typ(z);
+  return tz == t_INT||tz == t_FRAC||tz == t_REAL||tz == t_COMPLEX;
+}
+
+static GEN
+fracdep_i(GEN x, GEN y, long prec)
+{
+   GEN V, a, b, c, d, X, N, D;
+   if (!iscomplextype(x) || !iscomplextype(y))
+     pari_err_TYPE("fracdep", mkvec2(x, y));
+   V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), 0);
+   if (!gequal0(gel(V, 1))) return gen_0;
+/* linear dependence with gamma, highly implausible */
+   a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
+   if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
+     return gen_0;
+/* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
+   X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
+   if (signe(a) < 0) D = gneg(D); else N = gneg(N);
+/* Put correct sign, and always have a >= 0 */
+   return gdiv(N, D);
+}
+\end{verbatim}
+Three small comments. First {\tt iscomplex} already exists in the Library,
+but meaning something completely different, viz., not real, so we name
+{\tt iscomplextype} our auxiliary function.
+Second, since type errors in functions are so common,
+there is the new error handling function {\tt pari\_err\_TYPE} as above,
+whose first argument is a string, typically the function name, and the
+second is a {\tt GEN}, the offending argument of the function (since we
+don't know if it is {\tt x} or {\tt y} which offends, we give both).
+If we had used {\tt pari\_err(e\_MISC,...)}, it would have been awkward to
+also print the offending arguments.
+
+Finally, we use the function {\tt signe} on the variable {\tt a} because
+we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}.
+{\tt signe} may crash on other types, in that case use the more general
+{\tt gsigne} which tries to give a sign to an object of any sign.
+(note that this French name is used in part to avoid using {\tt sign}, which
+could be used on C {\tt long}s in certain cases).
+
+We can now easily write the vector version in a recursive manner:
+\begin{verbatim}
+GEN
+fracdep(GEN Vx, GEN Vy, long prec)
+{
+  pari_sp av = avma;
+  GEN vres;
+  long lv, i;
+  if (typ(Vx) == t_VEC)
+  {
+    lv = lg(Vx); vres = cgetg(lv, t_VEC);
+    for (i = 1; i < lv; i++)
+      gel(vres, i) = fracdep(gel(Vx, i), Vy, prec);
+  }
+  else
+  {
+    if (typ(Vy) == t_VEC)
+    {
+      lv = lg(Vy); vres = cgetg(lv, t_VEC);
+      for (i = 1; i < lv; i++)
+        gel(vres, i) = fracdep(Vx, gel(Vy, i), prec);
+    }
+    else vres = fracdep_i(Vx, Vy, prec);
+        /* Now Vx and Vy should be scalars */
+  }
+  return gc_GEN(av, vres);
+}
+\end{verbatim}
+
+As usual, if you have included it in the Library tree, for instance in the
+file {\tt src/basemath/bibli1.c} which already contains {\tt lindep},
+you can use this function from {\tt GP} after typing
+{\tt install(fracdep, GGp);}. But we want to do more, and install it in
+our version of the library without needing to do any {\tt install}.
+
+For this, you need to do all of the following:
+
+\begin{enumerate}
+\item Add the name of the function with all declarations
+  (here {\tt GEN fracdep(GEN Vx, GEN Vy, long prec);}) in the file
+  {\tt src/headers/paridecl.h}, if possible near similar functions,
+  in the present case near {\tt lindep0}.
+\item Create a description file having the {\tt GP} name of your function,
+  and add it to the directory {\tt src/functions/xxx} containing similar
+  functions. In our case, create a description file (we will see how below)
+  called {\tt fracdep}, and put that file in the
+  directory {\tt src/functions/linear\_algebra}.
+\item Recompile your {\tt GP} tree after either doing a completely new
+  {\tt ./Configure}, or more simply after doing {\tt ./Configure -l} which
+  simply looks for new files. Your new function should now be available.
+\end{enumerate}
+
+The way to write a description file is explained in detail in the Library
+manual, but we simply give the present example, with a few comments, and
+it can easily be taken as a template.
+
+\begin{verbatim}
+Function: fracdep
+Section: linear_algebra
+C-Name: fracdep
+Prototype: GGp
+Help: fracdep(x,y): look whether y is a reasonably simple expression of
+ the form (ax+b)/(cx+d), return 0 otherwise. x and y can be either scalars
+ or vectors.
+Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, return $0$
+ otherwise. $x$ and $y$ can be either scalars or vectors.
+
+  \bprog
+  ? fracdep(zeta(2), Pi^2)
+  % = 6*x
+  ? fracdep(Pi,(3*Pi+4)/(Pi+1))
+  % = (3*x + 4)/(x + 1)
+  ? fracdep(Pi,exp(1))
+  % = 0
+  @eprog
+  
+\end{verbatim}
+
+The template is self-explanatory. The C-name does not have to be the same
+as the {\tt GP} name (although it is preferable); the prototype is of
+course what you type in the {\tt install} command. {\tt Help:} (the colon
+is compulsory) is the message that you obtain when you type in {\tt GP}
+{\tt ?fracdep}, with a single question mark, so simply write text, you cannot
+use \TeX\ . {\tt Doc:} (also compulsory colon) is the message that you
+obtain when you type a double question mark {\tt ??fracdep}. Here the message
+can contain some very primitive \TeX\ (certainly not Latex nor amstex). In
+particular you can have mathematical formulas between dollar signs,
+and code snippets or other in typewriter mode {\tt tt} using the macro
+{\tt $\backslash$kbd}, for KeyBoarD.
+
+Crucial point: for technical reasons, all the lines in {\tt Help:} and {\tt Doc:}
+(apart of course from the first) MUST begin by a whitespace, as above.
+
+After these compulsory descriptions, you may optionally add some
+programming examples (still keeping the rule that every line must begin
+with a whitespace), or simply some additional comments. The comments are
+in the same primitive \TeX\ language as in the {\tt Help:} description, and
+the programs are in a special {\tt verbatim} mode beginning by
+{\tt $\backslash$bprog} and ending with {\tt @eprog} as above.
+
+\smallskip
+
+Finally, you may want to add tests, either by adding tests to an existing
+test file, or by creating a new one. In the present case, for such a simple
+function it is not necessary to create a new one, so we will add tests to
+the test function for {\tt lindep}, which is a very close relative. For this,
+you must edit the file {\tt lindep} in the directory {\tt src/test/in/},
+and add the tests somewhere in the file (if the file says keep errors at
+the end, do that of course, but not the {\tt lindep} file). For instance
+add the three examples of the documentation, plus a vector example:
+\begin{verbatim}
+fracdep(zeta(2), Pi^2)
+fracdep(Pi, (3*Pi+4)/(Pi+1))
+fracdep(Pi,exp(1))
+fracdep(Pi,[1/(Pi+1),exp(1),sumalt(n=1,(-1)^n/(2*n-1))])
+\end{verbatim}
+Now go to the head of the {\tt Pari} source tree and type
+{\tt make test-lindep}. You will of course get several error messages, the
+most important saying that files explain problems in diff format in a
+directory which should be {\tt pari/Olinux-x86\_64} if you are on a standard
+Linux system. In that directory, look at the file {\tt lindep-sta.dif} and
+check that the new results (normally in green) are correct. Here you should see
+\begin{verbatim}
+! 6*x
+! (3*x + 4)/(x + 1)
+! 0
+! [1/(x + 1), 0, -1/4*x]
+\end{verbatim}
+(ignore the error concerning {\tt Total time spent}).
+
+We must now patch the output file (which is in the directory
+{\tt src/test/32}, but you should \emph{never} modify these files yourself,
+only look at them if you want), using the {\tt patch} command as follows:
+\begin{verbatim}
+patch -p1 < Olinux-x86_64/lindep-sta.dif
+make test-lindep
+\end{verbatim}
+After the patch and the new {\tt make test-lindep}, you can look at the
+output file and see that all is OK.
+
+\section{A Word about Input/Output}
+
+Up to now, for simplicity we have not at all considered input/output
+in the library, and only used the very general {\tt output} command.
+The Library provides the very versatile function {\tt pari\_printf}, which
+behaves in large part like {\tt printf}, as well as {\tt pari\_flush()},
+roughly equivalent to {\tt fflush(stdout)}. As for {\tt printf}, you first
+specify the format, using for instance {\tt \%d}, {\tt \%ld}, etc...,
+but in addition you have the specific {\tt \%Ps} to print an arbitrary
+{\tt GEN}. I reproduce the example from the {\tt Libpari} manual:
+\begin{verbatim}
+pari_printf("x[%d] = %Ps is not invertible!\n", i, gel(x, i))
+\end{verbatim}
+
+Concerning input, you can use {\tt GEN gp\_read\_str(const char *s)},
+or {\tt GEN gp\_read\_stream(FILE *file)} to read from a file.
+I refer to the manual for a full explanation.
+
+There are also numerous functions for handling strings, in particular to
+convert strings to {\tt GEN} and conversely. In the Library, a {\tt GEN}
+containing a string is of type {\tt t\_STR}. To convert a string to this
+type, the basic function (there are many others) is
+{\tt GEN strtoGENstr}. If you need to concatenate strings, use the
+general {\tt gconcat} command (this concatenates almost any {\tt GEN},
+and there are specific more specialized functions for this which we do
+not mention here). If you want to split a string into its component
+characters, use {\tt strsplit}, and so on.
+
+Just for fun, here is an example: recall that the output of
+{\tt contfrac(z)} for a real number {\tt z} is a vector containing
+the simple continued fraction of {\tt z} with the number of terms depending
+on the accuracy of {\tt z}, i.e., the vector
+{\tt [a\_0,a\_1,...,a\_n]} such that $z=a_0+1/(a_1+1/(a_2+\cdots+1/a_n))$,
+with the {\tt a\_i} strictly positive for $i\ge1$.
+We are going to write a simple-minded program which converts such a vector
+to a string.
+\begin{verbatim}
+GEN
+cftochar(GEN V)
+{
+  GEN R = strtoGENstr(""), pus = strtoGENstr("+1/");
+  GEN op = strtoGENstr("("), cp = strtoGENstr(")");
+  long lv = lg(V), i, ct = 0;
+  if (lv == 1) return R; /* empty vector */
+  R = gconcat(R, gel(V, 1))
+  for (i = 2; i < lv; i++)
+  {
+    R = gconcat(R, pus);
+    if (i < lv - 1) { ct++; R = gconcat(R, op); }
+    R = gconcat(R, V[i]);
+  }
+  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
+  return R;
+}
+\end{verbatim}
+
+\smallskip
+
+{\bf Exercise:} Same, but instead output the character string {\tt s} which
+printed in {\tt GP} with {\tt print(s)} will print the \TeX\ giving the
+continued fraction (hint: trivial, simply change the definitions of
+the variables {\tt pus}, {\tt op}, and {\tt cp}).
+
+\section{Library Use of {\tt sumnum}, {\tt intnum}, etc...}\label{sec:sum}
+
+We are now going to see how to translate into C {\tt GP} constructs such
+as {\tt sumnum}, {\tt intnum}, {\tt derivnum}, etc... To take a specific
+example, assume that we want to compute the Mellin transform of the
+Bessel function $K_0$, in other words
+$$M(s)=\int_0^\infty t^{s-1}K_0(t)\;,dt$$
+In {\tt GP} one would write this function as:
+\begin{verbatim}
+M(s)=intnum(t=0,[oo,1],t^(s-1)*besselk(0,t));
+\end{verbatim}
+We now want to write this in C, either to export it as a new function of the
+Library, or because we need to use it inside some other program.
+A cheat way of doing this is to call the {\tt gp2c} compiler which will do this
+for you: put the above in a file {\tt file.gp}, say, and type
+{\tt gp2c file.gp > file.c}. You will see that before writing the function
+itself, {\tt gp2c} has created two auxiliary functions, probably called
+something like {\tt anon\_0} and {\tt wrap\_anon\_0}. It is in fact
+sufficient to have a single auxiliary function as follows. To compute the
+integral, we need to know argument $s$, but also the working accuracy
+{\tt prec} which may or may not be related to the accuracy of $s$ or $t$.
+We thus write the following function which computes the integrand:
+\begin{verbatim}
+static GEN
+_auxM(void *E, GEN t)
+{
+  pari_sp av = avma;
+  GEN s = gel(E, 1), sm1 = gsubgs(s, 1);
+  long prec = itos(gel(E, 2));
+  return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
+}
+\end{verbatim}
+(As it happens, the C-name of the K-Bessel function is not {\tt besselk} but
+{\tt kbessel}. Remember, to find the C-name of a function, in {\tt GP}
+simply type {\tt ??function}, and the C-name or C-names will be at the end).
+In the above, {\tt E} will in fact be a vector containing the list of
+auxiliary arguments used by the function, here $s$ and the accuracy
+{\tt prec}, and {\tt t} is the variable of integration. In general {\tt E} can
+be absolutely anything (not necessarily a vector of even a {\tt GEN}), and can
+be put to {\tt NULL} if there are no auxiliary arguments.
+
+It is good programming practice to use names starting with underscore
+``{\tt \_}'' for auxiliary functions such as this, which people do not
+want to see outside the source code.
+
+The program for the function $M(s)$ (which will call with a longer name)
+is then simply
+\begin{verbatim}
+GEN
+MellinBesselK0(GEN s, long prec)
+{
+  pari_sp av = avma;
+  GEN R = intnum(mkvec2(s, stoi(prec)), _auxM, gen_0,
+                 mkvec2(mkoo(), gen_1), NULL, prec);
+  return gerepileupto(av, R);
+}
+\end{verbatim}
+In the above, note {\tt mkoo()} which gives $+\infty$ ({\tt mkmoo()} would give
+$-\infty$). The prototype for {\tt intnum} (and similar functions) begins with
+{\tt GEN intnum(void *E, GEN (*eval)(void*, GEN),...)}. The first argument
+{\tt E} is any C object which will contain all the auxiliary data that the
+function needs, and in our case we will use a two component vector containing
+$s$ and the accuracy {\tt prec} which needs to be converted to a {\tt GEN}
+The second argument is the name of the function with a single {\tt GEN}
+argument which will compute the integrand.
+
+To emphasize that {\tt E} can be any valid C object: for instance
+we could define a {\tt struct} with two entries:
+\begin{verbatim}
+typedef struct 
+{ GEN z;
+  long prec;
+} mys_t;
+mys_t S;
+S.z = s; S.prec = prec;
+\end{verbatim}
+In the calling program we would replace {\tt mkvec2(s, stoi(prec))} by
+{\tt \verb!(void*)&S!},
+and in {\_auxM} we would replace {\tt s=gel(E,1); prec = itos(gel(E, 2))} by
+{\tt mys\_t *m = (mys\_t*E); s = m->z; prec = m->prec}.
+
+\smallskip
+
+{\bf Exercise}. Knowing that the prototype of the {\tt suminf} function
+is {\tt GEN suminf(void *E, GEN (*eval)(void*, GEN), GEN a, long prec)},
+write a C Library program implementing the function $E_2(\tau)$ as written
+in the first {\tt GP} script for $E_2$. Note that here the auxiliary
+function will only depend on $q$ and $n$, so the accuracy {\tt prec}
+does not need to be added to {\tt E}.
+
+\smallskip
+
+As a second example, we will see how to use the powerful summation
+program {\tt sumnum} correctly. Let us first see how to use it in a trivial
+way. In {\tt GP} we can write {\tt \verb!Z(s)=sumnum(n=1,1/n^s)!}.
+The {\tt sumnum} algorithm is quite robust, but we cannot expect to have
+full precision except when $s$ is an integer. In any case, that is not the
+point, we only want to see how to use it in Library mode.
+
+As usual, we need an auxiliary program, which will be very similar to
+the previous one:
+\begin{verbatim}
+static GEN
+_auxZE(void *E, GEN n)
+{
+  pari_sp av = avma;
+  GEN s = gel(E, 1);
+  long prec = itos(gel(E, 2));
+  return gerepileupto(av, gpow(n, gneg(s), prec));
+}
+\end{verbatim}
+The driver program is simply:
+\begin{verbatim}
+GEN 
+ZE(GEN s, long prec)
+{
+  pari_sp av = avma;
+  GEN R = sumnum(mkvec2(s, stoi(prec)), _auxZE, gen_1, NULL, prec);
+  return gerepileupto(av, R);
+}
+\end{verbatim}
+
+\smallskip
+
+We now consider an example where we must tweak {\tt sumnum} so that
+if gives the correct result, even in {\tt GP}.
+
+Recall that we defined the Pochhammer symbol
+by $(a)_n=\prod_{0\le j<n}(a+j)$, which is trivial to program, both in {\tt GP}
+and in C, as we have done above in the Gegenbauer example \ref{sec:gegen}.
+We would like to compute numerically
+$$S=\sum_{n\ge0}\dfrac{(-1/2)_n^2}{n!^2}$$
+(we have $S=4/\pi$).
+
+This is a slowly convergent series, so we cannot use {\tt suminf}.
+To use {\tt sumnum}, it is necessary that the $n$th term be defined for
+real $n$, not only integer $n$. It is easy to transform the summand
+using the gamma function since $(a)_n=\G(a+n)/\G(a)$ and $n!=\G(n+1)$.
+But this is not sufficient since {\tt sumnum} uses large values of $n$
+which will overflow the gamma function, and even it it does not, it will
+entail a huge loss of accuracy. So finally, we use the formula
+$$\dfrac{(-1/2)_n^2}{n!^2}=\exp(2(\log(\G(n-1/2))-\log(\G(-1/2))-\log(\G(n+1))))$$
+and incidentally recall that {\tt Pari} has the function $\log(\G(z))$
+programmed as {\tt lngamma} ({\tt glngamma}) in the Library).
+
+If in {\tt GP} we write {\tt \verb!sumnum(n=0,exp(2*(lngamma(n-1/2)...)))!}
+we will get absolute nonsense. The reason is that {\tt sumnum} needs to
+increase the working accuracy to do its magic, and it does not increase
+the accuracy of $n$ (which I repeat will not be an integer anymore), which
+in my opinion is a bug. Thus the final {\tt GP} program which works
+is the following, where for efficiency we remove the
+$\exp(-2\log(\G(-1/2)))=1/(4\pi)$ from the sum:
+\begin{verbatim}
+myS()=
+{
+  B = getlocalbitprec();
+  sumnum(n0=0,my(n=bitprecision(n0,3*B/2));\
+    exp(2*(lngamma(n-1/2)-lngamma(n+1))))/(4*Pi);
+}
+\end{verbatim}
+(we use $3B/2$ as a rough guess of the accuracy that we need, if the
+result is nonsense we can increase it.
+
+Let us see how to do this in the Library. Here we have no additional parameter,
+so {\tt E} will only contain {\tt prec}, and since {\tt E} can be anything, let
+us leave as a {\tt long}. But in the auxiliary program, we must increase the
+accuracy of {\tt n0} by 50\%, but only when {\tt n0} is not exact
+(i.e., a {\tt t\_INT} or a {\tt t\_FRAC}). For this, we use the library
+function {\tt GEN precision(GEN z)} which returns the bitprecision of a
+real or inexact complex number {\tt z}, and $0$ if it is an exact scalar.
+We first wite a small program which does this accuracy increase if necessary,
+and then the auxiliary program:
+\begin{verbatim}
+static GEN
+gprec_extend(GEN n)
+{
+  long B = precision(n);
+  return B ? gprec_w(n, nbits2prec(3*B/2)) : n;
+}
+static GEN
+_auxS(void *E, GEN n0)
+{
+  pari_sp av = avma;
+  GEN n = gprec_extend(n0), S;
+  long prec = (long)E;
+  S = gsub(glngamma(gsub(n, ghalf), prec), glngamma(gaddgs(n, 1), prec));
+  return gerepileupto(av, gexp(gmul2n(S, 1), prec));
+}
+\end{verbatim}
+The Library function {\tt gprec\_w} ({\tt w} is for \emph{word}) changes
+the accuracy of a {\tt GEN}, and is roughly the equivalent of the {\tt GP}
+function {\tt precision}. Here we are sure that when {\tt n} is not
+exact its accuracy will increase, but in general there is also the function
+{\tt gprec\_wensure} which can increase but never decrease the accuracy
+of its argument.
+
+The calling program will then simply be:
+\begin{verbatim}
+GEN
+mysum(long prec)
+{
+  pari_sp av = avma;
+  GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
+  return gerepileupto(av, gdiv(R, Pi2n(2, prec)));
+}
+\end{verbatim}
+
+\section{Closures}
+
+As you may know, {\tt closures} exist in {\tt Pari}, for instance under
+{\tt GP} you can write {\tt \verb!f = (x->sin(x^2+1))!}, and {\tt f} will then
+be a closure, which can primarily first be \emph{evaluated} (such as
+{\tt f(Pi)}), and second given as an argument of another function since it is
+an ordinary Pari object, hence in the Library a {\tt GEN}.
+
+Let us take an example. I want to define a new
+summation function {\tt riemannsum} which for a given function $f$ and
+an integer $N$ computes
+$(1/N)\sum_{1\le n\le N}f(n/N)$, which would be a rough Riemann approximation
+of $\int_0^1f(t)\,dt$. I could write in {\tt GP}:
+{\tt riemannsum(F,N)=sum(n=1,N,f(n/N),0.)/N}.
+To program this in the Library we can write the following:
+\begin{verbatim}
+GEN
+riemannsum(GEN F, long N, long prec)
+{
+  pari_sp av = avma;
+  GEN S = real_0(prec);
+  long n;
+  for (n = 1; n <= N; n++)
+    S = gadd(S, closure_callgen1prec(F, sstoQ(n, N), prec));
+  return gerepileupto(av, gdivgs(S, N));
+}
+\end{verbatim}
+(recall that {\tt sstoQ} is a very practical function for creating small
+rational numbers).
+
+The function {\tt closure\_callgen1prec} assumes that {\tt F} is a closure
+with a single {\tt GEN} argument and needing a {\tt prec} argument to know
+the precision with which it is going to do the computation (there of course
+exist more general closure calls for more or less arguments and with or without
+{\tt prec}).
+
+Once {\tt install}ed in {\tt GP} with {\tt install(riemannsum,GLp)} it
+can be used. But if I want to use it in the Library, I need an additional
+function. Assume for instance that the function {\tt F} is the function
+$\sin(a x)$, which would in {\tt GP} be written {\tt fun = ((a, x)->sin(a*x));}
+(of course {\tt fun(a, x)=sin(a*x)} would also work, but the previous notation
+emphasizes the fact that {\tt fun} will be used as a closure).
+We write the following:
+\begin{verbatim}
+GEN
+fun(GEN x, GEN a, long prec)
+{ return gsin(gmul(a, x), prec); }
+
+GEN
+riemanntest(GEN a, long N, long prec)
+{ 
+  if (!a) a = mppi(prec);
+  return riemannsum(strtoclosure("fun", 1, a), N, prec);
+}
+\end{verbatim}
+Note: it is essential to put the auxiliary argument(s) (here {\tt a})
+\emph{after} the main variable(s) (here {\tt x}), so it would be completely
+wrong to write {\tt GEN fun(GEN a, GEN x, long prec)} (note: maybe not
+in this very special case since $ax=xa$, but you get my point!).
+
+The function {\tt strtoclosure} takes as first argument a string which
+is the name of the function, as second argument a small integer which is the
+number of auxiliary arguments needed by the function, followed by these
+arguments in the same order. Here we have 1 auxiliary argument, {\tt a}.
+
+Note that even though {\tt fun} is not supposed
+to be called from outside, it must not be declared {\tt static}, and must
+be declared somewhere, i.e., in some header file (usually {\tt paripriv.h})
+if it is going to be permanently in the library, or {\tt installed}
+together with {\tt riemanntest} if the latter is going to be used from
+{\tt GP}. Here we added an extra quirk, we allow {\tt a} to be omitted,
+so that in {\tt GP} the install commands would be
+{\tt install(fun,GGp); install(riemanntest,DGLp); }
+(where {\tt DG} means that the first {\tt GEN} argument can be omitted),
+so that you can write if you like {\tt riemanntest(, 100);}
+(just for fun).
+
+There exist other functions related to closures such as {\tt strtofunction}
+in case there is no auxiliary argument, and I refer you to the Library manual
+for more explanations.
+
+\section{Parallelism}
+
+Thanks to Bill Allombert, one of the most powerful features of {\tt Pari/GP}
+is the possibility to use parallelism in an essentially trivial way.
+Let us see how this is done in the Library. As a first simple example, we
+will again use the search for Wolstenholme primes, which is typically
+something that one can do in parallel.
+
+Instead of the iterator {\tt forprime}, we have a parallel iterator of course
+named {\tt parforprime}. There is no specific {\tt ulong} version, so let
+us rewrite the code given above using {\tt forprime} instead of
+{\tt u\_forprime}:
+
+\begin{verbatim}
+void
+dowolgen(long lim)
+{
+  pari_sp av = avma;
+  forprime_t S;
+  GEN gp;
+  forprime_init(&S, stoi(11), stoi(lim));
+  while((gp = forprime_next(&S)))
+    if(iswolstenfast(itou(gp))) output(gp);
+  set_avma(av);
+  return;
+}
+\end{verbatim}
+
+To convert this to use parallelism, we need {\tt iswolstenfast} to
+use a {\tt t\_INT} argument and not a C {\tt ulong}, and also
+return a {\tt GEN}, so we write the following:
+\begin{verbatim}
+static GEN 
+giswolsten(GEN gp) { return utoi(iswolsten(itou(gp))); }
+
+void
+pardowol(long lim)
+{
+  pari_sp av = avma;
+  parforprime_t S;
+  GEN gpres;
+  GEN worker = strtoclosure("giswolsten", 0);
+  parforprime_init(&S, stoi(11), stoi(lim), worker);
+  while((gpres = parforprime_next(&S)))
+    /* gpres will contain [p,iswolsten(p)] as GENs */
+    if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
+  set_avma(av);
+  return;
+}
+\end{verbatim}
+Two important things to note about this example: we would have
+liked to write directly {\tt giswolsten} as the last argument of
+{\tt parforprime\_init}. Unfortunately, it requires a {\tt GEN} and not
+a function of {\tt GEN} returning a {\tt GEN}. Thus we use the
+construct {\tt strtoclosure} followed by the name of the function as a
+string as above. The 0 which follows means that {\tt giswolsten} does not
+need extra data (we will see a slightly more complicated example below).
+
+The second thing to note is that {\tt forprime\_next} returns
+a two component vector, the first being the prime, and the second,
+the evaluation of the given function at that prime.
+
+{\bf Exercise}. Install the necessary functions in {\tt GP}, and
+execute {\tt pardowol(20000)} which should take less than a second and give you
+the first Wolstenholme prime, then {\tt \verb!pardowol(3*10^6)!} which will
+give you the only two known such primes in 5 or 10 minutes depending on your
+processor and number of threads (assuming of course that you have at least
+8 threads, otherwise it will be much longer).
+
+\smallskip
+
+But one can use parallelism more generally without using preinstalled
+parallel iterators. In that case, the function which will be executed in
+parallel will be called a {\tt worker}, and we suggest to name all
+the auxiliary functions used as workers {\tt \_myfunction\_worker}, so
+as to make clear (with the initial underscore) that it is an auxiliary
+function, and (with the ending {\tt \_worker}) that it will be used in
+some parallel program. A typical example is the use of {\tt parsum},
+parallel summation, whose library prototype is
+{\tt GEN parsum(GEN a, GEN b, GEN code)}. For instance, assume that
+we want to compute as a real number $Z(s,N)=\sum_{1\le n\le N} 1/n^s$ for
+some complex number $s$, the partial sum of the Riemann zeta function
+(this already exists in the library as
+{\tt dirpowerssum}, but we want to program it from scratch in a naive but
+parallel way). In {\tt GP} you can simply write {\tt \verb!sum(n=1,N,1/n^s,0.)!}
+(the {\tt 0.} at the end being necessary if $s$ is an integer), which of
+course translates trivially in C. But if $N$ is really large, you want to do
+this in parallel. You can write the following as a worker, which computes
+the summand:
+\begin{verbatim}
+GEN
+_parsumpow_worker(GEN gn, GEN s, GEN gprec)
+{
+  return gpow(gn, gneg(s), itos(gprec));
+}
+\end{verbatim}
+In the above, which MUST contain exclusively {\tt GEN}s, {\tt gn} is going
+to range through the integers {\tt n} as a {\tt t\_INT} (in other words
+{\tt gn=utoi(n)}), and {\tt gprec} will be the default precision {\tt prec},
+again as a {\tt t\_INT} ({\tt gprec=utoi(prec)}).
+You can now write the parallel summation using the function
+{\tt strtoclosure}, which transforms a C function given by its
+name as a string into a {\tt GEN} of type {\tt t\_CLOSURE}, which will be
+a closure in {\tt Pari}'s sense.
+\begin{verbatim}
+GEN
+Z(GEN s, long N, long prec)
+{
+  pari_sp av = avma;
+  GEN worker = strtoclosure("_parsumpow_worker", 2, s, utoi(prec));
+  GEN S = parsum(gen_1, utoi(N), worker);
+  return gc_GEN(av, S);
+}
+\end{verbatim}
+The function {\tt strtoclosure} is easy to use: as first argument you
+give the worker function name as a string, as second argument the number
+of auxiliary arguments (do \emph{not} count the summation index {\tt n} or
+{\tt gn}), here two, and finally the list of arguments in the same
+order as they appear in the worker, after the summation index.
+
+\smallskip
+
+Important note: you \emph{must} declare the worker to be accessible from
+any part of the Library. If it is going to be permanent, in a header,
+and \emph{not} in {\tt paridecl.h} where you declare all the functions
+which must be known in {\tt GP}, but in the file {\tt paripriv.h}, which
+is more private. If it is not going to be permanent and you want to use the
+function {\tt Z} inside {\tt GP}, you must {\tt install} it, and as far as I
+can tell you cannot install a function beginning with an underscore, so remove
+it from the function name and the call.
+
+\smallskip
+
+Technical remark: there is a more efficient way of creating the worker, which
+essentially avoids unnecessary copies, which uses the {\tt snm\_closure}
+function together with {\tt is\_entry}. I do not explain its use, but simply
+mention that in the above program you can replace the line which creates the
+worker by the following:
+\begin{verbatim}
+  GEN worker = snm_closure(is_entry("_parsumpow_worker"), mkvec2(s, utoi(prec)));
+\end{verbatim}
+In practice it makes essentially no difference, so for simplicity I suggest
+only using {\tt strtoclosure}.
+
+\smallskip
+
+You may have noticed that there is a slight omission in the above program:
+we want to initialize the sum to {\tt 0.} and not to {\tt 0} so as to avoid
+computing with rational numbers with huge denominators, and {\tt parsum}
+does not allow this. A simple possibility is to modify the worker as follows:
+
+\begin{verbatim}
+GEN
+_parsumpow_worker(GEN gn, GEN s, GEN gprec)
+{
+  long prec = itos(gprec);
+  if (gequal1(gn)) return real_1(prec);
+  return gpow(gn, gneg(s), prec);
+}
+\end{verbatim}
+
+
+
+
+
+    
+
+
+
+
+\end{document}
