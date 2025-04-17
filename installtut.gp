@@ -32,7 +32,6 @@ install(fracdep,GGp);
 install(cftochar,G);
 install(cftotex,G);
 install(MellinBesselK0,Gp);
-install(MellinBesselK02,Gp);
 install(MellinBesselK03,Gp);
 install(E2suminf,Gp);
 install(ZE,Gp);

@@ -605,7 +605,7 @@ _auxM(void *E, GEN t)
 {
   pari_sp av = avma;
   GEN s = gel(E, 1), sm1 = gsubgs(s, 1);
-  long prec = precision(t);
+  long prec = itos(gel(E, 2));
   return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
 }
 
@@ -613,28 +613,14 @@ GEN
 MellinBesselK0(GEN s, long prec)
 {
   pari_sp av = avma;
-  GEN R = intnum(mkvec(s), _auxM, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
+  GEN R = intnum(mkvec2(s, stoi(prec)), _auxM, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
   return gerepileupto(av, R);
 }
 
-static GEN
-_auxM2(void *E, GEN t)
-{
-  pari_sp av = avma;
-  GEN s = (GEN)E, sm1 = gsubgs(s, 1);
-  long prec = precision(t);
-  return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
-}
-
-GEN
-MellinBesselK02(GEN s, long prec)
-{
-  pari_sp av = avma;
-  GEN R = intnum(s, _auxM2, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
-  return gerepileupto(av, R);
-}
-
-typedef struct { GEN z; } mys_t;
+typedef struct
+{ GEN z;
+  long prec;
+} mys_t;
 
 static GEN
 _auxM3(void *E, GEN t)
@@ -642,7 +628,7 @@ _auxM3(void *E, GEN t)
   pari_sp av = avma;
   mys_t *m = (mys_t*)E;
   GEN s = m->z, sm1 = gsubgs(s, 1);
-  long prec = precision(t);
+  long prec = m->prec;
   return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
 }
 
@@ -651,7 +637,7 @@ MellinBesselK03(GEN s, long prec)
 {
   pari_sp av = avma;
   mys_t S;
-  S.z = s;
+  S.z = s; S.prec = prec;
   GEN R = intnum((void*)&S, _auxM3, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
   return gerepileupto(av, R);
 }
@@ -692,17 +678,19 @@ ZE(GEN s, long prec)
 }
 
 static GEN
+gprec_extend(GEN n)
+{
+  long B = precision(n);
+  return B ? gprec_w(n, nbits2prec(3*B/2)) : n;
+}
+static GEN
 _auxS(void *E, GEN n0)
 {
   pari_sp av = avma;
-  GEN n, tmp, Bn;
+  GEN n = gprec_extend(n0), S;
   long prec = (long)E;
-  Bn = bitprecision00(n0, NULL);
-  if (typ(Bn) != t_INFINITY)
-    n = gprec_w(n0, nbits2prec(3*itos(Bn)/2));
-  else n = n0;
-  tmp = gsub(glngamma(gsub(n, ghalf), prec), gadd(glngamma(gneg(ghalf), prec), glngamma(gaddgs(n, 1), prec)));
-  return gerepileupto(av, gexp(gmul2n(tmp, 1), prec));
+  S = gsub(glngamma(gsub(n, ghalf), prec), glngamma(gaddgs(n, 1), prec));
+  return gerepileupto(av, gexp(gmul2n(S, 1), prec));
 }
 
 GEN
@@ -710,7 +698,7 @@ mysum(long prec)
 {
   pari_sp av = avma;
   GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
-  return gerepileupto(av, R);
+  return gerepileupto(av, gdiv(R, Pi2n(2, prec)));
 }
 
 GEN
