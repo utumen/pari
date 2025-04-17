@@ -12,7 +12,7 @@ CheckPtX(P,N,zNpows,T,p)=
 	if(FpXQE_mul(P,N,a4,T,p)!=[0],error("P is not torsion"));
 	if(FpXQE_mul(Q,N,a4,T,p)!=[0],error("Q is not torsion"));
 	w = FpXQE_weilpairing(P,Q,N,a4,T,p);
-	if(w!=1,error("Wrong Weil:",select(z->z==w,zNpows,1)));
+	if(w!=zNpows[1],error("Wrong Weil:",select(z->z==w,zNpows,1)));
 	1;
 }
 

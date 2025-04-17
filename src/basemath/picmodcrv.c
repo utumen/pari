@@ -1429,7 +1429,7 @@ Ell_l2(GEN EN, GEN a4, GEN P, GEN Q, GEN T, GEN pe, GEN p, long e)
     if(umodsu(3*P[1],N)==0 && umodsu(3*P[2],N)==0) /* Flex? */
     {
       P = RgM_Coef_mod(EN,P);
-      return ZpXQ_div(ZX_Z_add(ZX_Z_mul(ZX_sqr(gel(P,1)),utoi(3)),a4),ZX_Z_mul(gel(P,2),gen_2),T,pe,p,e);
+      return ZpXQ_div(gadd(ZX_Z_mul(ZX_sqr(gel(P,1)),utoi(3)),a4),ZX_Z_mul(gel(P,2),gen_2),T,pe,p,e);
     }
     Q = mkvecsmall2(-P[1]-Q[1],-P[2]-Q[2]);
   }
@@ -2515,7 +2515,7 @@ ModPicInit_gp(ulong N, GEN H, GEN p, GEN AT, long e, GEN Lp, long ExactDeg, long
   return J;
 }
 
-/*TODO static*/ GEN
+static GEN
 ModPicPtXEval1(GEN J, GEN P)
 {
 	pari_sp av = avma;
@@ -2523,7 +2523,6 @@ ModPicPtXEval1(GEN J, GEN P)
 	ulong N;
 	long e,m;
 	/* TODO lift E */
-	printf("Into PtXEv1\n");
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jextra = gel(J,18);
 	Gdata = gel(Jextra,1);
@@ -2544,34 +2543,26 @@ ModPicPtXEval1(GEN J, GEN P)
 	a4 = gel(P,2);
 	Q = gel(P,5);
 	P = gel(P,4);
-	printf("LOaded params\n");
 	Ml1 = EllMl1(a4,N,P,Q,m,T,pe,p,e);
-	printf("a\n");
 	MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe);
-	printf("b\n");
 	if(!gequal1(U0))
 		MP2 = FqM_mul(MP2,U0,T,pe);
-	printf("Outta PtXEv1\n");
 	return gerepileupto(av,MP2);
 }
 
-/* TODO static */ GEN
-ModPicPtPush(GEN J, GEN P, GEN Pad)
+static GEN
+ModPicPushPt(GEN J, GEN P, GEN Pad)
 { /* W_{P+Pad} */
 	pari_sp av = avma;
 	GEN uv4,MP2,MP4,col,uvj,VP,WP,T,p,pe,V2,KV2;
 	long e;
 	ulong j,nM4,d0,g;
-	printf("Into PtPush\n");
 	JgetTpe(J,&T,&pe,&p,&e);
 	d0 = Jgetd0(J); g = Jgetg(J);
 	V2 = JgetV(J,2); KV2 = JgetKV(J,2);
 	uv4 = gmael(J,18,5);
 	nM4 = lg(uv4);
 	MP2 = ModPicPtXEval1(J,P);
-	printf("Got PtXEv1\n");
-	pari_printf("Size MP2: %Ps\n",matsize(MP2));
-	pari_printf("MP2: %Ps\n",MP2);
 	MP4 = cgetg(nM4,t_MAT);
 	for(j=1;j<nM4;j++)
 	{
@@ -2579,15 +2570,9 @@ ModPicPtPush(GEN J, GEN P, GEN Pad)
 		uvj = gel(uv4,j);
 		gel(col,1) = Fq_mul(gcoeff(MP2,1,uvj[1]),gcoeff(MP2,1,uvj[2]),T,pe);
 	}
-	pari_printf("Size MP4: %Ps\n",matsize(MP4));
-	pari_printf("MP4: %Ps\n",MP4);
 	VP = FqM_mul(V2,matkerpadic(MP4,T,pe,p,e),T,pe); /* Subspace vanishing on V2 */
-	pari_printf("Size V2: %Ps\n",matsize(V2));
-	pari_printf("Size VP: %Ps\n",matsize(VP));
 	WP = DivAdd0(VP,Pad,3*d0+1-g,T,pe,p,0,0);
-	pari_printf("Size Add: %Ps\n",matsize(WP));
 	WP = DivSub(V2,WP,KV2,d0+1-g,T,p,e,pe,2);
-	printf("Outta PtPush\n");
 	return gerepileupto(av,WP);
 }
 
@@ -2601,7 +2586,6 @@ ModPicPushDiv(GEN J, GEN D)
 	JgetTpe(J,&T,&pe,&p,&e);
 	d0 = Jgetd0(J);
 	V2 = JgetV(J,2);
-	pari_printf("Size V2: %Ps\n",matsize(V2));
 	/* Subspace of V2 vanishing at first d0-1 pts */
 	Pad = gcopy(V2);
 	n = lg(Pad);
@@ -2609,14 +2593,11 @@ ModPicPushDiv(GEN J, GEN D)
 		setlg(gel(Pad,i),d0);
 	Pad = matkerpadic(Pad,T,pe,p,e);
 	Pad = FqM_mul(V2,Pad,T,pe);
-	pari_printf("Size Pad: %Ps\n",matsize(Pad));
-	printf("Got Pad\n");
 	nD = gel(D,2);
 	n = lg(nD);
 	WPD = cgetg(n,t_VEC);
 	for(i=1;i<n;i++)
-		gel(WPD,i) = ModPicPtPush(J,gcoeff(D,i,1),Pad);
-	printf("Pushed Pts\n");
+		gel(WPD,i) = ModPicPushPt(J,gcoeff(D,i,1),Pad);
 	WD = PicLC(J,nD,WPD);
 	return gerepileupto(av,WD);
 }

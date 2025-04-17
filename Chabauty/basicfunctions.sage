@@ -498,20 +498,30 @@ def cartan_structure(M, N, eps, ntors, mu = 0):
     print("Solving discrete log")
     dlog = DLP(wpair, mu, N)
 
+    assert (wpair^dlog == mu)
+
     for w in GF(N):
         T = eps*w^2 + dlog
         if T.is_square():
             z = T.sqrt()
             C = Matrix(GF(N), [[z,w],[eps*w,z]])
+            # print("Determinant of C");
+            # print(C.det());
             break
 
     res = C*B
     assert (res*M*res^(-1)) == (B*M*B^(-1)), "Failed to solve for the correct change of basis in good basis Ntorsion"
+    # print(dlog)
+    # print(res.det())
 
-    P1 = (res^(-1))[0,0]*ntors[0]+(res^(-1))[1,0]*ntors[1]
-    Q1 = (res^(-1))[0,1]*ntors[0]+(res^(-1))[1,1]*ntors[1]
-    assert(mu == P1.weil_pairing(Q1,N))
-    return P1, Q1, mu
+    P2 = C[0,0]*P1+C[1,0]*Q1
+    Q2 = C[0,1]*P1+C[1,1]*Q1
+
+    # assert(P2.weil_pairing(Q2,N) ==  wpair^dlog), "Weil pairing didn't change with determinant"
+
+    assert(mu == P2.weil_pairing(Q2,N)), "Weil pairing is inconsistent"
+
+    return P2, Q2, mu
 
 
 
