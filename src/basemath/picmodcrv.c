@@ -2041,7 +2041,7 @@ M2_worker(GEN vw, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe)
 }
 
 GEN
-M2mat(GEN M2gens, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe)
+M2mat(GEN M2gens, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe, GEN U0)
 {
   pari_sp av = avma;
   GEN M2;
@@ -2063,6 +2063,11 @@ M2mat(GEN M2gens, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe)
     if(done) gel(M2,workid) = done;
   }
   mt_queue_end(&pt);
+	if(U0 && !gequal1(U0))
+	{
+		M2 = FqM_mul(M2,U0,T,pe);
+		return gerepileupto(av,M2);
+	}
   return gerepilecopy(av,M2);
 }
 
@@ -2134,7 +2139,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
 	zN = zNpows = NULL;
   //J = cgetg(18,t_VEC);
   J = cgetg(19,t_VEC);
-	gel(J,18) = Jextra = cgetg(6,t_VEC); /* Extra data */
+	gel(J,18) = Jextra = cgetg(7,t_VEC); /* Extra data: Gdata, zNpows, M2gens, U0, M4gens, list_j */
   gel(J,1) = gen_0; /* No plane equation for curve */
   gel(J,4) = gel(J,15) = cgetg(1,t_VEC); /* No formula for RR spaces */
   /* Create unramified extension */
@@ -2202,7 +2207,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
       gel(geni,1) = random_Flv2prim(N);
       gel(geni,2) = random_Flv2prim(N);
     }
-    M2 = M2mat(M2gens,Ml1,CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe); /* d1 forms E_1^v*E_1^v' in M2(GammaH) */
+    M2 = M2mat(M2gens,Ml1,CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe,NULL); /* d1 forms E_1^v*E_1^v' in M2(GammaH) */
     /* Do we span? */
     B = gel(FqM_indexrank(M2,T,p),2);
     nB = lg(B)-1;
@@ -2257,10 +2262,11 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
     if(DEBUGLEVEL) pari_printf("modpicinit: working on y^2=x^3+%Psx+%Ps (j=%Ps)\n",gmael(E,1,1),gmael(E,1,2),gmael(E,1,3));
     setlg(list_j,i+1);
     gel(list_j,i) = gmael(E,1,3);
-    M2 = vconcat(M2,M2mat(M2gens,gel(E,2),CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe));
+    M2 = vconcat(M2,M2mat(M2gens,gel(E,2),CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe,NULL));
     PtsFrob = PermConcat(PtsFrob,gel(E,3));
     if(UseTp) PtsDiamp = PermConcat(PtsDiamp,PtsDiamp0);
   }
+	gel(Jextra,6) = list_j;
 	if(GammaH)
 	{
   	/* Prepare divisors to know min qprec
@@ -2516,6 +2522,51 @@ ModPicInit_gp(ulong N, GEN H, GEN p, GEN AT, long e, GEN Lp, long ExactDeg, long
 }
 
 static GEN
+ModPic_M2M4(GEN M2, GEN M4gens, GEN T, GEN pe)
+{ /* Not stack-clean */
+	GEN M4,col,uvj;
+	ulong nM4,nZ,i,j;
+	nM4 = lg(M4gens);
+	nZ = lg(gel(M2,1));
+	M4 = cgetg(nM4,t_MAT);
+  for(j=1;j<nM4;j++)
+  {
+    gel(M4,j) = col = cgetg(nZ,t_COL);
+    uvj = gel(M4gens,j);
+		for(i=1;i<nZ;i++)
+    	gel(col,i) = Fq_mul(gcoeff(M2,i,uvj[1]),gcoeff(M2,i,uvj[2]),T,pe);
+  }
+	return M4;
+}
+
+GEN
+ModPicRand(GEN J, GEN randseed)
+{
+	pari_sp av = avma;
+	GEN T,pe,p,Jextra,Gdata,zNpows,M2gens,U0,M4gens,list_j,E,M2,M4;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	Jextra = gel(J,18);
+	Gdata = gel(Jextra,1);
+	zNpows = gel(Jextra,2);
+	M2gens = gel(Jextra,3);
+	U0 = gel(Jextra,4);
+	M4gens = gel(Jextra,5);
+	list_j = gel(Jextra,6);
+	E = GetMl1(Gdata,T,p,e,zNpows,list_j,0);
+  if(E==NULL) /* Could not find E, and giving up? */
+  {
+		set_avma(av);
+		return PicRand0(J,randseed,NULL);
+	}
+  if(DEBUGLEVEL) pari_printf("modpicrand: working on y^2=x^3+%Psx+%Ps (j=%Ps)\n",gmael(E,1,1),gmael(E,1,2),gmael(E,1,3));
+  M2 = M2mat(M2gens,gel(E,2),CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe,U0);
+	M4 = ModPic_M2M4(M2,M4gens,T,pe);
+	M4 = vconcat(M4,JgetV(J,2));
+	return gerepileupto(av,PicRand0(J,randseed,M4));
+}
+
+static GEN
 ModPicPtXEval1(GEN J, GEN P)
 {
 	pari_sp av = avma;
@@ -2544,7 +2595,7 @@ ModPicPtXEval1(GEN J, GEN P)
 	Q = gel(P,5);
 	P = gel(P,4);
 	Ml1 = EllMl1(a4,N,P,Q,m,T,pe,p,e);
-	MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe);
+	MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe,U0);
 	if(!gequal1(U0))
 		MP2 = FqM_mul(MP2,U0,T,pe);
 	return gerepileupto(av,MP2);
@@ -2934,7 +2985,7 @@ PicTors_TpEigen(GEN J, GEN l, GEN ap, GEN epsp, GEN chi)
   LinTestsNames = cgetg(d+1,t_VECSMALL);
   for(i=1;i<=d;i++)
   {
-    gel(LinTests,i) = PicChord(J,PicRand(J,NULL),PicRand(J,NULL),1); /* Random pt, well-mixed so as not throw off Pairings */
+    gel(LinTests,i) = PicRand(J,NULL);//PicChord(J,PicRand(J,NULL),PicRand(J,NULL),1); /* Random pt, well-mixed so as not throw off Pairings */
     LinTestsNames[i] = i;
   }
   NewTestName = d+1;
@@ -3104,7 +3155,6 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     logp = logr_abs(itor(p,DEFAULTPREC));
     e = itos(gceil(divrr(addrr(log2,mulur(2*D,log10)),logp)));
     if(DEBUGLEVEL) pari_printf("mfgalrep: Constructing J_H(%lu) (H=%Ps, genus %ld) over Q_%Ps^%Ps with accuracy O(%Ps^%ld)\n",N,H,degpol(Lp)/2,p,a,p,e);
-    printf("nbE=%lu qprec=%lu\n",nbE,qprec);
 		J = ModPicInit(N,H,p,a,e,Lp,1,UseTp,nbE,qprec);
     if(J==NULL)
     {

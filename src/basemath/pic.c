@@ -2,7 +2,7 @@
 #include "paripriv.h"
 
 #define DEBUGLEVEL DEBUGLEVEL_pic
-#define lgJ 17
+#define lgJ 18
 
 void
 timers_printf(const char* msg1, const char* msg2, pari_timer* pCPU, pari_timer* pW)
@@ -913,10 +913,11 @@ GEN
 JacRed(GEN J, ulong e)
 {
   pari_sp av = avma;
-  GEN Je,p,pe,Ui,Uei,MU;
-  ulong i,j,n;
+  GEN Je,p,pe,Ui,Uei,MU,JX,JeX;
+  ulong i,j,n,nJ;
   if(Jgete(J)<e) pari_err(e_MISC,"Cannot perform this reduction");
-  Je = cgetg(lgJ+1,t_VEC);
+  nJ = lg(J);
+	Je = cgetg(nJ,t_VEC);
   gel(Je,1) = gcopy(Jgetf(J));
   gel(Je,2) = stoi(Jgetg(J));
   gel(Je,3) = stoi(Jgetd0(J));
@@ -954,6 +955,25 @@ JacRed(GEN J, ulong e)
   gel(Je,15) = FpXT_red(JgetZ(J),pe);
   gel(Je,16) = gcopy(JgetFrobCyc(J));
   gel(Je,17) = gcopy(JgetAutData(J));
+	if(nJ==19)
+	{
+		JX = gel(J,18);
+		JeX = gel(Je,18) = cgetg(7,t_VEC);
+		for(i=1;i<7;i++)
+		{
+			if(i==2) /* zNpows */
+			{
+				gel(JeX,i) = FpXV_red(gel(JX,i),pe);
+				continue;
+			}
+			if(i==4) /* U0 */
+      {
+        gel(JeX,i) = FpXM_red(gel(JX,i),pe);
+        continue;
+      }
+			gel(JeX,i) = gcopy(gel(JX,i));
+		}
+	}
   return gerepileupto(av,Je);
 }
 
@@ -1277,52 +1297,67 @@ rand_subset(ulong n, ulong r)
 }
 
 GEN
-PicRand(GEN J, GEN randseed)
+PicRand0(GEN J, GEN randseed, GEN W2)
 {
   pari_sp av = avma;
-  ulong nS,nZ,nV;
+  ulong nS,nZ,nX;
   ulong i,j;
   long e;
-  GEN T,p,pe,U,V;
+  GEN T,p,pe,U,V,X;
   GEN S,K;
 
   if(randseed && !gequal0(randseed))
     setrand(randseed);
 
-  if(random_Fl(2)==0 && !gequal0(U=JgetEvalData(J)))
-  { /* In 1/2 cases, use EvalData, if present */
-    U = gel(U,1+random_Fl(2));
-    V = gel(U,1+random_Fl(lg(U)-1));
-    nS = Jgetg(J);
-  }
-  else
-  {
-    V = JgetV(J,2);
-    nS = Jgetd0(J);
-  }
+	if(W2)
+	{
+		X = W2;
+		V = JgetV(J,2);
+		nS = Jgetd0(J);
+	}
+	else
+	{
+  	if(random_Fl(2)==0 && !gequal0(U=JgetEvalData(J)))
+  	{ /* In 1/2 cases, use EvalData, if present */
+    	U = gel(U,1+random_Fl(2));
+    	X = V = gel(U,1+random_Fl(lg(U)-1));
+    	nS = Jgetg(J);
+  	}
+  	else
+  	{
+    	X = V = JgetV(J,2);
+    	nS = Jgetd0(J);
+  	}
+	}
   JgetTpe(J,&T,&pe,&p,&e);
-  nV = lg(V);
+  nX = lg(X);
   nZ = lg(gel(V,1));
 
-  K = cgetg(nV,t_MAT);
+  K = cgetg(nX,t_MAT);
   S = rand_subset(nZ-1,nS);
-  for(j=1;j<nV;j++)
+  for(j=1;j<nX;j++)
   {
     gel(K,j) = cgetg(nS+1,t_COL);
     for(i=1;i<=nS;i++)
-      gcoeff(K,i,j) = gcoeff(V,S[i],j);
+      gcoeff(K,i,j) = gcoeff(X,S[i],j);
   }
   K = matkerpadic(K,T,pe,p,e);
   K = FqM_mul(V,K,T,pe);
   return gerepileupto(av,K);
 }
 
+GEN
+PicRand(GEN J, GEN randseed)
+{
+	return lg(J)>lgJ?ModPicRand(J,randseed):PicRand0(J,randseed,NULL);
+}
+
 GEN PicRand1(GEN J, GEN randseed)
-{ /* Safe PicChord of two picrands */
+{ /* Safe PicChord of two PicRands TODO PicNeg? */
 	pari_sp av=avma;
-	GEN W1,W2,W;
+	GEN W,W1,W2;
 	W1 = PicRand(J,randseed);
-	W2 = PicRand(J,NULL);
+	W2 = PicRand0(J,NULL,NULL);
 	W = PicChord(J,W1,W2,1);
 	return gerepileupto(av,W);
 }
@@ -2553,7 +2588,7 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
     gel(U,3) = gen_0;
   }
   if(Lp==NULL) Lp = gen_0;
-  J = mkvecn(lgJ,f,stoi(g),stoi(d0),L,T,p,E,pe,FrobMat,Lp,V,KV,W0,U,Z,FrobCyc,AutData);
+  J = mkvecn(lgJ-1,f,stoi(g),stoi(d0),L,T,p,E,pe,FrobMat,Lp,V,KV,W0,U,Z,FrobCyc,AutData);
   return gerepilecopy(av,J);
 }
 
@@ -2590,7 +2625,7 @@ JacLift(GEN J, ulong e2)
   g = Jgetg(J);
   d0 = Jgetd0(J);
 
-  J2 = cgetg(lgJ+1,t_VEC);
+  J2 = cgetg(lgJ,t_VEC);
   gel(J2,1) = f;
   gel(J2,2) = stoi(g);
   gel(J2,3) = stoi(d0);
@@ -5211,7 +5246,7 @@ PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPai
   avK = avma;
   for(nwatch=1;;nwatch++)
   {
-    NewTest = PicChord(J,PicRand(J,NULL),PicRand(J,NULL),1);
+    NewTest = PicRand1(J,NULL);
     Rnew = PicTorsPairing(J,FRparams,BT2,NewTest);
     if(DEBUGLEVEL>=4) pari_printf("UpdatePairings: the new test gives pairings %Ps.\n",Rnew);
     if(gequal0(FpV_FpC_mul(Rnew,KR2,l))==0) /* Find new test which disproves this fake relation */
@@ -5659,7 +5694,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
   LinTestsNames = cgetg(d+1,t_VECSMALL); /* Name them with integers */
   for(i=1;i<=d;i++)
   {
-    gel(LinTests,i) = PicChord(J,PicRand(J,NULL),PicRand(J,NULL),1); /* Random pt, well-mixed so as not throw off Pairings */
+    gel(LinTests,i) = PicRand1(J,NULL); /* Random pt, well-mixed so as not throw off Pairings */
     LinTestsNames[i] = i;
   }
   NewTestName = d+1;
