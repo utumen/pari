@@ -584,6 +584,24 @@ cftochar(GEN V)
 }
 
 GEN
+cftochar2(GEN V)
+{
+  pari_str R;
+  long n = lg(V) - 2, i;
+  if (n == 0) return strtoGENstr(""); /* empty string */
+  str_init(&R, 1);
+  str_printf(&R, "%Ps", gel(V, 1));
+  for (i = 1; i <= n; i++)
+  {
+    str_puts(&R, "+1/");
+    if (i < n) str_putc(&R, '(');
+    str_printf(&R, "%Ps", gel(V, i + 1));
+  }
+  for (i = 1; i <= n - 1; i++) str_putc(&R, ')');
+  return strtoGENstr(R.string);
+}
+
+GEN
 cftotex(GEN V)
 {
   GEN R, pus = strtoGENstr("+\\dfrac{1}");

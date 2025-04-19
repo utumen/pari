@@ -1997,11 +1997,20 @@ concatenation we would write {\tt setlg(R, ct + 1)} (this wastes
 
 \smallskip
 
-{\bf Exercise:} Same as above, but instead output the character string {\tt s}
+{\bf Exercises.}
+
+\begin{enumerate}
+\item Same as above, but instead output the character string {\tt s}
 which printed in {\tt GP} with {\tt print(s)} will print the \TeX\ giving the
 continued fraction (hint: trivial, simply change the definitions of
 the variables {\tt pus}, {\tt op}, and {\tt cp}).
-
+\item It is in fact better to use the Library {\tt struct pari\_str}, with
+  self-explanatory functions {\tt \verb!str_init(&S, 1)!}, {\tt str\_putc},
+  {\tt str\_puts}, and {\tt str\_printf}, and whose {\tt string} content
+  is {\tt S.string}. Rewrite the above programs using these functions instead.
+\item Modify {\tt cftochar} so that when $a_0=0$ in the continued fraction, it
+  does not print the initial {\tt 0+}.\end{enumerate}
+  
 \section{Library Use of {\tt sumnum}, {\tt intnum}, etc...}\label{sec:sum}
 
 We are now going to see how to translate into C {\tt GP} constructs such
