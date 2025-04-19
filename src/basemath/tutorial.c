@@ -317,7 +317,7 @@ iswolstenfast(long p)
   {
     long u, v, u3;
     (void)cbezout(a, p, &u, &v);
-    /* u will be the inverse of a mod p */
+    /* u will be an inverse of a mod p with |u|<p */
     u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
     S += u3; if (ct%100) S %= p;
   }
@@ -594,6 +594,25 @@ cftochar2(GEN V)
   for (i = 1; i <= n; i++)
   {
     str_puts(&R, "+1/");
+    if (i < n) str_putc(&R, '(');
+    str_printf(&R, "%Ps", gel(V, i + 1));
+  }
+  for (i = 1; i <= n - 1; i++) str_putc(&R, ')');
+  return strtoGENstr(R.string);
+}
+
+GEN
+cftochar3(GEN V)
+{
+  pari_str R;
+  long n = lg(V) - 2, i, fl = 0;
+  if (n == 0) return strtoGENstr(""); /* empty string */
+  str_init(&R, 1);
+  if (!gequal0(gel(V, 1))) str_printf(&R, "%Ps", gel(V, 1));
+  else fl = 1;
+  for (i = 1; i <= n; i++)
+  {
+    if (i == 1 && fl) str_puts(&R, "1/"); else str_puts(&R, "+1/");
     if (i < n) str_putc(&R, '(');
     str_printf(&R, "%Ps", gel(V, i + 1));
   }

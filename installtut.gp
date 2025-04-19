@@ -30,6 +30,8 @@ install(mygexpveccol3,Gp);
 install(mygexp,Gp);
 install(fracdep,GGp);
 install(cftochar,G);
+install(cftochar2,G);
+install(cftochar3,G);
 install(cftotex,G);
 install(MellinBesselK0,Gp);
 install(MellinBesselK03,Gp);

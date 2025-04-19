@@ -1121,11 +1121,12 @@ dowol(long lim)
 \end{verbatim}
 
 We have not yet seen how to print a result using the Library. One of the
-most general commands is {\tt pari\_printf}, but we will not use it in this
-tutorial, but simply use the quick and dirty Library function {\tt output},
+most general commands is {\tt pari\_printf}, but for now we will not use it
+but simply use the quick and dirty Library function {\tt output},
 which prints a single {\tt GEN} (if you want to print several, use
-{\tt mkvecn}), so we need to convert the {\tt ulong} {\tt p} into a
-{\tt GEN} using {\tt utoi} (of course {\tt stoi} would also have worked).
+{\tt output(mkvecn)}) and flushes the result, so we need to convert the
+{\tt ulong} {\tt p} into a {\tt GEN} using {\tt utoi} (of course {\tt stoi}
+would also have worked).
 
 Note that we have written compactly \verb!while((p = u_forprime_next(&S)))!,
 which does first the assignment of the next prime to the variable {\tt p},
@@ -1137,7 +1138,7 @@ two actions, but it would be more clumsy.
 {\bf Aside on iterators}. The only reason that we need the above type of
 construction is that for obvious reasons {\tt forprime} does not exist in the
 C language, and is not easily simulated (for instance {\tt forstep} does not
-exist in C but is trivially simulated by the ordinary {\tt for} loop). Thus
+exist in C but is trivially simulated by an ordinary {\tt for} loop). Thus
 the Library has a large number of such iterators, with essentially identical
 use, for instance {\tt forsquarefree}, {\tt forvec}, {\tt forpart}, etc...
 For instance for {\tt forvec} you have the type {\tt forvec\_t}, the
@@ -1177,13 +1178,17 @@ far in your search.
 \smallskip
 
 So let us try to be efficient. We will use the criterion that $p$ divides
-the numerator of $\sum_{p/6<a<p/4}1/a^3$, and assume that $p<2^{31}$ (we
-will be happy to change the program if we reach that limit). The idea
-is simply that if we denote by abuse of notation by $a^{-1}$ an
-\emph{integer} which is the inverse of $a$ modulo $p$ and $|a^{-1}|<p$, then
-the criterion is
+the numerator of $\sum_{p/6<a<p/4}1/a^3$, and assume that $p<2^{31}$ on
+a 64-bit machine (we will be happy to change the program if we reach that
+limit) so that the product of two integers reduced modulo $p$ still fits
+in a C {\tt ulong}.
+
+The idea is simply that if we denote by abuse of notation by $a^{-1}$ one of
+the two \emph{integers} which is the inverse of $a$ modulo $p$ such that
+$|a^{-1}|<p$, then the criterion is
 equivalent to saying that the sum of the C-\emph{integers} $(a^{-1})^3$
-between $p/6$ and $p/4$ is divisible by $p$. Finding the inverse of an integer
+(suitably reduced modulo $p$) with $a$ ranging between $p/6$ and $p/4$ is
+divisible by $p$. Finding the inverse of an integer
 modulo another is done using the extended Euclidean algorithm, called
 {\tt bezout} in {\tt GP} and in C, but there is of course a corresponding
 Library function for C {\tt long} called {\tt cbezout} (and the GCD is
@@ -1200,7 +1205,7 @@ iswolstenfast(long p)
   {
     long u, v, u3;
     (void)cbezout(a, p, &u, &v);
-    /* u will be the inverse of a mod p */
+    /* u will be an inverse of a mod p with |u|<p */
     u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
     S += u3; if (ct%100) S %= p;
   }
@@ -1472,7 +1477,7 @@ mygexpcomplex(GEN x, long prec)
 }
 \end{verbatim}
 
-A few remarks: since mygexpcomplex is a subprogram of the driver program
+A few remarks: since {\tt mygexpcomplex} is a subprogram of the driver program
 {\tt mygexp}, it is good programming practice to declare it {\tt static}. For the
 same reason, since garbage collecting will be done in the the driver program,
 it would be a waste of time to do it here.
@@ -1605,7 +1610,7 @@ return respectively $p$, $p^d$, $u$, $d$, and $v$. Analogous to the
 Library version of $O(X^e)$ is {\tt zeroser(v, e)}, the Library version
 of $O(p^e)$ is {\tt zeropadic(p, e)}.
 
-We will give very few examples with $p$-adic numbers, but simply mention
+We will not give explicitly examples with $p$-adic numbers, but simply mention
 that the {\tt mygexppadic} program that we must write is very analogous,
 but much simpler, than {\tt mygexpser}: it suffices to replace the series valuation
 {\tt valser} by the $p$-adic valuation {\tt valp}, to note that contrary to
@@ -2008,7 +2013,7 @@ the variables {\tt pus}, {\tt op}, and {\tt cp}).
   self-explanatory functions {\tt \verb!str_init(&S, 1)!}, {\tt str\_putc},
   {\tt str\_puts}, and {\tt str\_printf}, and whose {\tt string} content
   is {\tt S.string}. Rewrite the above programs using these functions instead.
-\item Modify {\tt cftochar} so that when $a_0=0$ in the continued fraction, it
+\item Modify these programs so that when $a_0=0$ in the continued fraction, it
   does not print the initial {\tt 0+}.\end{enumerate}
   
 \section{Library Use of {\tt sumnum}, {\tt intnum}, etc...}\label{sec:sum}
