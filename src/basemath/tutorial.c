@@ -567,37 +567,39 @@ fracdep(GEN Vx, GEN Vy, long prec)
 GEN
 cftochar(GEN V)
 {
-  GEN R = strtoGENstr(""), pus = strtoGENstr("+1/");
+  GEN R, pus = strtoGENstr("+1/");
   GEN op = strtoGENstr("("), cp = strtoGENstr(")");
-  long lv = lg(V), i, ct = 0;
-  if (lv == 1) return R; /* empty vector */
-  R = gconcat(R, gel(V, 1));
-  for (i = 2; i < lv; i++)
+  long n = lg(V) - 2, i, ct;
+  if (n == 0) return strtoGENstr(""); /* empty string */
+  R = cgetg(4*n, t_VEC);
+  gel(R, 1) = gel(V, 1); ct = 1;
+  for (i = 1; i <= n; i++)
   {
-    R = gconcat(R, pus);
-    if (i < lv - 1) { ct++; R = gconcat(R, op); }
-    R = gconcat(R, gel(V, i));
+    ct++; gel(R, ct) = pus;
+    if (i < n) { ct++; gel(R, ct) = op; }
+    ct++; gel(R, ct) = gel(V, i + 1);
   }
-  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
-  return R;
+  for (i = 1; i <= n - 1; i++) { ct++; gel(R, ct) = cp; }
+  return shallowconcat1(R);
 }
 
 GEN
 cftotex(GEN V)
 {
-  GEN R = strtoGENstr(""), pus = strtoGENstr("+\\dfrac{1}");
+  GEN R, pus = strtoGENstr("+\\dfrac{1}");
   GEN op = strtoGENstr("{"), cp = strtoGENstr("}");
-  long lv = lg(V), i, ct = 0;
-  if (lv == 1) return R; /* empty vector */
-  R = gconcat(R, gel(V, 1));
-  for (i = 2; i < lv; i++)
+  long n = lg(V) - 2, i, ct;
+  if (n == 0) return strtoGENstr(""); /* empty string */
+  R = cgetg(4*n, t_VEC);
+  gel(R, 1) = gel(V, 1); ct = 1;
+  for (i = 1; i <= n; i++)
   {
-    R = gconcat(R, pus);
-    if (i < lv - 1) { ct++; R = gconcat(R, op); }
-    R = gconcat(R, gel(V, i));
+    ct++; gel(R, ct) = pus;
+    if (i < n) { ct++; gel(R, ct) = op; }
+    ct++; gel(R, ct) = gel(V, i + 1);
   }
-  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
-  return R;
+  for (i = 1; i <= n - 1; i++) { ct++; gel(R, ct) = cp; }
+  return shallowconcat1(R);
 }
 
 static GEN

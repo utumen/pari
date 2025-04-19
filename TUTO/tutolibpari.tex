@@ -1936,11 +1936,21 @@ There are also numerous functions for handling strings, in particular to
 convert strings to {\tt GEN} and conversely. In the Library, a {\tt GEN}
 containing a string is of type {\tt t\_STR}. To convert a string to this
 type, the basic function (there are many others) is
-{\tt GEN strtoGENstr}. If you need to concatenate strings, use the
-general {\tt gconcat} command (this concatenates almost any {\tt GEN},
-and there are specific more specialized functions for this which we do
-not mention here). If you want to split a string into its component
-characters, use {\tt strsplit}, and so on.
+{\tt GEN strtoGENstr}. To concatenate strings you have {\tt gconcat} and
+{\tt gconcat1} which are the library equivalent of {\tt GP}'s {\tt concat(x,y)}
+and {\tt concat(x)}, but it is in general better to use \emph{shallow} versions
+which only copy the head of the {\tt GEN} tree and not its components,
+here {\tt shallowconcat} and {\tt shallowconcat1} (there are a few other
+shallow functions such as {\tt shallowcopy} instead of {\tt gcopy}).
+
+However in general, it is better to create a {\tt t\_VEC}, fill it with
+strings as you go along, and do a {\tt gconcat1} or a {\tt shallowconcat1}
+at the end to obtain your final string.
+
+Another string function is {\tt strsplit} if you want to split a string into
+its component characters. 
+
+\smallskip
 
 Just for fun, here is an example: recall that the output of
 {\tt contfrac(z)} for a real number {\tt z} is a vector containing
@@ -1949,31 +1959,46 @@ on the accuracy of {\tt z}, i.e., the vector
 {\tt [a\_0,a\_1,...,a\_n]} such that $z=a_0+1/(a_1+1/(a_2+\cdots+1/a_n))$,
 with the {\tt a\_i} strictly positive for $i\ge1$.
 We are going to write a simple-minded program which converts such a vector
-to a string.
+to a string. We note that there are $n+1$ integers, $n$ times the string
+"+1/", and $n-1$ pairs of opening and closing parentheses, for a total
+of $4n-1$ strings to concatenate.
 \begin{verbatim}
 GEN
 cftochar(GEN V)
 {
-  GEN R = strtoGENstr(""), pus = strtoGENstr("+1/");
+  GEN R, pus = strtoGENstr("+1/");
   GEN op = strtoGENstr("("), cp = strtoGENstr(")");
-  long lv = lg(V), i, ct = 0;
-  if (lv == 1) return R; /* empty vector */
-  R = gconcat(R, gel(V, 1))
-  for (i = 2; i < lv; i++)
+  long n = lg(V) - 2, i, ct;
+  if (n == 0) return strtoGENstr(""); /* empty string */
+  R = cgetg(4*n, t_VEC);
+  gel(R, 1) = gel(V, 1); ct = 1;
+  for (i = 1; i <= n; i++)
   {
-    R = gconcat(R, pus);
-    if (i < lv - 1) { ct++; R = gconcat(R, op); }
-    R = gconcat(R, V[i]);
+    ct++; gel(R, ct) = pus;
+    if (i < n) { ct++; gel(R, ct) = op; }
+    ct++; gel(R, ct) = gel(V, i + 1);
   }
-  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
-  return R;
+  for (i = 1; i <= n - 1; i++) { ct++; gel(R, ct) = cp; }
+  return shallowconcat1(R);
 }
 \end{verbatim}
 
+{\bf Remark:} Assume that we re not able to compute the exact size of the
+vector that we need. In that case we reserve a vector which is guaranteed
+to be \emph{at least} as long as what is needed. Then, before the final
+{\tt shallowconcat1} or {\tt gconcat1} we \emph{must} correct for the
+exact length using the function {\tt setlg}, otherwise there will be garbage
+on the {\tt Pari} stack leading to a segfault. For instance, at the end of the
+above program we \emph{know} that {\tt ct} will contain the real length of the
+vector (1 less than the number of words it occupies). Thus, if initially we had
+written for instance {\tt R = cgetg(6*n, t\_VEC)}, before the final
+concatenation we would write {\tt setlg(R, ct + 1)} (this wastes
+{\tt 2n} words on the stack, but at least the stack is not corrupted).
+
 \smallskip
 
-{\bf Exercise:} Same, but instead output the character string {\tt s} which
-printed in {\tt GP} with {\tt print(s)} will print the \TeX\ giving the
+{\bf Exercise:} Same as above, but instead output the character string {\tt s}
+which printed in {\tt GP} with {\tt print(s)} will print the \TeX\ giving the
 continued fraction (hint: trivial, simply change the definitions of
 the variables {\tt pus}, {\tt op}, and {\tt cp}).
 
