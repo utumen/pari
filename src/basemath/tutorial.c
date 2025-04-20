@@ -566,11 +566,11 @@ fracdep(GEN Vx, GEN Vy, long prec)
 GEN
 harmonicr(ulong n, long prec)
 {
-  GEN S = cgetr(prec);
+  GEN S = /* cgetr(prec); */ real_0(prec);
   long j;
-  affsr(0, S);
   pari_sp av = avma;
-  for (j = 1; j <= n; j++) 
+  /*   affsr(0, S); */
+  for (j = 1; j <= n; j++)
   { gaffect(gadd(S, sstoQ(1, j)), S); set_avma(av); }
   return S;
 }
