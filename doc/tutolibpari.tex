@@ -281,9 +281,9 @@ $$E_2(\tau)=1-24\sum_{n\ge1}\dfrac{nq^n}{1-q^n}\;,\text{\quad where\quad}q=e^{2\
 Even if you do not know the theory of modular forms or elliptic functions,
 you should know that this function is of great importance.
 
-We want to write a program to compute its values for $\Im(\tau)>0$, and for
-now we do not use the modular properties of $E_2$, but simply sum.
-A straightforward {\tt GP} program would be as follows:
+We want to write a program to compute its values for $\Im(\tau)>0$ without
+using the modular properties of $E_2$, but simply by summing the defining
+series. A straightforward {\tt GP} program would be as follows:
 
 \begin{verbatim}
 E2(tau)=
@@ -320,9 +320,9 @@ The first important thing to notice is that, although in {\tt GP} the function
 {\tt E2} has a single variable {\tt tau}, in the C Library it is essential
 to include the default precision {\tt prec} with which the computation will
 be done. Two crucial things to note concerning this: first, {\tt prec} is
-\emph{not} a reserved word, you can call it whatever you like, but when we
+\emph{not} a reserved word, you can call it whatever you like, and when we
 will declare the prototype of {\tt E2} we will write
-{\tt install(E2,Gp)}, and the lowercase {\tt p} indicates that the second
+{\tt install(E2,Gp)}, the lowercase {\tt p} indicating that the second
 variable will be the precision of the computation.
 
 Second, if the computation involves only inexact real or complex numbers,
@@ -500,10 +500,8 @@ in the function. In most cases this is done with the simple function
 {\tt gc\_GEN}: the instruction {\tt gc\_GEN(av, z)} clears everything
 that you have computed before {\tt z} itself, and then {\tt copies} the
 value of {\tt z} at the initial available address {\tt av} and returns
-this copy. Thus, assuming
-{\tt z} was created before, this is identical to {\tt gcopy(z)}, where
-{\tt gcopy(z)} is the Library instruction which creates a new copy {\tt z}
-and all its components beginning at the first available address.
+this copy. Note in passing that the Library function which creates a copy
+of a {\tt GEN} together with all its components is {\tt GEN gcopy(GEN z)}.
 
 \medskip
 
@@ -570,11 +568,10 @@ more warnings concerning the stack.
 Now since this is an extremely frequent occurrence, the Library has of course
 considerably simplified this clumsy process. Instead of introducing
 a temporary variable {\tt qnS} and writing the complicated last line of
-the while loop, we use the command {\tt gerepileall} (sorry for the dual
-French-English name!) as follows:
+the while loop, we use the command {\tt gc\_all} as follows:
 
 \begin{verbatim}
-gerepileall(av2, 2, &qn, &Sn);
+gc_all(av2, 2, &qn, &Sn);
 \end{verbatim}
 
 This is equivalent to the last line above of the while loop. The number $2$
@@ -596,7 +593,7 @@ We can do something more elegant than that by using the function
 {\tt gc\_needed}: we write:
 
 \begin{verbatim}
-if(gc_needed(av2, 1) gerepileall(av2, 2, &qn, &S); 
+if(gc_needed(av2, 1) gc_all(av2, 2, &qn, &S); 
 \end{verbatim}
 
 This instruction says that if $50\%$ of the stack is full, one should do
@@ -619,7 +616,7 @@ E2(GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
-    if (gc_needed(av2, 1)) gerepileall(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
   }
   return gc_GEN(av, gsubsg(1, gmulsg(24, S)));
 }
