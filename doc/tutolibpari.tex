@@ -721,7 +721,7 @@ terms necessary to obtain a certain accuracy in a computation. You could do
 the computation using C {\tt double}, but you can also do it in the Library
 with low precision). You have available for this purpose some predefined
 {\tt prec}'s, the most useful being {\tt DEFAULTPREC}, which is 64 bits, so
-slightly more than a C {\tt double} which is 52 bits.
+slightly more than a C {\tt double} which is 53 bits.
 
 The last two new functions that we meet in the program are {\tt gneg} (negation)
 and {\tt odd}. Instead of {\tt odd(k)} we could have written {\tt k\%2}, or
@@ -893,7 +893,7 @@ for(i = 1; i <= 10; i++) V[i] = i*i;
 \end{verbatim}
 
 Note that, as in {\tt GP}, operations on {\tt t\_VECSMALL}s are rather
-limited, much less than on {\tt t\_VEC}s.
+limited.
 
 \smallskip
 
@@ -918,17 +918,18 @@ or $\Q(X)$) is called in C simply {\tt factor}, as in {\tt GP}. This
 is a very sophisticated program since the underlying domain can be
 almost anything. If we are dealing with integers, it is more elegant
 (although not compulsory) to use the specific programs available in
-that case: {\tt Z\_factor} if the input is a {\tt t\_INT}, or
-{\tt factoru} if the input is a C {\tt ulong} (in both cases the
-result is a 2-column matrix, hence a {\tt GEN}).
+that case: {\tt Z\_factor} if the input is a {\tt t\_INT}, in which case
+the result is as usual a 2-column matrix of primes and exponents, or
+{\tt factoru} if the input is a C {\tt ulong}, in which case the result is
+a 2-component vector of two {\tt t\_VECSMALL}s, the primes and the exponents.
 
 Of course, once known the factorization (of an integer, say), it is
 easy (but not completely trivial) to obtain its divisors. The Library
 provides the function {\tt divisors} if the input is a {\tt t\_INT}
 (more general {\tt GEN}s such as {\tt t\_POL}s are of course also supported),
 and {\tt divisorsu} if the input is a C {\tt ulong}. In the first case
-the result is a {\tt t\_VEC}, but in the second case, since all the
-divisors are also {\tt ulong}s, the result is a {\tt t\_VECSMALL}.
+the result is a {\tt t\_VEC}, and in the second case the result is a
+{\tt t\_VECSMALL}.
 
 Thus, the $\sigma_k$ function could be reprogrammed as follows, assuming
 that the input is an {\tt ulong}:
@@ -1204,7 +1205,7 @@ iswolstenfast(long p)
     (void)cbezout(a, p, &u, &v);
     /* u will be an inverse of a mod p with |u|<p */
     u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
-    S += u3; if (ct%100) S %= p;
+    S += u3; ct++; if (ct%100 == 0) S %= p;
   }
   return S%p == 0;
 }
@@ -1212,9 +1213,9 @@ iswolstenfast(long p)
 Note that we do not need the result of the GCDs since we know they will
 all be equal to 1, so we typecast to {\tt (void)} the result.
 
-A crucial feature of this example is as follows: if {\tt p} is declared
+A crucial feature of this example is as follows: if {\tt p} had been declared
 {\tt ulong} as it should, then the operations using {\tt long u, v, u3}
-afterwards will be completely wrong since {\tt u} may be negative. It
+afterwards would be completely wrong since {\tt u} may be negative. It
 is thus essential to declare {\tt p} as a {\tt long} and not as an
 {\tt ulong} in this program (we could also keep {\tt p} as an ulong
 and add after the {\tt cbezout} call: {\tt while (u < 0) u += p}).
@@ -1517,7 +1518,7 @@ It remains to program {\tt mygexpser}, hence first a small briefing on
 the {\tt t\_SER} type. Let {\tt z} be a {\tt GEN} of this type, and for
 brevity let us assume that it is not the zero series. As for polynomials
 you use {\tt varn(z)} to obtain the variable number of the main variable of
-{\tt z}, {\tt valser} to obtain the valuation, and {\tt lg(z) - 2} to
+{\tt z}, and use {\tt valser} to obtain the valuation and {\tt lg(z) - 2} to
 obtain the number of terms in the series (since there are two codewords,
 you must subtract $2$). For instance, the series $z=2/x+3+4x^2+O(x^3)$
 has {\tt varn(z)=0} since the variable is {\tt x}, {\tt valser(z)=-1},
@@ -1532,6 +1533,8 @@ that the input {\tt z} is of type {\tt t\_SER}, or has been converted to that
 type using {\tt toser\_i}):
 
 \begin{verbatim}
+GEN mygexp(GEN z, long prec);
+
 static GEN
 mygexpser(GEN z, long prec)
 {
@@ -1542,7 +1545,7 @@ mygexpser(GEN z, long prec)
   if (v == 0)
   {
     GEN a0 = polcoef(z, 0, -1);
-    z = gsub(z, a0); v = valser(z); E = gexp(a0, prec);
+    z = gsub(z, a0); v = valser(z); E = mygexp(a0, prec);
   }
 \end{verbatim}
 Self-explanatory: one cannot compute $\exp(z)$ with $v<0$, but if $v=0$,
@@ -1551,8 +1554,9 @@ where $z-a_0$ will now have strictly positive valuation. However, to compute
 $\exp(a_0)$ we need an accuracy with which to make the computation, so we
 realize that we need to add a {\tt prec} argument to the function, which
 initially was not necessary (and is not necessary if $v>0$, in other words
-$a_0=0$). We keep {\tt E = gexp(a0, prec)} (initialized to {\tt gen\_1} by
-default) so as to multiply by it at the end.
+$a_0=0$). We keep {\tt E = mygexp(a0, prec)} (initialized to {\tt gen\_1} by
+default) so as to multiply by it at the end. Note the necessity in C of
+declaring the forward reference to {\tt mygexp}.
 
 We now deal with a series with strictly positive valuation $v$. If $v=1$,
 the number of terms that we must take in the exponential series is exactly
@@ -1588,7 +1592,9 @@ zero, so the valuation of {\tt z-a0} is still $0$, unfortunate if we want to
 compute its exponential. The way out of this is trivial \emph{once one understands
 the problem}: under {\tt GP} one uses the {\tt serchop(z,1)} function,
 which applied to our {\tt z} will return the desired \verb!x + O(x^3)!,
-and the same is valid in Library mode where you use {\tt GEN serchop(GEN z, long n)}.
+and the same is valid in Library mode where you use {\tt GEN serchop(GEN z, long n)}. Thus, we must include the command {\tt z = serchop(z, 1); } just
+after {\tt z = gsub(z, a0)} to be sure that no constant term remains in
+{\tt z}.
 
 \smallskip
 
@@ -1634,8 +1640,6 @@ mygexpveccol(GEN z, long prec)
   return V;
 }
 \end{verbatim}
-(Note the necessity in C of declaring the forward reference to {\tt mygexp}
-before the {\tt mygexpveccol} program.)
 
 Even though we lose time, the advantage of copying {\tt z} instead of
 creating a new vector from scratch, is that it copies both the type
@@ -1748,13 +1752,13 @@ fracdep_i(GEN x, GEN y, long prec)
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), 0);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
-   a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
+   c = gel(V, 2); d = gel(V, 3); a = gneg(gel(V, 4)); b = gneg(gel(V, 5));
    if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
      return gen_0;
 /* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
-   X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
-   if (signe(a) < 0) D = gneg(D); else N = gneg(N);
-/* Put correct sign, and always have a >= 0 */
+   X = pol_x(0); D = gadd(gmul(c, X), d); N = gadd(gmul(a, X), b);
+   if (signe(c) < 0) { D = gneg(D); N = gneg(N); }
+/* Always have c >= 0 */
    return gdiv(N, D);
 }
 \end{verbatim}
@@ -1774,7 +1778,9 @@ we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}.
 {\tt signe} may crash on other types, in that case use the more general
 {\tt gsigne} which tries to give a sign to an object of any sign.
 (note that this French name is used in part to avoid using {\tt sign}, which
-could be used on C {\tt long}s in certain cases).
+could be used on C {\tt long}s in certain cases). In fact, because of this
+guarantee, we could also use {\tt negi} instead of {\tt gneg} in the
+definition of {\tt a} and {\tt b}.
 
 We can now easily write the vector version in a recursive manner:
 \begin{verbatim}
@@ -1844,7 +1850,7 @@ Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, return $0$
  otherwise. $x$ and $y$ can be either scalars or vectors.
 
   \bprog
-  ? fracdep(zeta(2), Pi^2)
+  ? fracdep(zeta(2),Pi^2)
   % = 6*x
   ? fracdep(Pi,(3*Pi+4)/(Pi+1))
   % = (3*x + 4)/(x + 1)
@@ -1887,14 +1893,14 @@ and add the tests somewhere in the file (if the file says keep errors at
 the end, do that of course, but not the {\tt lindep} file). For instance
 add the three examples of the documentation, plus a vector example:
 \begin{verbatim}
-fracdep(zeta(2), Pi^2)
-fracdep(Pi, (3*Pi+4)/(Pi+1))
+fracdep(zeta(2),Pi^2)
+fracdep(Pi,(3*Pi+4)/(Pi+1))
 fracdep(Pi,exp(1))
 fracdep(Pi,[1/(Pi+1),exp(1),sumalt(n=1,(-1)^n/(2*n-1))])
 \end{verbatim}
 Now go to the head of the {\tt Pari} source tree and type
 {\tt make test-lindep}. You will of course get several error messages, the
-most important saying that files explain problems in diff format in a
+most important saying that files explain problems in {\tt diff} format in a
 directory which should be {\tt pari/Olinux-x86\_64} if you are on a standard
 Linux system. In that directory, look at the file {\tt lindep-sta.dif} and
 check that the new results (normally in green) are correct. Here you should see
@@ -2042,7 +2048,8 @@ _auxM(void *E, GEN t)
   pari_sp av = avma;
   GEN s = gel(E, 1), sm1 = gsubgs(s, 1);
   long prec = itos(gel(E, 2));
-  return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
+  return gerepileupto(av, gmul(gpow(t, sm1, prec),
+                               kbessel(gen_0, t, prec)));
 }
 \end{verbatim}
 (As it happens, the C-name of the K-Bessel function is not {\tt besselk} but
@@ -2075,12 +2082,12 @@ $-\infty$). The prototype for {\tt intnum} (and similar functions) begins with
 {\tt GEN intnum(void *E, GEN (*eval)(void*, GEN),...)}. The first argument
 {\tt E} is any C object which will contain all the auxiliary data that the
 function needs, and in our case we will use a two component vector containing
-$s$ and the accuracy {\tt prec} which needs to be converted to a {\tt GEN}
+$s$ and the accuracy {\tt prec} which needs to be converted to a {\tt GEN}.
 The second argument is the name of the function with a single {\tt GEN}
 argument which will compute the integrand.
 
-To emphasize that {\tt E} can be any valid C object: for instance
-we could define a {\tt struct} with two entries:
+To emphasize that {\tt E} can be any valid C object, we could for instance
+define a {\tt struct} with two entries:
 \begin{verbatim}
 typedef struct
 { GEN z;
@@ -2142,8 +2149,8 @@ if gives the correct result, even in {\tt GP}.
 
 Recall that we defined the Pochhammer symbol
 by $(a)_n=\prod_{0\le j<n}(a+j)$, which is trivial to program, both in {\tt GP}
-and in C, as we have done above in the Gegenbauer example \ref{sec:gegen}.
-We would like to compute numerically
+and in C, as we have done above in the Gegenbauer example in Section
+\ref{sec:gegen}. We would like to compute numerically
 $$S=\sum_{n\ge0}\dfrac{(-1/2)_n^2}{n!^2}$$
 (we have $S=4/\pi$).
 
@@ -2178,7 +2185,7 @@ result is nonsense we can increase it.
 
 Let us see how to do this in the Library. Here we have no additional parameter,
 so {\tt E} will only contain {\tt prec}, and since {\tt E} can be anything, let
-us leave as a {\tt long}. But in the auxiliary program, we must increase the
+us leave it as a {\tt long}. But in the auxiliary program, we must increase the
 accuracy of {\tt n0} by 50\%, but only when {\tt n0} is not exact
 (i.e., a {\tt t\_INT} or a {\tt t\_FRAC}). For this, we use the library
 function {\tt GEN precision(GEN z)} which returns the bitprecision of a
@@ -2231,9 +2238,11 @@ an ordinary Pari object, hence in the Library a {\tt GEN}.
 Let us take an example. I want to define a new
 summation function {\tt riemannsum} which for a given function $f$ and
 an integer $N$ computes
-$(1/N)\sum_{1\le n\le N}f(n/N)$, which would be a rough Riemann approximation
-of $\int_0^1f(t)\,dt$. I could write in {\tt GP}:
-{\tt riemannsum(F,N)=sum(n=1,N,f(n/N),0.)/N}.
+$(1/N)\sum_{1\le n\le N}f(n/N)$, which would be a rough Riemann sum
+approximation of $\int_0^1f(t)\,dt$. I could write in {\tt GP}:
+
+\centerline{\tt riemannsum(F,N)=sum(n=1,N,f(n/N),0.)/N;}
+
 To program this in the Library we can write the following:
 \begin{verbatim}
 GEN

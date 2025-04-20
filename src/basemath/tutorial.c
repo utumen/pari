@@ -319,7 +319,7 @@ iswolstenfast(long p)
     (void)cbezout(a, p, &u, &v);
     /* u will be an inverse of a mod p with |u|<p */
     u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
-    S += u3; if (ct%100) S %= p;
+    S += u3; ct++; if (ct%100 == 0) S %= p;
   }
   return S%p == 0;
 }
@@ -440,6 +440,8 @@ mygexpcomplex(GEN x, long prec)
   return S;
 }
 
+GEN mygexp(GEN x, long prec);
+
 static GEN
 mygexpser(GEN z, long prec)
 {
@@ -450,7 +452,7 @@ mygexpser(GEN z, long prec)
   if (v == 0)
   {
     GEN a0 = polcoef(z, 0, -1);
-    z = gsub(z, a0); z = serchop(z, 1); v = valser(z); E = gexp(a0, prec);
+    z = gsub(z, a0); z = serchop(z, 1); v = valser(z); E = mygexp(a0, prec);
   }
   N = (maxss(1, lg(z) - 2) + v - 1)/v; /* ceiling of a quotient in C */
   S = gen_1;
@@ -470,8 +472,6 @@ mygexppadic(GEN z)
   for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
   return S;
 }
-
-GEN mygexp(GEN x, long prec);
 
 static GEN
 mygexpveccol(GEN z, long prec)
@@ -528,13 +528,12 @@ fracdep_i(GEN x, GEN y, long prec)
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), 0);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
-   a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
+   c = gel(V, 2); d = gel(V, 3); a = negi(gel(V, 4)); b = negi(gel(V, 5));
    if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
      return gen_0;
 /* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
-   X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
-   if (signe(a) < 0) D = gneg(D); else N = gneg(N);
-/* Put correct sign, and always have a >= 0 */
+   X = pol_x(0); D = gadd(gmul(c, X), d); N = gadd(gmul(a, X), b);
+   if (signe(c) < 0) { D = gneg(D); N = gneg(N); }
    return gdiv(N, D);
 }
 
