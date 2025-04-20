@@ -147,7 +147,7 @@ E2final(GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
-    if (gc_needed(av2, 1)) gerepileall(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
   }
   return gerepileupto(av, gsubsg(1, gmulsg(24, S)));
 }
@@ -164,7 +164,7 @@ Efinal(long k, GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gdiv(powuu(n, k - 1), gsubgs(qn, 1)));
-    if (gc_needed(av2, 1)) gerepileall(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
   }
   return gerepileupto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k))));
 }

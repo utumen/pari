@@ -593,7 +593,7 @@ We can do something more elegant than that by using the function
 {\tt gc\_needed}: we write:
 
 \begin{verbatim}
-if(gc_needed(av2, 1) gc_all(av2, 2, &qn, &S); 
+if(gc_needed(av2, 1) gc_all(av2, 2, &qn, &S);
 \end{verbatim}
 
 This instruction says that if $50\%$ of the stack is full, one should do
@@ -844,7 +844,7 @@ use directly the C operations. Remember, however that they differ in
 several respects. First, in C division always gives the quotient:
 {\tt 1/2} in C gives 0, while in {\tt GP} it is equal to $1/2$.
 Second, and this is in my opinion a flaw in the initial design of C, as in
-most other programming languages: 
+most other programming languages:
 division involving negative integers \emph{truncate} instead of
 taking the \emph{floor}. Thus all of {\tt (-7)/3}, {\tt 7/(-3)},
 and {\tt -7/3} give $-2$, and not $-3$. Same remarks of course for
@@ -1440,7 +1440,7 @@ inputs it changes the accuracy to be {\tt prec}, which can increase or
 decrease the accuracy of the input. Thus, we can considerably simplify
 the {\tt switch} in the above program and write for instance
 \begin{verbatim}
-case t_INT: case t_FRAC: case t_QUAD: case t_REAL: case t_COMPLEX: 
+case t_INT: case t_FRAC: case t_QUAD: case t_REAL: case t_COMPLEX:
   RES = mygexpcomplex(gtofp(x, prec), prec); break;
 \end{verbatim}
 (or include the {\tt gtofp} instruction in the function {\tt mygexpcomplex}
@@ -1496,7 +1496,7 @@ numbers to a real/complex with accuracy {\tt prec}, the function
 {\tt GEN toser\_i(GEN x)} converts polynomials and rational functions
 series to the {\tt t\_SER} type, essentially by adding $O(X^d)$ (i.e.,
 {\tt zeroser(v, d)}), where {\tt X} is the main variable of the polynomial or
-rational function, for a suitable integer {\tt d}, the default 
+rational function, for a suitable integer {\tt d}, the default
 \emph{series precision}. But contrary to \emph{real precision}, which is
 specified in all functions involving non-exact complex numbers as a last
 argument often (but not necessarily) named {\tt prec}, here there exists
@@ -1537,7 +1537,7 @@ mygexpser(GEN z, long prec)
 {
   GEN S, E = gen_1;
   long v = valser(z), vkeep = v, n, N;
-  if (v < 0) 
+  if (v < 0)
     pari_err(e_MISC, "exponential of a power series with negative valuation");
   if (v == 0)
   {
@@ -1644,7 +1644,7 @@ since the program is recursive) and the length.
 
 We could do slightly better by using {\tt shallowcopy} instead of
 {\tt gcopy} since this only copies the pointers, not the tree.
-But of course, the proper way is simply to replace {\tt V = gcopy(z)} by 
+But of course, the proper way is simply to replace {\tt V = gcopy(z)} by
 {\tt V = cgetg(lg(z), typ(z))}. This exact instruction exists as
 {\tt cgetg\_copy} in the Library with prototype
 {\tt GEN cgetg\_copy(GEN z, long *plz)}, where {\tt plz} is a pointer which
@@ -1851,7 +1851,7 @@ Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, return $0$
   ? fracdep(Pi,exp(1))
   % = 0
   @eprog
-  
+
 \end{verbatim}
 
 The template is self-explanatory. The C-name does not have to be the same
@@ -1950,7 +1950,7 @@ strings as you go along, and do a {\tt gconcat1} or a {\tt shallowconcat1}
 at the end to obtain your final string.
 
 Another string function is {\tt strsplit} if you want to split a string into
-its component characters. 
+its component characters.
 
 \smallskip
 
@@ -2012,7 +2012,7 @@ the variables {\tt pus}, {\tt op}, and {\tt cp}).
   is {\tt S.string}. Rewrite the above programs using these functions instead.
 \item Modify these programs so that when $a_0=0$ in the continued fraction, it
   does not print the initial {\tt 0+}.\end{enumerate}
-  
+
 \section{Library Use of {\tt sumnum}, {\tt intnum}, etc...}\label{sec:sum}
 
 We are now going to see how to translate into C {\tt GP} constructs such
@@ -2082,7 +2082,7 @@ argument which will compute the integrand.
 To emphasize that {\tt E} can be any valid C object: for instance
 we could define a {\tt struct} with two entries:
 \begin{verbatim}
-typedef struct 
+typedef struct
 { GEN z;
   long prec;
 } mys_t;
@@ -2126,7 +2126,7 @@ _auxZE(void *E, GEN n)
 \end{verbatim}
 The driver program is simply:
 \begin{verbatim}
-GEN 
+GEN
 ZE(GEN s, long prec)
 {
   pari_sp av = avma;
@@ -2270,7 +2270,7 @@ fun(GEN x, GEN a, long prec)
 
 GEN
 riemanntest(GEN a, long N, long prec)
-{ 
+{
   if (!a) a = mppi(prec);
   return riemannsum(strtoclosure("fun", 1, a), N, prec);
 }
@@ -2333,7 +2333,7 @@ To convert this to use parallelism, we need {\tt iswolstenfast} to
 use a {\tt t\_INT} argument and not a C {\tt ulong}, and also
 return a {\tt GEN}, so we write the following:
 \begin{verbatim}
-static GEN 
+static GEN
 giswolsten(GEN gp) { return utoi(iswolsten(itou(gp))); }
 
 void
@@ -2461,14 +2461,5 @@ _parsumpow_worker(GEN gn, GEN s, GEN gprec)
   return gpow(gn, gneg(s), prec);
 }
 \end{verbatim}
-
-
-
-
-
-    
-
-
-
 
 \end{document}
