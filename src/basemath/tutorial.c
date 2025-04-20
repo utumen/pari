@@ -564,6 +564,25 @@ fracdep(GEN Vx, GEN Vy, long prec)
 }
 
 GEN
+harmonicr(ulong n, long prec)
+{
+  GEN S = cgetr(prec);
+  long j;
+  affsr(0, S);
+  pari_sp av = avma;
+  for (j = 1; j <= n; j++) 
+  { gaffect(gadd(S, sstoQ(1, j)), S); set_avma(av); }
+  return S;
+}
+
+GEN
+harmonicr2(ulong n, long prec)
+{
+  pari_sp av = avma;
+  return gerepileupto(av, gadd(gpsi(utoi(n + 1), prec), mpeuler(prec)));
+}
+
+GEN
 cftochar(GEN V)
 {
   GEN R, pus = strtoGENstr("+1/");

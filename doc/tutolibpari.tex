@@ -445,7 +445,7 @@ Although semantically correct, it would be \emph{very bad} practice to write
 
 \centerline{\tt z = gadd(a, gmul(b, gen\_I())); }
 
-\section{Same Example, with Garbage Collecting}
+\section{Same Example, with Garbage Collecting}\label{sec:gc}
 
 We now come to one of the most subtle but crucial part of Library programming,
 garbage collecting.
@@ -2018,6 +2018,69 @@ the variables {\tt pus}, {\tt op}, and {\tt cp}).
   is {\tt S.string}. Rewrite the above programs using these functions instead.
 \item Modify these programs so that when $a_0=0$ in the continued fraction, it
   does not print the initial {\tt 0+}.\end{enumerate}
+
+\section{A Word about Assignments}
+
+The general assignment function in the Library is
+{\tt void gaffect(GEN x, GEN y)}: knowing that {\tt y} is a {\tt GEN} that
+already exists, it tries to put the content of the {\tt GEN x} in {\tt y},
+doing if necessary some conversions. Of course specialized versions exist,
+in particular {\tt affii}, {\tt affrr}, {\tt affir}, and {\tt affsr}. However
+for instance {\tt affri} does not exist, if you want to convert a {\tt t\_REAL}
+to a {\tt t\_INT} you must use Library equivalents of {\tt floor/ceil/round}
+programs.
+
+Assignments are not often used, so let me give a somewhat artificial
+example of use. Recall that one uses {\tt mpfactr} in case we want to
+avoid a possibly expensive use of {\tt mpfact}, so as to have a real
+approximation. In the same way, the function {\tt harmonic(n)} (same
+name in the Library) gives $\sum_{1\le j\le n}1/n$, and we would like to
+have a function {\tt harmonicr(n)} which computes this sum as a real
+number, which is of course much faster as soon as $n$ is large
+(for simplicity we do not consider {\tt harmonic(n,k)} with $k>1$).
+
+A trivial {\tt GP} program to do this is simply
+{\tt harmonicr(n)=sum(j=1,n,1./j)} or {\tt harmonicr(n)=sum(j=1,n,1/j,0.)},
+the latter being slightly slower but more accurate. In the Library one
+would write
+\begin{verbatim}
+GEN
+harmonicr(ulong n, long prec)
+{
+  GEN S = real_0(prec);
+  long j;
+  for (j = 1; j <= n; j++) S = gadd(S, sstoQ(1, j));
+  return S;
+}
+\end{verbatim}
+plus of course some garbage collecting. As always in a very long loop,
+one should be careful about the intermediate size of the stack,
+and as in the {\tt E2} example of Section \ref{sec:gc}, one should
+add something like {\tt if (gc\_needed(av2, 1)) gc\_all(...)}
+(in fact here {\tt gc\_GEN} since only {\tt S} needs to be preserved).
+
+But there is another way using assignments:
+
+\begin{verbatim}
+GEN
+harmonicr(ulong n, long prec)
+{
+  GEN S = cgetr(prec);
+  long j;
+  affsr(0, S);
+  pari_sp av = avma;
+  for (j = 1; j <= n; j++) 
+  { gaffect(gadd(S, sstoQ(1, j)), S); set_avma(av); }
+  return S;
+}
+\end{verbatim}
+We do not have to worry about the stack since it it cleared at each iteration.
+Note that there are faster ways to implement this sum, but this is not the
+purpose of this example. However, I must mention that the use of the
+logarithmic derivative of the gamma function {\tt psi(z)} in {\tt GP} and
+{\tt gpsi(z)} in the Library is \emph{much} faster (and more precise), as soon
+as $n$ is more than a few hundred, using the formula $H_n=\psi(n+1)+\gamma$,
+which is trivial to implement in the Library as a one-liner.
 
 \section{Library Use of {\tt sumnum}, {\tt intnum}, etc...}\label{sec:sum}
 
