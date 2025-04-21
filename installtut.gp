@@ -30,6 +30,7 @@ install(mygexpveccol3,Gp);
 install(mygexp,Gp);
 install(fracdep,GGp);
 install(harmonicr,Lp);
+install(harmonicr1,Lp);
 install(harmonicr2,Lp);
 install(cftochar,G);
 install(cftochar2,G);

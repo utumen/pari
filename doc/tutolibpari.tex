@@ -2078,19 +2078,20 @@ We do not have to worry about the stack since it it cleared at each iteration.
 
 \smallskip
 
-{\bf Warning} You may wonder why, unlike in the previous program, we did not
+{\bf Warning:} You may wonder why, unlike in the previous program, we did not
 initialize {\tt S} directly at the beginning by {\tt S = real\_0(prec)},
 thus avoiding the additional {\tt affsr(0, S)}. The reason is that whatever
 {\tt prec} is, {\tt real\_0(prec)} will only allocate 2 words, the two
 codewords, so it cannot contain any other real number than $0.$ (one could
-think of changing this behavior).
+think of changing this behavior). To avoid this problem, we could initialize
+{\tt S} to {\tt real\_1(prec)} instead, and begin the summation at $j=2$.
 
 \smallskip
 
 Note that there are faster ways to implement this sum, but this is not the
 purpose of this example. However, I must mention that the use of the
-logarithmic derivative of the gamma function {\tt psi(z)} in {\tt GP} and
-{\tt gpsi(z)} in the Library is \emph{much} faster (and more precise), as soon
+logarithmic derivative of the gamma function ({\tt psi(z)} in {\tt GP} and
+{\tt gpsi(z)} in the Library) is \emph{much} faster (and more precise), as soon
 as $n$ is more than a few hundred, using the formula $H_n=\psi(n+1)+\gamma$,
 which is trivial to implement in the Library as a one-liner.
 
