@@ -5910,12 +5910,15 @@ FpX_root_order_bound(GEN f, GEN p)
     g = gmael(fa,1,i);
     e = gel(fa,2)[i];
     dg = degpol(g);
-    if(dg!=d)
-    {
-      d = dg;
-      fad = factor_pn_1(p,d);
-    }
-    a = lcmii(a,FpXQ_order(x,fad,g,p));
+		if(!gequal(p,gen_2) || dg!=1)
+		{
+    	if(dg!=d)
+    	{
+      	d = dg;
+      	fad = factor_pn_1(p,d);
+    	}
+    	a = lcmii(a,FpXQ_order(x,fad,g,p));
+		}
     while(cmpiu(pu,e)==-1)
       pu = mulii(pu,p);
   }
