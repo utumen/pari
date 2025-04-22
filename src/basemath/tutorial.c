@@ -576,18 +576,6 @@ harmonicr(ulong n, long prec)
 }
 
 GEN
-harmonicr(ulong n, long prec)
-{
-  GEN S = cgetr(prec);
-  long j;
-  pari_sp av = avma;
-  affsr(0, S);
-  for (j = 1; j <= n; j++)
-  { gaffect(gadd(S, sstoQ(1, j)), S); set_avma(av); }
-  return S;
-}
-
-GEN
 harmonicr1(ulong n, long prec)
 {
   GEN S = real_1(prec);
