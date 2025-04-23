@@ -203,6 +203,22 @@ polgegen(GEN a, long n)
 }
 
 GEN
+polgegen2(GEN a, long n)
+{
+  pari_sp av = avma;
+  long n2 = n/2, k;
+  GEN V = cgetg(n2 + 2, t_VEC), P, X2 = gmul2n(pol_x(0), 1);
+  for (k = 0; k <= n2; k++)
+  {
+    GEN C = gdiv(poch(a, n - k), gmul(mpfact(k), mpfact(n - 2*k)));
+    gel(V, k + 1) = odd(k) ? gneg(C) : C;
+  }
+  P = gsubst(gtopoly(V, 0), 0, gsqr(X2));
+  if (odd(n)) P = gmul(P, X2);
+  return gc_upto(av, P);
+}
+
+GEN
 polgegenvec(GEN a, long N)
 {
   pari_sp av = avma;
