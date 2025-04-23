@@ -759,6 +759,44 @@ and {\tt odd}. Instead of {\tt odd(k)} we could have written {\tt k\%2}, or
 better {\tt k\&1L}, but {\tt odd(k)} is clearer. Note that this applies to C
 longs: for {\tt GEN} integers you have the function {\tt mpodd}.
 
+\smallskip
+
+Another possible {\tt GP} implementation of the Gegenbauer polynomials
+is to first create a vector of coefficients, and then apply {\tt Pol}
+({\tt GEN gtopoly(GEN V, long v = -1)} in the Library, as follows:
+
+\begin{verbatim}
+polgegen2(a,n)=
+{ my(P=Pol(vector(n\2+1,j,my(k=j-1);(-1)^k*poch(a,n-k)/(k!*(n-2*k)!))));
+  P=subst(P,x,4*x^2);if(n%2,P*=2*x);P; }
+\end{verbatim}
+  This can be translated as follows:
+\begin{verbatim}
+GEN
+polgegen2(GEN a, long n)
+{
+  pari_sp av = avma;
+  long n2 = n/2, k;
+  GEN V = cgetg(n2 + 2, t_VEC), P, X2 = gmul2n(pol_x(0), 1);
+  for (k = 0; k <= n2; k++)
+  {
+    GEN C = gdiv(poch(a, n - k), gmul(mpfact(k), mpfact(n - 2*k)));
+    gel(V, k + 1) = odd(k) ? gneg(C) : C;
+  }
+  P = gsubst(gtopoly(V, 0), 0, gsqr(X2));
+  if (odd(n)) P = gmul(P, X2);
+  return gc_upto(av, P);
+}
+\end{verbatim}
+In addition to the {\tt gtopoly} function, we encounter
+{\tt GEN gsubst(GEN x, long v, GEN z)}, where contrary to the {\tt GP}
+syntax, the second argument {\tt v} is not a variable such as {\tt x},
+but a variable \emph{number}.
+
+We could of course just as easily have written a slightly more general
+program which returns the Gegenbauer polynomials in any desired variable,
+not just {\tt x}.
+
 \medskip
 
 Since this example is about polynomials, here is some more detailed information
@@ -970,8 +1008,8 @@ mysigma(ulong n, long k)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n), S = gen_0;
-  long i;
-  for (i = 1; i < lg(D); i++) S = gadd(S, powuu(D[i], k));
+  long i, ld = lg(D);
+  for (i = 1; i < ld; i++) S = gadd(S, powuu(D[i], k));
     /* D[i] and not gel(D, i) since D is a vecsmall */
   return gc_GEN(av, S);
 }
@@ -983,7 +1021,7 @@ the length (in words) of the object, including codewords, so you
 better know the number of codewords for each type. By far the most
 frequent use is for vectors/columns, in which case {\tt lg(D)}
 is simply one more than the number of components, since there is a
-single codeword, explaining the termination instruction {\tt i < lg(D)}.
+single codeword, explaining the termination instruction {\tt i < ld = lg(D)}.
 
 Also some more garbage collecting information: we have said that
 {\tt gc\_GEN} not only does garbage collecting, but mainly for safety
@@ -1012,8 +1050,8 @@ usigma1u(ulong n)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n);
-  long S = 0, i;
-  for (i = 1; i < lg(D); i++) S += D[i];
+  long S = 0, i, ld = lg(D);
+  for (i = 1; i < ld; i++) S += D[i];
   set_avma(av);
   return S;
 }
@@ -1675,8 +1713,8 @@ static GEN
 mygexpveccol(GEN z, long prec)
 {
   GEN V = gcopy(z); /* We should be more clever, see below */
-  long i;
-  for (i = 1; i < lg(V); i++) gel(V, i) = mygexp(gel(z, i), prec);
+  long i, lv = lg(V);
+  for (i = 1; i < lv; i++) gel(V, i) = mygexp(gel(z, i), prec);
   return V;
 }
 \end{verbatim}
