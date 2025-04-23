@@ -190,10 +190,10 @@ require two {\tt GEN} arguments and \emph{creates} a new {\tt GEN} on the
 {\tt Pari} stack. It is possible to avoid creating a new {\tt GEN} using
 other types of functions, but we will not see this here.
 
-We also meet the function {\tt pari_err}, which has numerous incarnations
+We also meet the function {\tt pari\_err}, which has numerous incarnations
 that we will see below, but for now simply with the first argument
 {\tt e\_MISC} (for MISCellaneous) we just write an error message, just
-as {\GP}'s {\tt error}, and then aborts the program.
+as {\tt GP}'s {\tt error}, and then aborts the program.
 
 Our program is now almost ready, we need of course to add the forgotten
 declaration {\tt ulong i, n;}. Remember that in the {\tt GP}
@@ -255,14 +255,14 @@ This translates in the Library as:
 if (typ(z) != t_VEC) pari_err_TYPE("myprogram", z);
 \end{verbatim}
 Thus you must use {\tt typ} and not {\tt type}, there are no quotes
-around the type names, and there is a specific {\tt pari_err} program
-called {\tt pari_err_TYPE} which also allows you to print the offending
+around the type names, and there is a specific {\tt pari\_err} program
+called {\tt pari\_err\_TYPE} which also allows you to print the offending
 argument.
 
 \item Second, \emph{domain checking}. For instance, to be rigorous the
   program that we wrote above does not work if $N\le3$. In {\tt GP} we
   would write {\tt \verb!if (N <= 3, error("N <= 3 in somos4"));! }. In
-  Library mode, we use {\tt pari_err_DOMAIN} which has a slightly
+  Library mode, we use {\tt pari\_err\_DOMAIN} which has a slightly
   more complicated but almost self-explanatory syntax such as:
 \begin{verbatim}
 if (N <= 3) pari_err_DOMAIN("somos4", "argument", "<=", utoi(3), utoi(N));
@@ -281,9 +281,11 @@ a {\tt Pari} {\tt GEN} of type {\tt t\_INT}.
 
 \begin{enumerate}
 \item In fact, the {\tt somos4} sequence starts at $n=0$ with
-  $a_0=a_1=a_2=a_3=1$, we started at $n=1$ to simplify, and you can easily
+  $a_0=a_1=a_2=a_3=1$. We started at $n=1$ to simplify, and you can easily
   modify it so that the program returns the $N+1$-component vector
-  $(a_0,a_1,\dotsc,a_N)$.
+  $(a_0,a_1,\dotsc,a_N)$ (you have two methods: either shift all the
+  indices by $1$ in the program, or preconcatenate the result with $1$
+  using {\tt GEN gconcat(GEN x, GEN y)}).
   
   Write a similar program for the Somos5 sequence defined by
   $a_i=1$ for $0\le i\le 4$ and
@@ -539,15 +541,15 @@ of a {\tt GEN} together with all its components is {\tt GEN gcopy(GEN z)}.
 {\bf Exercise.}
 
 In a {\tt GP} session where the above functions have been {\tt install}ed,
-type {\tt 1}, then {\tt $\backslash$x}. You will see a description in hexadecimal of the
-last computed expression in your session, i.e., {\tt 1} and in particular the
-first hex number is the Andres of that expression. Now call {\tt E2(I)},
-and again {\tt $\backslash$x}. The difference between the two addresses (minus the space
-occupied by {\tt 1}) will be the size occupied by your computation. This
-should be around 19600 bytes. Now do the same, but call {\tt E2new(I)}
-instead. Here the difference should be around 1744 bytes. The difference
-is not negligible, and of course if it accumulates, the stack will soon
-overflow.
+type {\tt $\backslash$x}. You will see a description in hexadecimal of the
+last computed expression in the {\tt Pari} stack of your session, and in
+particular the first hex number is the address of that expression. Now call
+{\tt E2(I)}, and again {\tt $\backslash$x}. The difference between the two
+addresses (minus the space occupied by your last expression) will be the size
+occupied by your computation. This should be around 19600 bytes. Now do the
+same, but call {\tt E2new(I)} instead. Here the difference should be around
+1744 bytes. The difference is not negligible, and of course if it accumulates,
+the stack will soon overflow.
 
 \smallskip
 
@@ -2473,58 +2475,46 @@ will again use the search for Wolstenholme primes, which is typically
 something that one can do in parallel.
 
 Instead of the iterator {\tt forprime}, we have a parallel iterator of course
-named {\tt parforprime}. There is no specific {\tt ulong} version, so let
-us rewrite the code given above using {\tt forprime} instead of
-{\tt u\_forprime}:
+named {\tt parforprime}, but note that there is no specific {\tt ulong}
+version. It is used in essentially the same way as {\tt forprime} itself,
+as follows:
 
 \begin{verbatim}
-void
-dowolgen(long lim)
-{
-  pari_sp av = avma;
-  forprime_t S;
-  GEN gp;
-  forprime_init(&S, stoi(11), stoi(lim));
-  while((gp = forprime_next(&S)))
-    if(iswolstenfast(itou(gp))) output(gp);
-  set_avma(av);
-  return;
-}
-\end{verbatim}
-
-To convert this to use parallelism, we need {\tt iswolstenfast} to
-use a {\tt t\_INT} argument and not a C {\tt ulong}, and also
-return a {\tt GEN}, so we write the following:
-\begin{verbatim}
-static GEN
-giswolsten(GEN gp) { return utoi(iswolsten(itou(gp))); }
-
 void
 pardowol(long lim)
 {
   pari_sp av = avma;
   parforprime_t S;
   GEN gpres;
-  GEN worker = strtoclosure("giswolsten", 0);
+  GEN worker = strtoclosure("iswolstenfast", 0);
   parforprime_init(&S, stoi(11), stoi(lim), worker);
   while((gpres = parforprime_next(&S)))
-    /* gpres will contain [p,iswolsten(p)] as GENs */
+    /* gpres will contain [p,iswolstenfast(p)] as GENs */
     if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
   set_avma(av);
   return;
 }
 \end{verbatim}
-Two important things to note about this example: we would have
-liked to write directly {\tt giswolsten} as the last argument of
+Several things to note about this example: first, we would have
+liked to write directly {\tt iswolstenfast} as the last argument of
 {\tt parforprime\_init}. Unfortunately, it requires a {\tt GEN} and not
-a function of {\tt GEN} returning a {\tt GEN}. Thus we use the
-construct {\tt strtoclosure} followed by the name of the function as a
-string as above. The 0 which follows means that {\tt giswolsten} does not
-need extra data (we will see a slightly more complicated example below).
+a function. Thus we use the construct {\tt strtoclosure} followed by the name
+of the function as a string as above, which does exactly what we want:
+it transforms a function into a {\tt GEN} of type {\tt t\_CLOSURE}.
+Second, since we {\tt install}ed {\tt iswolstenfast} with the prototype
+{\tt lL}, the closure knows that both the input and the output are {\tt long}
+(or equivalent such as {\tt ulong} or {\tt int}), and does the appropriate
+conversions, both on input (transforming the prime, which is a {\tt GEN},
+into a {\tt long} using {\tt itos}), and the output (transforming the
+{\tt int} output into a {\tt GEN} using {\tt stoi} or an equivalent).
 
-The second thing to note is that {\tt forprime\_next} returns
+Next, note that the 0 which follows the name means that {\tt iswolstenfast}
+does not need extra data (we will see a slightly more complicated example
+below).
+
+Finally, note is that {\tt forprime\_next} returns
 a two component vector, the first being the prime, and the second,
-the evaluation of the given function at that prime.
+the evaluation of the given function at that prime, both given as {\tt GEN}s.
 
 {\bf Exercise}. Install the necessary functions in {\tt GP}, and
 execute {\tt pardowol(20000)} which should take less than a second and give you
@@ -2555,25 +2545,36 @@ this in parallel. You can write the following as a worker, which computes
 the summand:
 \begin{verbatim}
 GEN
-_parsumpow_worker(GEN gn, GEN s, GEN gprec)
+_parsumpow_worker(GEN gn, GEN s, long prec)
 {
-  return gpow(gn, gneg(s), itos(gprec));
+  return gpow(gn, gneg(s), prec);
 }
 \end{verbatim}
-In the above, which MUST contain exclusively {\tt GEN}s, {\tt gn} is going
-to range through the integers {\tt n} as a {\tt t\_INT} (in other words
-{\tt gn=utoi(n)}), and {\tt gprec} will be the default precision {\tt prec},
-again as a {\tt t\_INT} ({\tt gprec=utoi(prec)}).
+In the above, the first argument {\tt gn} (which must be a {\tt GEN}, not a
+{\tt long}) is going to range through the integers {\tt n} as a {\tt t\_INT}
+(in other words {\tt gn=utoi(n)}). Before writing the parallel program using
+this {\tt worker}, a word about identifiers starting with an underscore.
+If you try to install the above function in {\tt GP} using {\tt install},
+even putting it between double quotes, you will get an error message telling
+you that {\tt \_parsumpow\_worker} is not a valid identifier. You must
+thus give it in addition a valid {\tt GP} name not beginning with an
+underscore, for instance:
+\begin{verbatim}
+install("_parsumpow_worker",GGL,parsumpow_worker);
+\end{verbatim}
+(of course you do not need all these complications if you do not give a
+name beginning by an underscore).
+
 You can now write the parallel summation using the function
-{\tt strtoclosure}, which transforms a C function given by its
-name as a string into a {\tt GEN} of type {\tt t\_CLOSURE}, which will be
-a closure in {\tt Pari}'s sense.
+{\tt strtoclosure}, which transforms a C function given by
+its {\tt GP} name (NOT it's C name, see above) as a string into a {\tt GEN} of
+type {\tt t\_CLOSURE}, which will be a closure in {\tt Pari}'s sense.
 \begin{verbatim}
 GEN
 Z(GEN s, long N, long prec)
 {
   pari_sp av = avma;
-  GEN worker = strtoclosure("_parsumpow_worker", 2, s, utoi(prec));
+  GEN worker = strtoclosure("parsumpow_worker", 2, s, utoi(prec));
   GEN S = parsum(gen_1, utoi(N), worker);
   return gc_GEN(av, S);
 }
@@ -2582,18 +2583,18 @@ The function {\tt strtoclosure} is easy to use: as first argument you
 give the worker function name as a string, as second argument the number
 of auxiliary arguments (do \emph{not} count the summation index {\tt n} or
 {\tt gn}), here two, and finally the list of arguments in the same
-order as they appear in the worker, after the summation index.
+order (and the same types) as they appear in the worker, after the summation
+index.
 
 \smallskip
 
 Important note: you \emph{must} declare the worker to be accessible from
-any part of the Library. If it is going to be permanent, in a header,
-and \emph{not} in {\tt paridecl.h} where you declare all the functions
-which must be known in {\tt GP}, but in the file {\tt paripriv.h}, which
+any part of the Library. If it is going to be permanent, declare it in a
+header, and \emph{not} in {\tt paridecl.h} where you declare all the functions
+which must be known to {\tt GP}, but in the file {\tt paripriv.h}, which
 is more private. If it is not going to be permanent and you want to use the
-function {\tt Z} inside {\tt GP}, you must {\tt install} it, and as far as I
-can tell you cannot install a function beginning with an underscore, so remove
-it from the function name and the call.
+function {\tt Z} inside {\tt GP}, you must {\tt install} it as explained
+above.
 
 \smallskip
 
@@ -2617,12 +2618,8 @@ does not allow this. A simple possibility is to modify the worker as follows:
 
 \begin{verbatim}
 GEN
-_parsumpow_worker(GEN gn, GEN s, GEN gprec)
-{
-  long prec = itos(gprec);
-  if (gequal1(gn)) return real_1(prec);
-  return gpow(gn, gneg(s), prec);
-}
+_parsumpow_worker(GEN gn, GEN s, long prec)
+{ return gequal1(gn) ? real_1(prec) : gpow(gn, gneg(s), prec); }
 \end{verbatim}
 
 \end{document}

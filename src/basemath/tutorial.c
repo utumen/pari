@@ -21,23 +21,26 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 
 GEN
-somos4(long N)
+somos4_simple(long N)
 {
   GEN V;
   long i, n;
-  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
-  if (N <= 3) return const_vec(N + 1, gen_1);
-  V = cgetg(N + 2, t_VEC);
-  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
-  for (n = 4; n <= N; n++)
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
+  for (n = 5; n <= N; n++)
   {
-    GEN R = gadd(gmul(gel(V, n), gel(V, n - 2)), gsqr(gel(V, n - 1)));
-    if (!gequal0(gmod(R, gel(V, n - 3))))
+    GEN R = gadd(gmul(gel(V, n - 1), gel(V, n - 3)), gsqr(gel(V, n - 2)));
+    if (!gequal0(gmod(R, gel(V, n - 4))))
       pari_err(e_MISC, "Somos4 sequence is not integral ???");
-    gel(V, n + 1) = gdiv(R, gel(V, n - 3));
+    gel(V, n) = gdiv(R, gel(V, n - 4));
   }
   return V;
 }
+
+GEN
+somos4(long N)
+{ return gconcat(gen_1, somos4_simple(N)); }
 
 GEN
 somos5(long N)
@@ -108,6 +111,10 @@ E2(GEN tau, long prec)
 }
 
 GEN
+E2new(GEN tau, long prec)
+{ pari_sp av = avma; return gc_GEN(av, E2(tau, prec)); }
+
+GEN
 E(long k, GEN tau, long prec)
 {
   GEN q = gexp(gmul(PiI2n(1, prec), tau), prec);
@@ -149,7 +156,7 @@ E2final(GEN tau, long prec)
     S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
     if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
   }
-  return gerepileupto(av, gsubsg(1, gmulsg(24, S)));
+  return gc_upto(av, gsubsg(1, gmulsg(24, S)));
 }
 
 GEN
@@ -166,7 +173,7 @@ Efinal(long k, GEN tau, long prec)
     S = gadd(S, gdiv(powuu(n, k - 1), gsubgs(qn, 1)));
     if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
   }
-  return gerepileupto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k))));
+  return gc_upto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k))));
 }
 
 GEN
@@ -192,7 +199,7 @@ polgegen(GEN a, long n)
     if (odd(k)) C = gneg(C);
     P = gadd(P, C);
   }
-  return gerepileupto(av, P);
+  return gc_upto(av, P);
 }
 
 GEN
@@ -590,7 +597,7 @@ GEN
 harmonicr2(ulong n, long prec)
 {
   pari_sp av = avma;
-  return gerepileupto(av, gadd(gpsi(utoi(n + 1), prec), mpeuler(prec)));
+  return gc_upto(av, gadd(gpsi(utoi(n + 1), prec), mpeuler(prec)));
 }
 
 GEN
@@ -674,7 +681,7 @@ _auxM(void *E, GEN t)
   pari_sp av = avma;
   GEN s = gel(E, 1), sm1 = gsubgs(s, 1);
   long prec = itos(gel(E, 2));
-  return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
+  return gc_upto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
 }
 
 GEN
@@ -682,7 +689,7 @@ MellinBesselK0(GEN s, long prec)
 {
   pari_sp av = avma;
   GEN R = intnum(mkvec2(s, stoi(prec)), _auxM, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
-  return gerepileupto(av, R);
+  return gc_upto(av, R);
 }
 
 typedef struct
@@ -697,7 +704,7 @@ _auxM3(void *E, GEN t)
   mys_t *m = (mys_t*)E;
   GEN s = m->z, sm1 = gsubgs(s, 1);
   long prec = m->prec;
-  return gerepileupto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
+  return gc_upto(av, gmul(gpow(t, sm1, prec), kbessel(gen_0, t, prec)));
 }
 
 GEN
@@ -707,7 +714,7 @@ MellinBesselK03(GEN s, long prec)
   mys_t S;
   S.z = s; S.prec = prec;
   GEN R = intnum((void*)&S, _auxM3, gen_0, mkvec2(mkoo(), gen_1), NULL, prec);
-  return gerepileupto(av, R);
+  return gc_upto(av, R);
 }
 
 static GEN
@@ -716,7 +723,7 @@ _auxE2(void* E, GEN gn)
   pari_sp av = avma;
   GEN q = gel(E, 1);
   long n = itos(gn);
-  return gerepileupto(av, gdivsg(n, gsubgs(gpowgs(q, n), 1)));
+  return gc_upto(av, gdivsg(n, gsubgs(gpowgs(q, n), 1)));
 }
 
 GEN
@@ -725,7 +732,7 @@ E2suminf(GEN tau, long prec)
   pari_sp av = avma;
   GEN q = gexp(gneg(gmul(PiI2n(1, prec), tau)), prec);
   GEN R = suminf(mkvec(q), _auxE2, gen_1, prec);
-  return gerepileupto(av, gsubsg(1, gmulsg(24, R)));
+  return gc_upto(av, gsubsg(1, gmulsg(24, R)));
 }
 
 static GEN
@@ -734,7 +741,7 @@ _auxZE(void *E, GEN n)
   pari_sp av = avma;
   GEN s = gel(E, 1);
   long prec = itos(gel(E, 2));
-  return gerepileupto(av, gpow(n, gneg(s), prec));
+  return gc_upto(av, gpow(n, gneg(s), prec));
 }
 
 GEN
@@ -742,7 +749,7 @@ ZE(GEN s, long prec)
 {
   pari_sp av = avma;
   GEN R = sumnum(mkvec2(s, stoi(prec)), _auxZE, gen_1, NULL, prec);
-  return gerepileupto(av, R);
+  return gc_upto(av, R);
 }
 
 static GEN
@@ -758,7 +765,7 @@ _auxS(void *E, GEN n0)
   GEN n = gprec_extend(n0), S;
   long prec = (long)E;
   S = gsub(glngamma(gsub(n, ghalf), prec), glngamma(gaddgs(n, 1), prec));
-  return gerepileupto(av, gexp(gmul2n(S, 1), prec));
+  return gc_upto(av, gexp(gmul2n(S, 1), prec));
 }
 
 GEN
@@ -766,7 +773,7 @@ mysum(long prec)
 {
   pari_sp av = avma;
   GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
-  return gerepileupto(av, gdiv(R, Pi2n(2, prec)));
+  return gc_upto(av, gdiv(R, Pi2n(2, prec)));
 }
 
 GEN
@@ -777,7 +784,7 @@ riemannsum(GEN F, long N, long prec)
   long n;
   for (n = 1; n <= N; n++)
     S = gadd(S, closure_callgen1prec(F, sstoQ(n, N), prec));
-  return gerepileupto(av, gdivgs(S, N));
+  return gc_upto(av, gdivgs(S, N));
 }
 
 GEN
@@ -792,28 +799,12 @@ riemanntest(GEN a, long N, long prec)
 }
 
 void
-dowolgen(long lim)
-{
-  pari_sp av = avma;
-  forprime_t S;
-  GEN gp;
-  forprime_init(&S, stoi(11), stoi(lim));
-  while((gp = forprime_next(&S)))
-    if(iswolstenfast(itou(gp))) output(gp);
-  set_avma(av);
-  return;
-}
-
-GEN
-giswolsten(GEN gp) { return utoi(iswolsten(itou(gp))); }
-
-void
 pardowol(long lim)
 {
   pari_sp av = avma;
   parforprime_t S;
   GEN gpres;
-  GEN worker = strtoclosure("giswolsten", 0);
+  GEN worker = strtoclosure("iswolstenfast", 0);
   parforprime_init(&S, stoi(11), stoi(lim), worker);
   while((gpres = parforprime_next(&S)))
     /* gpres will contain [p,iswolsten(p)] as GENs */
@@ -823,11 +814,8 @@ pardowol(long lim)
 }
 
 GEN
-parsumpow_worker(GEN gn, GEN s, GEN gprec)
-{
-  long prec = itos(gprec);
-  return gequal1(gn) ? real_1(prec) : gpow(gn, gneg(s), itos(gprec));
-}
+_parsumpow_worker(GEN gn, GEN s, long prec)
+{ return gequal1(gn) ? real_1(prec) : gpow(gn, gneg(s), prec); }
 
 GEN
 Z(GEN s, long N, long prec)
