@@ -56,29 +56,27 @@ I believe that the best way to start is simply to write a new function for
 \medskip
 
 {\bf Example 1.} As a reasonably complete simple first example, let us write a
-program which computes Somos sequences. Let us start with the simplest non-trivial
-one, we will generalize later.
+program which computes Somos sequences. Let us start with the simplest
+non-trivial one, we will generalize later.
 
-The Somos-4 sequence is defined by $a_0=a_1=a_2=a_3=1$, and for $n\ge4$ by the
-recursion
+The Somos-4 sequence can be defined by $a_1=a_2=a_3=1$, $a_4=2$, and for
+$n\ge5$ by the recursion
 $$a_n=\dfrac{a_{n-1}a_{n-3}+a_{n-2}^2}{a_{n-4}}$$
-What makes this sequence interesting is that all the $a_n$ are integers, although
-we keep dividing by $a_{n-4}$.
+What makes this sequence interesting is that all the $a_n$ are integers,
+although we keep dividing by $a_{n-4}$.
 
-Given an integer $N$, we want to output the $N+1$-component vector
-$(a_0,a_1,\dotsc,a_N)$. Since {\tt GP} vectors start at 1 and not 0 we must
-make shifts by $1$, so a possible {\tt GP} program would be the following:
+Given an integer $N$, we want to output the $N$-component vector
+$(a_1,\dotsc,a_N)$, and a possible {\tt GP} program (with no checks
+whatsoever) would be the following:
 
 \begin{verbatim}
 somos4(N)=
 { my(V);
-  if(N<0,error("N<0 in somos4"));
-  if(N<=3,return(vector(N+1,i,1)));
-  V=vector(N+1);for(i=0,3,V[i+1]=1);
-  for(n=4,N,
-    my(R=V[n]*V[n-2]+V[n-1]^2);
-    if(R%V[n-3],error("Somos4 sequence is not integral ???"));
-    V[n+1]=R/V[n-3]);
+  V=vector(N);for(i=1,3,V[i]=1); V[4]=2;
+  for(n=5,N,
+    my(R=V[n-1]*V[n-3]+V[n-2]^2);
+    if(R%V[n-4],error("Somos4 sequence is not integral ???"));
+    V[n]=R/V[n-4]);
   return(V); }
 \end{verbatim}
 
@@ -87,79 +85,67 @@ we have to put the C code which we are going to write \emph{somewhere}.
 Of course we could do everything from scratch, but we are lazy and will use
 the existing Library tree. Since this is an arithmetic function, we will
 add it to one of the arithmetic programs of the Library, which not surprisingly
-are in {\tt src/basemath/arithx.c} with x=1 or 2. Let us add it to {\tt arith2.c}.
-So open that file, and at the end (after the {\tt issquarefree} program) let us
-write our code. We begin as follows:
+are in {\tt src/basemath/arithx.c} with x=1 or 2. Let us add it to
+{\tt arith2.c}. So open that file, and at the end (after the
+{\tt issquarefree} program) let us write our code. We begin as follows,
+omitting for now some checks and declarations:
 
 \medskip
 
 \begin{verbatim}
 GEN
-somos4(long N)
+somos4(ulong N)
 {
   GEN V;
-  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
-  if (N <= 3) return const_vec(N + 1, gen_1);
-  V = cgetg(N + 2, t_VEC);
-  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
 \end{verbatim}
 
 \medskip
 
-We first meet the most important word in the Library: {\tt GEN}. All Pari-specific
-objects are {\tt GEN}'s, we will of course see how they are handled. {\tt GEN}
-simply stands for ``GENeric''.
+We first meet the most important word in the Library: {\tt GEN}. All
+Pari-specific objects are {\tt GEN}'s, we will of course see how they are
+handled. {\tt GEN} simply stands for ``GENeric''.
 
 So the above declares a function {\tt somos4} which will return a {\tt GEN} and
-takes as argument an ordinary C long. The first instruction says that we
-will need a vector V (we do not know that it is a vector yet).
+takes as argument an ordinary C {\tt ulong} (unsigned {\tt long}). The first
+instruction says that we will need a vector V (we do not know that it is a
+vector yet).
 
-The next line shows a primitive but absolutely correct way of handling errors:
-we must have an error if $N<0$, so we use the function {\tt pari\_err(e\_MISC,s)},
-where {\tt s} is any string (MISC means miscellaneous), which tells the program
-that we have made an error, and the effect will be to terminate the program
-after writing the error message ``s''. There are many more possibilities for
-handling errors, but for now this is sufficient.
-
-The next function that we meet is {\tt const\_vec}, which simply creates
-a constant vector. We want it to be full of 1's, and the preexisting
-Pari object {\tt gen\_1} represents 1 as a GEN (there also exists
-{\tt gen\_m2, gen\_m1, gen\_0, gen\_1, gen\_2, ghalf}, as well as
-{\tt gen\_I()}, but for complicated reasons this last one is a function with 0
-arguments).
-
-We now come to the command {\tt cgetg}, here {\tt V = cgetg(N + 2, t\_VEC);},
-which is by far the most important way to construct new Pari objects, in other
+The next command {\tt cgetg}, here {\tt V = cgetg(N + 1, t\_VEC);},
+is by far the most important way to construct new Pari objects, in other
 words new {\tt GEN's}. This command \emph{creates} on the Pari stack
-an object which will occupy $N+2$ words. In addition, it fills the code word
+an object which will occupy $N+1$ words. In addition, it fills the code word
 (or words) with the necessary code which will tell the Library that it will be
 a vector, represented by {\tt t\_VEC}. Two crucial things to know about this
 construction: first, although the Library now knows that we will have a vector,
 the components are completely undefined, and trying to access them (we will
 see how) will probably result in a segfault. Note that this is completely
-different from the {\tt GP} function {\tt vector(N+1)} which not only
+different from the {\tt GP} function {\tt vector(N)} which not only
 creates the vector, but also fills it with zeros (and which is coded in
-the Library as {\tt zerovec(N+1)}). Second, it is essential to
+the Library as {\tt zerovec(N)}). Second, it is essential to
 study the Library manual to know how many codewords are necessary. Many
 Pari types need only ONE codeword, with the essential exception of
 integers (type {\tt t\_INT}) and reals (type {\tt t\_REAL}), which have
 their specific {\tt cgetg} functions called (of course) {\tt cgeti} and
 {\tt cgetr}, as well as polynomials (type {\tt t\_POL}) and power series
 (type {\tt t\_SER}) for instance. So let us forget this for a moment: since a
-vector needs a single codeword, to create an $N+1$-element vector we thus need
-$N+2$ words, explaining the command {\tt V=cgetg(N+2,t\_VEC)}.
+vector needs a single codeword, to create an $N$-element vector we thus need
+$N+1$ words, explaining the command {\tt V = cgetg(N + 1, t\_VEC)}.
 
-The last instruction again involves the universal number 1, {\tt gen\_1}, and
-introduces another essential function, in fact a macro, {\tt gel(V, i + 1)},
-which means the $(i+1)$-st \emph{component} (not codeword) or the vector {\tt V}.
-The reason for the existence of this macro is as follows: we would have
-liked to write simply {\tt V[i + 1]}, and in fact this is correct C
-programming. But a GEN is programmed as {\tt *long}, in other words a pointer to
-long, so {\tt V[i+1]} is a {\tt long}, not a {\tt GEN}, so we would have to
-typecast it as {\tt (GEN)V[i+1]}.
-This macro can be used as here on the left-hand side of an assignment (an
-\emph{lvalue}), or on the right-hand side, so we almost never have to do any
-typecasting.
+The next instructions first involve universal constants: {\tt gen\_1}, and
+{\tt gen\_2}: there also exist {\tt gen\_m2}, {\tt gen\_m1}, {\tt gen\_0},
+{\tt ghalf}, as well as {\tt genI()}, which is in fact a function with
+$0$ arguments. They also introduce another essential function, in fact a macro,
+{\tt gel(V, i)}, which means the $i$-th \emph{component} (not codeword) or the
+vector {\tt V}. The reason for the existence of this macro is as follows: we
+would have liked to write simply {\tt V[i]}, and in fact this is correct C
+programming. But a GEN is programmed as {\tt *long}, in other words a pointer
+to {\tt long}, so {\tt V[i]} is a {\tt long}, not a {\tt GEN}, so we would
+have to typecast it as {\tt (GEN)V[i]}. This macro can be used as here on the
+left-hand side of an assignment (an \emph{lvalue}), or on the right-hand side,
+so we will almost never have to do any typecasting.
 
 (Note: we would have liked to have the type GEN to be a pointer also to a GEN,
 but this is not possible in the C-language, although it is possible in other
@@ -171,19 +157,18 @@ Let us now continue our program:
 
 \begin{verbatim}
 GEN
-somos4(long N)
+somos4(ulong N)
 {
   GEN V;
-  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
-  if (N <= 3) return const_vec(N + 1, gen_1);
-  V = cgetg(N + 2, t_VEC);
-  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
-  for (n = 4; n <= N; n++)
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
+  for (n = 5; n <= N; n++)
   {
-    GEN R = gadd(gmul(gel(V, n), gel(V, n - 2)), gsqr(gel(V, n - 1)));
-    if (!gequal0(gmod(R, gel(V, n - 3))))
+    GEN R = gadd(gmul(gel(V, n - 1), gel(V, n - 3)), gsqr(gel(V, n - 2)));
+    if (!gequal0(gmod(R, gel(V, n - 4))))
       pari_err(e_MISC, "Somos4 sequence is not integral ???");
-    gel(V, n + 1) = gdiv(R, gel(V, n - 3));
+    gel(V, n) = gdiv(R, gel(V, n - 4));
   }
   return V;
 }
@@ -194,25 +179,27 @@ multiplication ({\tt gmul}), squaring ({\tt gsqr}), division ({\tt gdiv}),
 inversion ({\tt ginv}), remaindering, i.e., modulo (not to be confused with
 INTMODs) ({\tt gmod}), comparison ({\tt gcmp}), as well as the comparison to 0,
 ({\tt gequal0}), or to 1 ({\tt gequal1}). The names are usually
-self-explanatory, the initial letter {\tt g} meaning usually that the \emph{result}
-is a {\tt GEN} (except for the comparison operators which return 0 or 1), and the
-arguments are by default also {\tt GEN}'s (we will see below what to do when some of the arguments are {\tt long}s). We will see later the powering function
-{\tt gpow}, which needs some extra information.
+self-explanatory, the initial letter {\tt g} meaning usually that the
+\emph{result} is a {\tt GEN} (except for the comparison operators which return
+0 or 1), and the arguments are by default also {\tt GEN}'s (we will see below
+what to do when some of the arguments are {\tt long}s). We will see later the
+powering function {\tt gpow}, which needs some extra information.
 
 Note that a function such as {\tt gadd}, {\tt gmul}, and so on
 require two {\tt GEN} arguments and \emph{creates} a new {\tt GEN} on the
 {\tt Pari} stack. It is possible to avoid creating a new {\tt GEN} using
 other types of functions, but we will not see this here.
 
+We also meet the function {\tt pari_err}, which has numerous incarnations
+that we will see below, but for now simply with the first argument
+{\tt e\_MISC} (for MISCellaneous) we just write an error message, just
+as {\GP}'s {\tt error}, and then aborts the program.
+
 Our program is now almost ready, we need of course to add the forgotten
-declaration {\tt long i, n;}. Remember that in the {\tt GP}
+declaration {\tt ulong i, n;}. Remember that in the {\tt GP}
 interpreter, loop variables such as {\tt i} and {\tt n} above \emph{should not}
 be declared (using {\tt my()} or {\tt local()}), but of course in C it is
 compulsory.
-
-Also, we will soon see the essential role played by garbage collecting, so we
-should add some instructions to that effect, but for a first simple example
-it is not necessary.
 
 \medskip
 
@@ -230,38 +217,82 @@ for instance inside {\tt GP}:
 \begin{verbatim}
 ? install(somos4, L);
 ? somos4(10)
-% = [1, 1, 1, 1, 2, 3, 7, 23, 59, 314, 1529]
+% = [1, 1, 1, 2, 3, 7, 23, 59, 314, 1529]
 \end{verbatim}
 
-  The install prototype {\tt L} means that the input is a long (as opposed to a
-  {\tt GEN}, which would be coded {\tt G}), and since the output is not specified,
-  by default it is a {\tt GEN}. Note for future reference that if the output
-  had been a {\tt long} or an {\tt int}, the prototype must then \emph{begin}
-  with a lowercase l, for instance {\tt install(myprog, lL)}.
-  We can of course have more complicated prototypes, we will see them in later
-  examples.
+The install prototype {\tt L} means that the argument of the function is a
+{\tt long} (as opposed to a {\tt GEN}, which would be coded {\tt G}) which
+also codes for {\tt ulong} and {\tt int}, and since the output is not
+specified, by default it is a {\tt GEN}. Note for future reference that if the
+output had been a {\tt long} or an {\tt int}, the prototype must then
+\emph{begin} with a lowercase {\tt l}, for instance {\tt install(myprog, lL)}.
+There are of course more complicated prototypes, we will see some of them in
+later examples.
 
-\medskip
+\smallskip
 
 {\bf Remark.} The above program is given as a simple example of Library
 programming. Very often, programming directly in the Library gives faster
 programs than the corresponding {\tt GP} script, but in the present example
 this is not the case.
 
+\smallskip
+
+The above program, given for simplicity since it is our first use of
+the Library, lacks at least three additional parts to make it completely
+robust. Skip this on first reading.
+
+\begin{enumerate}\item First, \emph{type checking} of the function arguments.
+Here the argument is an {\tt ulong}, so it is the C compiler which does the
+type checking, but when an argument is a {\tt GEN}, we usually want it to
+be of a certain {\tt Pari} \emph{type}, for instance an integer, or
+a polynomial, or a vector, etc... In {\tt GP} you would write for instance
+
+{\tt if (type(z) != "t\_VEC", error("incorrect type in myprogram")); }
+
+This translates in the Library as:
+\begin{verbatim}
+if (typ(z) != t_VEC) pari_err_TYPE("myprogram", z);
+\end{verbatim}
+Thus you must use {\tt typ} and not {\tt type}, there are no quotes
+around the type names, and there is a specific {\tt pari_err} program
+called {\tt pari_err_TYPE} which also allows you to print the offending
+argument.
+
+\item Second, \emph{domain checking}. For instance, to be rigorous the
+  program that we wrote above does not work if $N\le3$. In {\tt GP} we
+  would write {\tt \verb!if (N <= 3, error("N <= 3 in somos4"));! }. In
+  Library mode, we use {\tt pari_err_DOMAIN} which has a slightly
+  more complicated but almost self-explanatory syntax such as:
+\begin{verbatim}
+if (N <= 3) pari_err_DOMAIN("somos4", "argument", "<=", utoi(3), utoi(N));
+\end{verbatim}
+Note that {\tt utoi} is the function transforming a C {\tt ulong} into
+a {\tt Pari} {\tt GEN} of type {\tt t\_INT}.
+
+\item Third, \emph{garbage collecting}, either inside the function, or
+  at the end before the {\tt return} statement. We will devote an entire
+  section to this.
+\end{enumerate}
+
 \medskip
 
 {\bf Exercise}
 
 \begin{enumerate}
-\item If possible without looking at the above example (or just briefly!)
-  write a similar program for the Somos5 sequence defined by
+\item In fact, the {\tt somos4} sequence starts at $n=0$ with
+  $a_0=a_1=a_2=a_3=1$, we started at $n=1$ to simplify, and you can easily
+  modify it so that the program returns the $N+1$-component vector
+  $(a_0,a_1,\dotsc,a_N)$.
+  
+  Write a similar program for the Somos5 sequence defined by
   $a_i=1$ for $0\le i\le 4$ and
   $$a_n=\dfrac{a_{n-1}a_{n-4}+a_{n-2}a_{n-3}}{a_{n-5}}$$
 \item The $k$-th Somos sequence is defined by
   $a_i=1$ for $0\le i\le k-1$, and
   $$a_n=\dfrac{\sum_{1\le j\le [k/2]}a_{n-j}a_{n-(k-j)}}{a_{n-k}}\;.$$
-  Write a general program {\tt somos(N, k)} for computing $N$ terms of the $k$-th
-  Somos sequence. Check numerically that the sequence seems integral for
+  Write a general program {\tt somos(N, k)} for computing $N$ terms of the
+  $k$-th Somos sequence. Check numerically that the sequence seems integral for
   $4\le k\le 7$ (this is true but not completely trivial to prove), and not
   always integral for $k\ge8$.
 \end{enumerate}
@@ -558,7 +589,7 @@ with 2 {\tt GEN} components (there also exist {\tt mkvec}, {\tt mkvec3},
 are \emph{not} copies of {\tt qn} and {\tt S}, but simply pointers to their
 location, so they would be destroyed by
 garbage collecting. Luckily, {\tt gc\_GEN} does do this copying, so is safe.
-But (see below) other garbage collecting functions such as {\tt gerepileupto}
+But (see below) other garbage collecting functions such as {\tt gc\_upto}
 do \emph{not} copy, so cannot be used with {\tt mkvecx}.
 
 You can now try the same experiment as before, calling this at 10000D with
@@ -585,9 +616,9 @@ the garbage collecting at \emph{each} loop. We could be clever, and only do
 it every 100 loops, say (try it!). If you do try it, you will notice that
 the program indeed runs faster since we have suppressed almost all garbage
 collection, but only \emph{slightly} faster (maybe 1 or 2\%). This is because
-the garbage handling of {\tt pari/GP} (essentially all the functions
-starting with {\tt gerepile} or {\tt gc\_}) is extremely efficient compared
-to other methods, used by almost all other systems.
+the garbage handling of {\tt pari/GP} (all the functions starting with
+{\tt gc\_}) is extremely efficient compared to other methods, used by almost
+all other systems.
 
 We can do something more elegant than that by using the function
 {\tt gc\_needed}: we write:
@@ -962,16 +993,15 @@ we are really sure that the final result has already been copied
 (this is \emph{guaranteed} by all official {\tt GP} functions,
 here {\tt gadd}), then it is wasteful to do an additional copy
 (admittedly, the loss is only a few nanoseconds). Thus, instead of
-the safe {\tt gc\_GEN}, you can use instead the function {\tt gerepileupto}
-(again sorry for the French--English mix), in particular in the above
-example.
+the safe {\tt gc\_GEN}, you can use instead the function {\tt gc\_upto}
+in particular in the above example.
 
 Still another aspect of garbage collecting: if your function, not only
 has only C {\tt long} arguments, but has a {\tt long} (or even {\tt void})
 result, then the garbage collecting is much simpler: we simply must put
 back {\tt avma} to its initial values. After an initial {\tt av = avma;},
 in principle it suffices at the end instead of doing a {\tt gc\_GEN} or
-{\tt gerepileupto}, to write {\tt avma = av; } This usually works, but for
+{\tt gc\_upto}, to write {\tt avma = av; } This usually works, but for
 technical reasons which I will not explain here it is better to use the
 command {\tt set\_avma}. For instance, in the case $k=1$, if the C {\tt long}
 $n$ is reasonably small, we can be sure that $\sigma_1(n)$ fits in a {\tt long}.
@@ -1403,6 +1433,16 @@ The new instructions that we meet here are first
 {\tt binomialuu(long n, long k)}, which computes as a {\tt GEN} the
 binomial coefficient $\binom{n}{k}$, and the function {\tt ginv}
 for inverse.
+
+\smallskip
+
+{\bf Exercise}. There exists a function {\tt matpascal} which returns the
+complete Pascal matrix of binomial coefficients. To do the above in {\tt GP}
+you can simply type the one-liner
+\begin{verbatim}
+mybernvec3(N)=((matpascal(N)-1)[^1,^-1]^(-1))[,1];
+\end{verbatim}
+Program this in the Library.
 
 \section{Interlude: Fun with {\tt Pari} Types}
 
@@ -2124,7 +2164,7 @@ _auxM(void *E, GEN t)
   pari_sp av = avma;
   GEN s = gel(E, 1), sm1 = gsubgs(s, 1);
   long prec = itos(gel(E, 2));
-  return gerepileupto(av, gmul(gpow(t, sm1, prec),
+  return gc_upto(av, gmul(gpow(t, sm1, prec),
                                kbessel(gen_0, t, prec)));
 }
 \end{verbatim}
@@ -2150,7 +2190,7 @@ MellinBesselK0(GEN s, long prec)
   pari_sp av = avma;
   GEN R = intnum(mkvec2(s, stoi(prec)), _auxM, gen_0,
                  mkvec2(mkoo(), gen_1), NULL, prec);
-  return gerepileupto(av, R);
+  return gc_upto(av, R);
 }
 \end{verbatim}
 In the above, note {\tt mkoo()} which gives $+\infty$ ({\tt mkmoo()} would give
@@ -2204,7 +2244,7 @@ _auxZE(void *E, GEN n)
   pari_sp av = avma;
   GEN s = gel(E, 1);
   long prec = itos(gel(E, 2));
-  return gerepileupto(av, gpow(n, gneg(s), prec));
+  return gc_upto(av, gpow(n, gneg(s), prec));
 }
 \end{verbatim}
 The driver program is simply:
@@ -2214,7 +2254,7 @@ ZE(GEN s, long prec)
 {
   pari_sp av = avma;
   GEN R = sumnum(mkvec2(s, stoi(prec)), _auxZE, gen_1, NULL, prec);
-  return gerepileupto(av, R);
+  return gc_upto(av, R);
 }
 \end{verbatim}
 
@@ -2282,7 +2322,7 @@ _auxS(void *E, GEN n0)
   GEN n = gprec_extend(n0), S;
   long prec = (long)E;
   S = gsub(glngamma(gsub(n, ghalf), prec), glngamma(gaddgs(n, 1), prec));
-  return gerepileupto(av, gexp(gmul2n(S, 1), prec));
+  return gc_upto(av, gexp(gmul2n(S, 1), prec));
 }
 \end{verbatim}
 The Library function {\tt gprec\_w} ({\tt w} is for \emph{word}) changes
@@ -2299,7 +2339,7 @@ mysum(long prec)
 {
   pari_sp av = avma;
   GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
-  return gerepileupto(av, gdiv(R, Pi2n(2, prec)));
+  return gc_upto(av, gdiv(R, Pi2n(2, prec)));
 }
 \end{verbatim}
 
@@ -2329,7 +2369,7 @@ riemannsum(GEN F, long N, long prec)
   long n;
   for (n = 1; n <= N; n++)
     S = gadd(S, closure_callgen1prec(F, sstoQ(n, N), prec));
-  return gerepileupto(av, gdivgs(S, N));
+  return gc_upto(av, gdivgs(S, N));
 }
 \end{verbatim}
 (recall that {\tt sstoQ} is a very practical function for creating small
