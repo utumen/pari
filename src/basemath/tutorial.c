@@ -257,6 +257,31 @@ polgegen2(GEN a, long n)
 }
 
 GEN
+polgegen3(GEN a, long n)
+{
+  pari_sp av = avma;
+  GEN P = cgetg(n + 3, t_POL);
+  GEN FAC = cgetg(n + 2, t_VEC), POCH = cgetg(n + 2, t_VEC);
+  long n2 = n/2, k;
+  P[1] = evalsigne(1) | evalvarn(0);
+  for (k = n - 1; k >= 0; k -= 2) gel(P, k + 2) = gen_0;
+  gel(FAC, 1) = gen_1; gel(POCH, 1) = gen_1;
+  for (k = 1; k <= n; k++)
+  {
+    gel(FAC, k + 1) = mulsi(k, gel(FAC, k));
+    gel(POCH, k + 1) = gmul(gaddsg(k - 1, a), gel(POCH, k));
+  }
+  /* gel(FAC, k + 1) now contains k!
+     gel(POCH, k + 1) now constains (a)_k, for 0 <= k <= n */
+  for (k = 0; k <= n2; k++)
+  {
+    GEN tmp = gmul2n(gdiv(gel(POCH, n - k + 1), gmul(gel(FAC, k + 1), gel(FAC, n - 2*k + 1))), n - 2*k);
+    gel(P, n - 2*k + 2) = odd(k) ? gneg(tmp) : tmp;
+  }
+  return gc_GEN(av, P);
+}
+  
+GEN
 polgegenvec(GEN a, long N)
 {
   pari_sp av = avma;

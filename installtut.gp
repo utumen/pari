@@ -14,6 +14,7 @@ install(Efinal,LGp);
 install(poch,GL);
 install(polgegen,GL);
 install(polgegen2,GL);
+install(polgegen3,GL);
 install(polgegenvec,GL);
 install(mysigma,LL);
 install(usigma1u,lL);

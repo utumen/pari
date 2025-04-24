@@ -240,7 +240,7 @@ this is not the case.
 
 The above program, given for simplicity since it is our first use of
 the Library, lacks at least three additional parts to make it completely
-robust, plus microoptimizations to make it more efficient. Skip this on first
+robust, plus optimizations to make it more efficient. Skip this on first
 reading.
 
 \begin{enumerate}\item First, \emph{type checking} of the function arguments.
@@ -269,13 +269,14 @@ argument.
 if (N <= 3) pari_err_DOMAIN("somos4", "argument", "<=", utoi(3), utoi(N));
 \end{verbatim}
 Note that {\tt utoi} is the function transforming a C {\tt ulong} into
-a {\tt Pari} {\tt GEN} of type {\tt t\_INT}.
+a {\tt Pari} {\tt GEN} of type {\tt t\_INT}. We will see a much more detailed
+discussion of this type of functions in Section \ref{sec:long}.
 
 \item Third, \emph{garbage collecting}, either inside the function, or
-  at the end before the {\tt return} statement. We will devote an entire
-  section to this.
+  at the end before the {\tt return} statement. We will devote Section
+  \ref{sec:gc} to this very important aspect.
 \item Finally, note that if we want to make such a program as a permanent
-  Library feature, it is also useful to do what one can call
+  Library feature, it is essential to optimize, and also to do what we can call
   microoptimizations (as opposed to algorithmic optimizations). Indeed,
   the general operation programs such as {\tt gadd}, {\tt gmul}, etc...
   are completely general programs working on {\tt GEN}'s. But here, we know
@@ -286,8 +287,8 @@ a {\tt Pari} {\tt GEN} of type {\tt t\_INT}.
   whose names are more complicated are {\tt dvmdii} and {\tt truedvmdii},
   both for integer division with remainder, for {\tt dvmdii} the remainder
   being of the same sign as the divident, and for {\tt truedvmdii} the
-  remainder being nonnegative. A possible microoptimized program is
-  as follows:
+  remainder being nonnegative. A possible more optimized program (still
+  without checks or garbage collecting) is as follows:
 \end{enumerate}
 
 \begin{verbatim}
@@ -310,6 +311,15 @@ somos42(long N)
   return V;
 }
 \end{verbatim}
+
+\smallskip
+
+{\bf Remark.} The above example where we first give functions acting
+on general {\tt GEN}s such as {\tt gadd}, {\tt gmul}, etc..., and then
+more specific and slightly faster functions such as {\tt addii}, {\tt mulii},
+etc... is quite general in the Library. For many general functions there
+exist more specialized functions specific to given types, and in the present
+tutorial we will only mention a few.
 
 \medskip
 
@@ -436,9 +446,9 @@ in the present example it would not have mattered if we initialized them to
 $0$ ({\tt S=gen\_0}) and $1$ ({\tt qn=gen\_1}), but in other circumstances it
 is essential to initialize to real numbers (think of the difference between
 {\tt sum(n=1,1000000,1/n)} and {\tt sum(n=1,1000000,1/n,0.)}). This is done
-using the functions {\tt real\_0} and {\tt real\_1}. Note for more advanced
-readers: {\tt real\_1} is really useful, but it is in general bad practice to
-use {\tt real\_0}, but let us forget this in this example.
+using the functions {\tt real\_0} and {\tt real\_1}. Note that {\tt real\_1}
+is really useful, but it is in general bad practice to use {\tt real\_0}, but
+let us forget this for now.
 
 The last line contains the macro {\tt prec2nbits}. Now I must admit that I
 don't really understand if {\tt prec} stands for the number of words occupied
@@ -654,7 +664,7 @@ the garbage collecting at \emph{each} loop. We could be clever, and only do
 it every 100 loops, say (try it!). If you do try it, you will notice that
 the program indeed runs faster since we have suppressed almost all garbage
 collection, but only \emph{slightly} faster (maybe 1 or 2\%). This is because
-the garbage handling of {\tt pari/GP} (all the functions starting with
+the garbage handling of {\tt Pari/GP} (all the functions starting with
 {\tt gc\_}) is extremely efficient compared to other methods, used by almost
 all other systems.
 
@@ -723,8 +733,8 @@ create the constant polynomials 0 and 1 in the variable number {\tt v}.
 
 We give directly the full program, including garbage collection,
 as follows (evidently we should use Horner's rule, and more clever computation
-of the coefficients, but we are giving a simple example so no optimization),
-and will comment after:
+of the coefficients using a trivial recursion, but we are giving a simple
+example so no optimization), and will comment after:
 
 \begin{verbatim}
 GEN
@@ -856,48 +866,48 @@ so that the variable itself of {\tt P} is {\tt pol\_x(varn(P))}.
 
 \smallskip
 
-{\tt GEN polcoef(GEN P, long n, long v)}: coefficient of degree {\tt n} in
-the variable {\tt v} of the polynomial {\tt P}.
+{\tt GEN pollead(GEN P, long v)}: leading coefficient with respect to {\tt v}.
 
 \smallskip
 
-{\tt GEN pollead(GEN P, long v)}: leading coefficient with respect to {\tt v}.
-
-\medskip
-
-More technical information: a polynomial has \emph{two} codewords and not one.
-The second codeword contains two items of information: first and foremost
-the variable number {\tt v}. And second, a bit indicating whether the polynomial
-is identically 0 or not. For instance, the {\tt pol\_x} function is programmed as
-follows:
+{\tt GEN polcoef(GEN P, long n, long v)}: coefficient of degree {\tt n} in
+the variable {\tt v} of the polynomial {\tt P}. Note that this will usually
+create a \emph{copy} of the desired coefficient, which wastes a little time.
+If (and only if) you are \emph{certain} that {\tt P} is of type {\tt t\_POL},
+that {\tt v} is its main variable (or of course {\tt v = -1}), \emph{and} that
+{\tt n} satisfies $0\le n\le \deg_v(P)$, you \emph{may} use instead
+{\tt gel(P, n + 1)}, since a {\tt t\_POL} has \emph{two} codewords
+(the second codeword contains two items of information: first and foremost
+the variable number {\tt v}, and second, a bit indicating whether the
+polynomial is identically 0 or not). For instance, the {\tt pol\_x} function is
+programmed as follows:
 
 \begin{verbatim}
 GEN
 pol_x(long v)
 {
   GEN p = cgetg(4, t_POL); /* 4 = 2 codewords + 2 coefficients */
-  p[1] = evalsigne(1) | evalvarn(v); /* set sign to nonzero and variable to v */
-  gel(p, 2) = gen_0; gel(p, 3) = gen_1; /* coefficients 0*x^0 + 1*x^1 */
+  p[1] = evalsigne(1) | evalvarn(v);
+         /* set sign to nonzero and variable to v */
+  gel(p, 2) = gen_0; gel(p, 3) = gen_1;
+         /* coefficients 0*x^0 + 1*x^1 */
   return p;
 }
 \end{verbatim}
 
-Note: as creators of the Library, we can program in the way we like, and
-for instance in the above we use {\tt gel} to avoid explicit typecasts. But for
-good Library programming practice the
-use of the macro {\tt gel} should \emph{absolutely be reserved} for vectors,
-or possibly matrices and lists, where it
-is assumed that the number of codewords is one, and not two. If you do use
-{\tt gel} for polynomials (we \emph{strongly} insist that you should not),
-{\tt gel(P, m)} will give you the coefficient of $x^{m-1}$. In fact, this is
-as good a time as any to give the list of accessors to the components of
-types of {\tt GEN's}, including many that we have not met:
+The advantage of using {\tt gel} is that it avoids unnecessary copies, contrary
+to {\tt polcoef}, but you must be careful that \emph{all} the conditions
+stated above are satisfied, otherwise you will certainly get segfaults.
+So do \emph{not} use it unless you know what you are doing.
+
+This is as good a time as any to give the list of accessors to the components
+of types of {\tt GEN's}, including many that we have not met:
 
 \smallskip
 
 For {\tt V} of type {\tt t\_VEC} (vector) or {\tt t\_COL} (column vector),
 {\tt V[i]} is accessed by {\tt gel(V, i)}. For {\tt V} of type
-{\tt t\_VECSMALL}, one access {\tt V[i]} directly by {\tt V[i]}.
+{\tt t\_VECSMALL}, one accesses {\tt V[i]} directly by {\tt V[i]}.
 
 \smallskip
 
@@ -911,13 +921,16 @@ For {\tt M} of type {\tt t\_MAT}, you can use the macro {\tt gel(M, j)} to
 access the $j$th \emph{column} of {\tt M}, since a matrix is implemented as
 a vector of columns. There is no macro to access the $i$th row (as an
 exercise, you may want to write a function which does that). To access an
-individual entry (line $i$, column $j$) of the matrix, you could use {\tt gmael},
-since we know that a matrix is a vector of columns, but as {\tt gmael(j, i)}
-with $i$ and $j$ exchanged, which is not very elegant. Instead, use the macro
-{\tt gcoeff(i, j)}.
+individual entry (line $i$, column $j$) of the matrix, you could use
+{\tt gmael}, since we know that a matrix is a vector of columns, but as
+{\tt gmael(j, i)} with $i$ and $j$ exchanged, which is not very elegant.
+Instead, use the macro {\tt gcoeff(i, j)} (which is of course aliased
+to {\tt gmael(j, i)}).
 
 For {\tt P} of type {\tt t\_POL} or {\tt t\_SER}, use the macro
-{\tt polcoef}.
+{\tt polcoef}, unless all the conditions mentioned above (and similar ones
+for {\tt t\_SER}) in which case you \emph{may} use {\tt gel}, but with
+a shift of 1 because of the extra codeword.
 
 For {\tt Q} of type {\tt t\_FRAC} or {\tt t\_RFRAC}, use the functions
 {\tt numer} and {\tt denom} for the numerator and denominator. You could
@@ -932,14 +945,25 @@ a \emph{copy} of the component you want to access, which is less efficient.
 
 \medskip
 
-{\bf Exercise}. As all orthogonal polynomials, the Gegenbauer polynomials
+{\bf Exercises}.
+\begin{enumerate}\item
+  We have mentioned that our two {\tt polgegen} programs are particularly
+  stupidly programmed since both the factorials and the Pochhammer symbols
+  should be computed recursively. Try to write a much more optimized
+  program where first, these expressions are indeed computed recursively,
+  and second, where no use is made of the slightly expensive functions
+  {\tt gsubst} and {\tt gtopoly}, but instead the polynomial is created
+  from scratch using a similar method than the {\tt pol\_x} example given
+  above, and then the coefficients are filled recursively.
+\item As all orthogonal polynomials, the Gegenbauer polynomials
 satisfy a linear recursion, more precisely $C_0^{\al}(x)=1$,
 $C_1^{(\al)}(x)=2\al x$, and for $n\ge2$:
 $$C_n^{\al}(x)=\dfrac{1}{n}\left(2x(n+\al-1)C_{n-1}^{\al}-(n+2\al-2)C_{n-2}^{\al}\right)$$
 Write a C program to compute a vector of the first $N$ Gegenbauer polynomials
 using this recursion.
+\end{enumerate}
 
-\section{Interlude: Using C {\tt long}s and {\tt ulong}s in the Library}
+\section{Interlude: Using C {\tt long}s and {\tt ulong}s in the Library}\label{sec:long}
 
 It is of course essential for efficiency to use C {\tt long}s or
 {\tt ulong}s as much as possible. Before seeing the specific tools
