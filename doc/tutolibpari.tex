@@ -240,7 +240,8 @@ this is not the case.
 
 The above program, given for simplicity since it is our first use of
 the Library, lacks at least three additional parts to make it completely
-robust. Skip this on first reading.
+robust, plus microoptimizations to make it more efficient. Skip this on first
+reading.
 
 \begin{enumerate}\item First, \emph{type checking} of the function arguments.
 Here the argument is an {\tt ulong}, so it is the C compiler which does the
@@ -273,7 +274,42 @@ a {\tt Pari} {\tt GEN} of type {\tt t\_INT}.
 \item Third, \emph{garbage collecting}, either inside the function, or
   at the end before the {\tt return} statement. We will devote an entire
   section to this.
+\item Finally, note that if we want to make such a program as a permanent
+  Library feature, it is also useful to do what one can call
+  microoptimizations (as opposed to algorithmic optimizations). Indeed,
+  the general operation programs such as {\tt gadd}, {\tt gmul}, etc...
+  are completely general programs working on {\tt GEN}'s. But here, we know
+  that we only work with specific {\tt GEN}'s which are {\tt t\_INT}s.
+  Thus, instead of {\tt gadd}, it is better to use {\tt addii}, instead
+  of {\tt gmul} we use {\tt mulii}, etc... The names are self-explanatory
+  (we will give more explanations below), the only specific functions
+  whose names are more complicated are {\tt dvmdii} and {\tt truedvmdii},
+  both for integer division with remainder, for {\tt dvmdii} the remainder
+  being of the same sign as the divident, and for {\tt truedvmdii} the
+  remainder being nonnegative. A possible microoptimized program is
+  as follows:
 \end{enumerate}
+
+\begin{verbatim}
+GEN
+somos42(long N)
+{
+  GEN V;
+  long i, n;
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
+  for (n = 5; n <= N; n++)
+  {
+    GEN R = addii(mulii(gel(V, n - 1), gel(V, n - 3)), sqri(gel(V, n - 2)));
+    GEN r;
+    gel(V, n) = dvmdii(R, gel(V, n - 4), &r);
+    if (!gequal0(r))
+      pari_err(e_MISC, "Somos4 sequence is not integral ???");
+  }
+  return V;
+}
+\end{verbatim}
 
 \medskip
 
@@ -1003,17 +1039,17 @@ the result is a {\tt t\_VEC}, and in the second case the result is a
 {\tt t\_VECSMALL}.
 
 Thus, the $\sigma_k$ function could be reprogrammed as follows, assuming
-that the input is an {\tt ulong}:
+that the arguments are {\tt ulong}s:
 \begin{verbatim}
 GEN
-mysigma(ulong n, long k)
+mysigma(ulong n, ulong k)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n), S = gen_0;
   long i, ld = lg(D);
   for (i = 1; i < ld; i++) S = gadd(S, powuu(D[i], k));
     /* D[i] and not gel(D, i) since D is a vecsmall */
-  return gc_GEN(av, S);
+  return gc_INT(av, S);
 }
 \end{verbatim}
 
@@ -1033,8 +1069,9 @@ we are really sure that the final result has already been copied
 (this is \emph{guaranteed} by all official {\tt GP} functions,
 here {\tt gadd}), then it is wasteful to do an additional copy
 (admittedly, the loss is only a few nanoseconds). Thus, instead of
-the safe {\tt gc\_GEN}, you can use instead the function {\tt gc\_upto}
-in particular in the above example.
+the safe {\tt gc\_GEN}, you can use instead the function {\tt gc\_upto}.
+Even better, since we know that the result is a {\tt t\_INT}, we can use the
+more specialized {\tt gc\_INT} as we have done in the above example.
 
 Still another aspect of garbage collecting: if your function, not only
 has only C {\tt long} arguments, but has a {\tt long} (or even {\tt void})
@@ -1184,7 +1221,6 @@ dowol(long lim)
   while((p = u_forprime_next(&S)))
     if(iswolsten(p)) output(utoi(p));
   set_avma(av);
-  return;
 }
 \end{verbatim}
 
@@ -2492,7 +2528,6 @@ pardowol(long lim)
     /* gpres will contain [p,iswolstenfast(p)] as GENs */
     if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
   set_avma(av);
-  return;
 }
 \end{verbatim}
 Several things to note about this example: first, we would have

@@ -39,6 +39,44 @@ somos4_simple(long N)
 }
 
 GEN
+somos4_simple1(long N)
+{
+  GEN V;
+  long i, n;
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
+  for (n = 5; n <= N; n++)
+  {
+    GEN R = gadd(gmul(gel(V, n - 1), gel(V, n - 3)), gsqr(gel(V, n - 2)));
+    GEN qr = gdiventres(R, gel(V, n - 4));
+    if (!gequal0(gel(qr, 2)))
+      pari_err(e_MISC, "Somos4 sequence is not integral ???");
+    gel(V, n) = gel(qr, 1);
+  }
+  return V;
+}
+
+GEN
+somos4_simple2(long N)
+{
+  GEN V;
+  long i, n;
+  V = cgetg(N + 1, t_VEC);
+  for (i = 1; i <= 3; i++) gel(V, i) = gen_1;
+  gel(V, 4) = gen_2;
+  for (n = 5; n <= N; n++)
+  {
+    GEN R = addii(mulii(gel(V, n - 1), gel(V, n - 3)), sqri(gel(V, n - 2)));
+    GEN r;
+    gel(V, n) = truedvmdii(R, gel(V, n - 4), &r);
+    if (!gequal0(r))
+      pari_err(e_MISC, "Somos4 sequence is not integral ???");
+  }
+  return V;
+}
+
+GEN
 somos4(long N)
 { return gconcat(gen_1, somos4_simple(N)); }
 
@@ -237,14 +275,14 @@ polgegenvec(GEN a, long N)
 }
 
 GEN
-mysigma(ulong n, long k)
+mysigma(ulong n, ulong k)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n), S = gen_0;
   long i;
   for (i = 1; i < lg(D); i++) S = gadd(S, powuu(D[i], k));
     /* D[i] and not gel(D, i) since D is a vecsmall */
-  return gc_GEN(av, S);
+  return gc_INT(av, S);
 }
 
 ulong
@@ -252,7 +290,7 @@ usigma1u(ulong n)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n);
-  long S = 0, i;
+  ulong S = 0, i;
   for (i = 1; i < lg(D); i++) S += D[i];
   set_avma(av);
   return S;
@@ -270,7 +308,6 @@ dowol(long lim)
   while((p = u_forprime_next(&S)))
     if(iswolsten(p)) output(utoi(p));
   set_avma(av);
-  return;
 }
 
 int
@@ -336,7 +373,7 @@ iswolstenfast(long p)
 {
   long lim1 = (p+5)/6, lim2 = p/4;
   long a, S = 0, ct = 0;
-  for (a = lim1; a <= lim2; ct++, a++)
+  for (a = lim1; a <= lim2; a++)
   {
     long u, v, u3;
     (void)cbezout(a, p, &u, &v);
@@ -344,6 +381,52 @@ iswolstenfast(long p)
     u3 = (u*u)%p; u3 = (u*u3)%p; /* works if p < 2^31 */
     S += u3; ct++; if (ct%100 == 0) S %= p;
   }
+  return S%p == 0;
+}
+
+int
+iswolstenfast2(ulong p)
+{
+  long lim1 = (p+5)/6, lim2 = p/4;
+  long a, S = 0, ct = 0;
+  for (a = lim1; a <= lim2; a++)
+  {
+    long u = Fl_inv(a, p), u3 = Fl_sqr(u, p);
+    u3 = Fl_mul(u, u3, p); S += u3;
+    ct++; if (ct%100 == 0) S %= p;
+  }
+  return S%p == 0;
+}
+
+static ulong
+stepsum(GEN W, ulong p)
+{
+  GEN WI = Flv_inv(W, p);
+  ulong i, lW = lg(W), S = 0;
+  for (i = 1; i < lW; i++)
+  {
+    ulong u = WI[i], u3 = Fl_sqr(u, p);
+    u3 = Fl_mul(u, u3, p); S += u3;
+  }
+  return S;
+}
+  
+int
+iswolstenfast3(ulong p, ulong STEP)
+{
+  GEN W = cgetg(STEP + 1, t_VECSMALL);
+  long lim1 = (p+5)/6, lim2 = p/4;
+  long a, S = 0, ct = 0;
+  for (a = lim1; a <= lim2; a++)
+  {
+    ct++; W[ct] = a;
+    if (ct % STEP == 0)
+    {
+      S += stepsum(W, p);
+      S %= p; ct = 0;
+    }
+  }
+  if (ct) { setlg(W, ct + 1); S += stepsum(W, p); }
   return S%p == 0;
 }
 
@@ -826,7 +909,20 @@ pardowol(long lim)
     /* gpres will contain [p,iswolsten(p)] as GENs */
     if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
   set_avma(av);
-  return;
+}
+
+void
+pardowol3(ulong lim, ulong STEP)
+{
+  pari_sp av = avma;
+  parforprime_t S;
+  GEN gpres, gstep = utoi(STEP);
+  GEN worker = strtoclosure("iswolstenfast3", 1, gstep);
+  parforprime_init(&S, stoi(11), utoi(lim), worker);
+  while((gpres = parforprime_next(&S)))
+    /* gpres will contain [p,iswolsten(p)] as GENs */
+    if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
+  set_avma(av);
 }
 
 GEN
