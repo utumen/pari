@@ -16,6 +16,7 @@ install(polgegen,GL);
 install(polgegen2,GL);
 install(polgegen3,GL);
 install(polgegenvec,GL);
+install(poljacobi,GGL);
 install(mysigma,LL);
 install(usigma1u,lL);
 install(dowol,vL);

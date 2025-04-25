@@ -876,7 +876,7 @@ create a \emph{copy} of the desired coefficient, which wastes a little time.
 If (and only if) you are \emph{certain} that {\tt P} is of type {\tt t\_POL},
 that {\tt v} is its main variable (or of course {\tt v = -1}), \emph{and} that
 {\tt n} satisfies $0\le n\le \deg_v(P)$, you \emph{may} use instead
-{\tt gel(P, n + 1)}, since a {\tt t\_POL} has \emph{two} codewords
+{\tt gel(P, n + 2)}, since a {\tt t\_POL} has \emph{two} codewords
 (the second codeword contains two items of information: first and foremost
 the variable number {\tt v}, and second, a bit indicating whether the
 polynomial is identically 0 or not). For instance, the {\tt pol\_x} function is
@@ -930,7 +930,7 @@ to {\tt gmael(j, i)}).
 For {\tt P} of type {\tt t\_POL} or {\tt t\_SER}, use the macro
 {\tt polcoef}, unless all the conditions mentioned above (and similar ones
 for {\tt t\_SER}) in which case you \emph{may} use {\tt gel}, but with
-a shift of 1 because of the extra codeword.
+a shift of 2 ({\tt gel(P, m + 2)} instead of {\tt polcoef(P, m, -1)}).
 
 For {\tt Q} of type {\tt t\_FRAC} or {\tt t\_RFRAC}, use the functions
 {\tt numer} and {\tt denom} for the numerator and denominator. You could
@@ -1243,18 +1243,15 @@ dowol(long lim)
   ulong p;
   u_forprime_init(&S, 11, lim);
   while((p = u_forprime_next(&S)))
-    if(iswolsten(p)) output(utoi(p));
+    if(iswolsten(p)) pari_printf("p = %ld\n", p);
   set_avma(av);
 }
 \end{verbatim}
 
 We have not yet seen how to print a result using the Library. One of the
-most general commands is {\tt pari\_printf}, but for now we will not use it
-but simply use the quick and dirty Library function {\tt output},
-which prints a single {\tt GEN} (if you want to print several, use
-{\tt output(mkvecn)}) and flushes the result, so we need to convert the
-{\tt ulong} {\tt p} into a {\tt GEN} using {\tt utoi} (of course {\tt stoi}
-would also have worked).
+most general commands is {\tt pari\_printf}, which has more or less the same
+syntax as C {\tt printf}, the essential difference being that it also
+supports the type {\tt GEN}, which is coded with the format {\tt \%Ps}.
 
 Note that we have written compactly \verb!while((p = u_forprime_next(&S)))!,
 which does first the assignment of the next prime to the variable {\tt p},
@@ -1285,14 +1282,17 @@ iswolsten(ulong p)
   pari_sp av = avma;
   GEN N = numer(bernfrac(p - 3));
   long R = smodis(N, p);
-  set_avma(av);
-  return R == 0;
+  return gc_int(av, R == 0);
 }
 \end{verbatim}
 
 As the last two letters indicate, the function {\tt smodis} returns the
 remainder (MOD) of the division of a {\tt t\_INT} by a C long, which is itself
 a long, whence the initial {\tt s}.
+
+Note also the use of {\tt gc\_int}, which is the C {\tt int} version of
+{\tt gc\_INT} seen above, and which is exactly equivalent to
+{\tt set\_avma(av); return R == 0}.
 
 \smallskip
 
@@ -1350,6 +1350,46 @@ is thus essential to declare {\tt p} as a {\tt long} and not as an
 {\tt ulong} in this program (we could also keep {\tt p} as an ulong
 and add after the {\tt cbezout} call: {\tt while (u < 0) u += p}).
 
+\smallskip
+
+There is, however, a more elegant (although a priori not faster) way of doing
+the above computation, by using the Library {\tt Fl\_xxx} functions, or
+if we had {\tt t_INT}s instead of C {\tt long}s, the {\tt Fp\_xxx} functions.
+
+These functions, such as {\tt Fl\_add}, {\tt Fl\_mul}, {\tt Fl\_sqr},
+{\tt Fl\_inv}, etc..., assume that their argument(s) $z$ are all C {\tt long}
+or {\tt ulong} such that $0\le z<p$, and guarantee that their result also
+satisfies this. All these functions are essentially trivial, with the
+exception of {\tt Fl\_inv} which calls an analogue of {\tt cbezout} to
+compute the inverse modulo $p$ (not necessarily prime).
+We can thus rewrite our program as follows:
+\begin{verbatim}
+int
+iswolstenfast2(ulong p)
+{
+  long lim1 = (p+5)/6, lim2 = p/4;
+  long a, S = 0, ct = 0;
+  for (a = lim1; a <= lim2; a++)
+  {
+    long u = Fl_inv(a, p), u3 = Fl_sqr(u, p);
+    u3 = Fl_mul(u, u3, p); S += u3;
+    ct++; if (ct%100 == 0) S %= p;
+  }
+  return S%p == 0;
+}
+\end{verbatim}
+It is not any faster, but is more elegant, and incidentally has the (very
+slight) advantage of not being limited to $2^{31}$. However, a big advantage
+is that one \emph{can} make it considerably faster by using the {\tt Flv\_inv}
+program which does a batch inversion modulo $p$ using a trick due to
+P.~Montgomery. I leave this as an exercise for the reader.
+
+\smallskip
+
+As mentioned above, there also exist analogues of these instructions for
+{\tt Pari's} {\tt t\_INT}s, and are called perhaps improperly
+{\tt Fp\_xxx}, although they do not only apply to primes.
+
 \section{Next Example: Bernoulli Numbers}
 
 Considering their importance, Bernoulli numbers have always been implemented
@@ -1388,7 +1428,7 @@ mybernvec(N)=
   my(E,S);
   E = sum(k = 0, 2*N+1, x^k/k!, O(x^(2*N+2)));
   S = x/(E-1);
-  return (vector(N+1,k,(2*k-2)!*polcoef(S, 2*k-2))); }
+  return (vector(N+1, k, (2*k-2)!*polcoef(S, 2*k-2))); }
 \end{verbatim}
 
 Let us see how to do this in the Library. For the first method, we first
@@ -1457,7 +1497,24 @@ for (k = 0; k <= 2*N + 1; k++)
 
 \smallskip
 
-{\bf Exercise}\begin{enumerate}\item It is of course much better to write
+Let us now be a little more efficient. Even in {\tt GP}, our original
+{\tt mybernvec} program can be considerably improved (notwithstanding
+the fact that we should not recompute $(2k-2)!$ each time but by a recursion).
+There exists the function {\tt serlaplace} (simply {\tt laplace} in the
+Library) which does exactly what we want and gives a one-liner:
+\begin{verbatim}
+mybernvec(N)=Vec(serlaplace(x/(exp(x+O(x^(2*N+2)))-1)));
+\end{verbatim}
+
+\smallskip
+
+{\bf Exercises.}\begin{enumerate}
+\item Programming this in the Library is of course trivial. Improve the
+efficiency of your program by noting that $x/2+x/(\exp(x)-1)$ is an
+even function, so that you can avoid doing {\tt serlaplace} on half
+of the coefficients since they vanish. For this, reprogram the Library's
+{\tt serlaplace} program so that it skips the odd-degree coefficients.
+\item It is of course much better to write
 $$x=(e^x-1)\sum_{n\ge0}\dfrac{B_n}{n!}x^n\;,$$
 and by expanding the series product, to deduce the well-known recursion
 for Bernoulli numbers:
@@ -1880,7 +1937,7 @@ static int
 iscomplextype(GEN z)
 {
   long tz = typ(z);
-  return tz == t_INT||tz == t_FRAC||tz == t_REAL||tz == t_COMPLEX;
+  return is_real_t(tz) || (tz = t_COMPLEX && is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
 static GEN
@@ -1904,7 +1961,10 @@ fracdep_i(GEN x, GEN y, long prec)
 \end{verbatim}
 Three small comments. First {\tt iscomplex} already exists in the Library,
 but meaning something completely different, viz., not real, so we name
-{\tt iscomplextype} our auxiliary function.
+{\tt iscomplextype} our auxiliary function, where we use the function
+{\tt is\_real\_t(tz)} which checks if the type {\tt tz} is one of
+{\tt t\_INT}, {\tt t\_REAL}, or {\tt t\_FRAC}.
+
 Second, since type errors in functions are so common,
 there is the new error handling function {\tt pari\_err\_TYPE} as above,
 whose first argument is a string, typically the function name, and the
@@ -2064,14 +2124,13 @@ output file and see that all is OK.
 
 \section{A Word about Input/Output}
 
-Up to now, for simplicity we have not at all considered input/output
-in the library, and only used the very general {\tt output} command.
-The Library provides the very versatile function {\tt pari\_printf}, which
-behaves in large part like {\tt printf}, as well as {\tt pari\_flush()},
-roughly equivalent to {\tt fflush(stdout)}. As for {\tt printf}, you first
-specify the format, using for instance {\tt \%d}, {\tt \%ld}, etc...,
-but in addition you have the specific {\tt \%Ps} to print an arbitrary
-{\tt GEN}. I reproduce the example from the {\tt Libpari} manual:
+Up to now, for simplicity we have not considered input/output in detail.
+As already mentioned, the Library provides the very versatile function
+{\tt pari\_printf}, which behaves in large part like {\tt printf}, as well as
+{\tt pari\_flush()}, roughly equivalent to {\tt fflush(stdout)}. As for
+{\tt printf}, you first specify the format, using for instance {\tt \%d},
+{\tt \%ld}, etc..., but in addition you have the specific {\tt \%Ps} to print
+an arbitrary {\tt GEN}. I reproduce the example from the {\tt Libpari} manual:
 \begin{verbatim}
 pari_printf("x[%d] = %Ps is not invertible!\n", i, gel(x, i))
 \end{verbatim}
@@ -2550,7 +2609,7 @@ pardowol(long lim)
   parforprime_init(&S, stoi(11), stoi(lim), worker);
   while((gpres = parforprime_next(&S)))
     /* gpres will contain [p,iswolstenfast(p)] as GENs */
-    if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
+    if(!gequal0(gel(gpres, 2))) pari_printf("p = %Ps\n", gel(gpres, 1));
   set_avma(av);
 }
 \end{verbatim}

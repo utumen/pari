@@ -126,12 +126,12 @@ somos(long N, long k)
 void
 somostest()
 {
-  pari_printf("k = 4:\n"); output(somos(12,4));
-  pari_printf("k = 5:\n"); output(somos(12,5));
-  pari_printf("k = 6:\n"); output(somos(12,6));
-  pari_printf("k = 7:\n"); output(somos(12,7));
-  pari_printf("k = 8:\n"); output(somos(17,8));
-  pari_printf("k = 9:\n"); output(somos(19,9));
+  pari_printf("k = 4:\n%Ps\n", somos(12,4));
+  pari_printf("k = 5:\n%Ps\n", somos(12,5));
+  pari_printf("k = 6:\n%Ps\n", somos(12,6));
+  pari_printf("k = 7:\n%Ps\n", somos(12,7));
+  pari_printf("k = 8:\n%Ps\n", somos(17,8));
+  pari_printf("k = 9:\n%Ps\n", somos(19,9));
 }
 
 GEN
@@ -215,7 +215,7 @@ Efinal(long k, GEN tau, long prec)
 }
 
 GEN
-poch(GEN a, long m)
+poch(GEN a, ulong m)
 {
   GEN P = gen_1;
   long j;
@@ -224,7 +224,7 @@ poch(GEN a, long m)
 }
 
 GEN
-polgegen(GEN a, long n)
+polgegen(GEN a, ulong n)
 {
   pari_sp av = avma;
   GEN P = gen_0, X2 = gmul2n(pol_x(0), 1);
@@ -241,7 +241,7 @@ polgegen(GEN a, long n)
 }
 
 GEN
-polgegen2(GEN a, long n)
+polgegen2(GEN a, ulong n)
 {
   pari_sp av = avma;
   long n2 = n/2, k;
@@ -257,7 +257,7 @@ polgegen2(GEN a, long n)
 }
 
 GEN
-polgegen3(GEN a, long n)
+polgegen3(GEN a, ulong n)
 {
   pari_sp av = avma;
   GEN P = cgetg(n + 3, t_POL);
@@ -300,6 +300,42 @@ polgegenvec(GEN a, long N)
 }
 
 GEN
+poljacobi(GEN a, GEN b, ulong n)
+{
+  pari_sp av = avma;
+  GEN A = gaddsg(n + 1, gadd(a, b)), B = gaddsg(n, a);
+  GEN V1 = cgetg(n + 2, t_VEC), V2 = cgetg(n + 2, t_VEC);
+  GEN V3 = vecbinomial(n), F = mpfact(n), P = cgetg(n + 3, t_POL);
+ /* V3[l+1] contains n!/(l!(n-l)!), F=n! */
+  long j, l;
+  gel(V1, 1) = gen_1;
+  for (j = 1; j <= n; j++)
+    gel(V1, j + 1) = gmul(gaddsg(j - 1, A), gel(V1, j));
+  /* V1[j+1] contains (n+a+b+1)_j so (n+a+b+1)_l=V1[l+1] */
+  gel(V2, 1) = gen_1;
+  for (j = 1; j <= n; j++)
+    gel(V2, j + 1) = gmul(gaddsg(1 - j, B), gel(V2, j));
+  /* V2[j+1] contains (n+a-j+1)_j so (a+l+1)_{n-l}=V2[n-l+1] */
+  P[1] = evalsigne(1) | evalvarn(0);
+  for (l = 0; l <= n; l++)
+    gel(P, l + 2) = gmul2n(gdiv(gmul(gel(V3, l + 1), gmul(gel(V1, l + 1), gel(V2, n - l + 1))), F), -l);
+  return gc_upto(av, RgX_translate(P, gen_m1));
+}
+
+/* vector of binom(n+a,l) for 0 <= l <= n */
+GEN
+mkbin(GEN a, long n)
+{
+  GEN V = cgetg(n + 2, t_VEC);
+  GEN A = gaddgs(a, n);
+  long l;
+  gel(V, 1) = gen_1;
+  for (l = 1; l <= n; l++)
+    gel(V, l + 1) = gdivgs(gmul(gel(V, l), gsubgs(A, l - 1)), l);
+  return V;
+}
+
+GEN
 mysigma(ulong n, ulong k)
 {
   pari_sp av = avma;
@@ -331,7 +367,7 @@ dowol(long lim)
   ulong p;
   u_forprime_init(&S, 11, lim);
   while((p = u_forprime_next(&S)))
-    if(iswolsten(p)) output(utoi(p));
+    if(iswolsten(p)) pari_printf("%ld\n", p);
   set_avma(av);
 }
 
@@ -341,8 +377,7 @@ iswolsten(ulong p)
   pari_sp av = avma;
   GEN N = numer(bernfrac(p - 3));
   long R = smodis(N, p);
-  set_avma(av);
-  return R == 0;
+  return gc_int(av, R == 0);
 }
 
 int
@@ -352,8 +387,7 @@ iswolsten2(ulong p)
   long r;
   GEN N = numer(harmonic(p - 1));
   r = gequal0(modii(N, powuu(p, 3)));
-  set_avma(av);
-  return r;
+  return gc_int(av, r);
 }
 
 int
@@ -363,8 +397,7 @@ iswolsten3(ulong p)
   long r;
   GEN N = numer(harmonic0(p - 1, gen_2));
   r = gequal0(modii(N, powuu(p, 2)));
-  set_avma(av);
-  return r;
+  return gc_int(av, r);
 }
 
 int
@@ -376,8 +409,7 @@ iswolsten4(ulong p)
   GEN H6 = harmonic0((p-1)/6, stoi(3));
   GEN N = numer(gsub(H4, H6));
   R = smodis(N, p);
-  set_avma(av);
-  return R == 0;
+  return gc_int(av, R == 0);
 }
 
 int
@@ -389,8 +421,7 @@ iswolsten42(ulong p)
   for (a = lim1; a <= lim2; a++) S = gadd(S, gpowgs(utoi(a), -3));
   N = numer(S);
   R = smodis(N, p);
-  set_avma(av);
-  return R == 0;
+  return gc_int(av, R == 0);
 }
 
 int
@@ -462,8 +493,7 @@ iswolsten5(ulong p)
   GEN C = binomialuu(2*p - 1, p - 1);
   long r;
   r = gequal0(modii(gsubgs(C, 1), powuu(p, 4)));
-  set_avma(av);
-  return r;
+  return gc_int(av, r);
 }
 
 GEN
@@ -494,6 +524,16 @@ mybernvecnew(long N)
   for (k = 1; k <= N + 1; k++)
     gel(V, k) = gmul(mpfact(2*k - 2), polcoef(S, 2*k - 2, 0));
   return gc_GEN(av, V);
+}
+
+GEN
+mybernveclaplace(long N)
+{
+  pari_sp av = avma;
+  GEN X = pol_x(0), E, S;
+  E = gexp(gadd(X, zeroser(0, 2*N + 2)), 0);
+  S = gdiv(X, gsubgs(E, 1));
+  return gc_GEN(av, gtovec(laplace(S)));
 }
 
 GEN
@@ -647,7 +687,7 @@ static int
 iscomplextype(GEN z)
 {
   long tz = typ(z);
-  return tz == t_INT||tz == t_FRAC||tz == t_REAL||tz == t_COMPLEX;
+  return is_real_t(tz) || (tz = t_COMPLEX && is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
 static GEN
@@ -932,7 +972,7 @@ pardowol(long lim)
   parforprime_init(&S, stoi(11), stoi(lim), worker);
   while((gpres = parforprime_next(&S)))
     /* gpres will contain [p,iswolsten(p)] as GENs */
-    if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
+    if(!gequal0(gel(gpres, 2))) pari_printf("p = %Ps\n", gel(gpres, 1));
   set_avma(av);
 }
 
@@ -946,7 +986,7 @@ pardowol3(ulong lim, ulong STEP)
   parforprime_init(&S, stoi(11), utoi(lim), worker);
   while((gpres = parforprime_next(&S)))
     /* gpres will contain [p,iswolsten(p)] as GENs */
-    if(!gequal0(gel(gpres, 2))) output(gel(gpres, 1));
+    if(!gequal0(gel(gpres, 2))) pari_printf("p = %Ps\n", gel(gpres, 1));
   set_avma(av);
 }
 
