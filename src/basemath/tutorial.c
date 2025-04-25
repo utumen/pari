@@ -353,8 +353,7 @@ usigma1u(ulong n)
   GEN D = divisorsu(n);
   ulong S = 0, i;
   for (i = 1; i < lg(D); i++) S += D[i];
-  set_avma(av);
-  return S;
+  return gc_ulong(av, S);
 }
 
 int iswolsten(ulong p);
@@ -443,15 +442,11 @@ iswolstenfast(long p)
 int
 iswolstenfast2(ulong p)
 {
-  long lim1 = (p+5)/6, lim2 = p/4;
-  long a, S = 0, ct = 0;
+  long lim1 = (p+5)/6, lim2 = p/4, a;
+  ulong S = 0;
   for (a = lim1; a <= lim2; a++)
-  {
-    long u = Fl_inv(a, p), u3 = Fl_sqr(u, p);
-    u3 = Fl_mul(u, u3, p); S += u3;
-    ct++; if (ct%100 == 0) S %= p;
-  }
-  return S%p == 0;
+    S = Fl_add(S, Fl_powu(Fl_inv(a, p), 3, p), p);
+  return S == 0;
 }
 
 static ulong
@@ -459,11 +454,7 @@ stepsum(GEN W, ulong p)
 {
   GEN WI = Flv_inv(W, p);
   ulong i, lW = lg(W), S = 0;
-  for (i = 1; i < lW; i++)
-  {
-    ulong u = WI[i], u3 = Fl_sqr(u, p);
-    u3 = Fl_mul(u, u3, p); S += u3;
-  }
+  for (i = 1; i < lW; i++) S += Fl_powu(WI[i], 3, p);
   return S;
 }
   

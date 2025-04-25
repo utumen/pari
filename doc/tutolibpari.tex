@@ -286,7 +286,7 @@ discussion of this type of functions in Section \ref{sec:long}.
   (we will give more explanations below), the only specific functions
   whose names are more complicated are {\tt dvmdii} and {\tt truedvmdii},
   both for integer division with remainder, for {\tt dvmdii} the remainder
-  being of the same sign as the divident, and for {\tt truedvmdii} the
+  being of the same sign as the dividend, and for {\tt truedvmdii} the
   remainder being nonnegative. A possible more optimized program (still
   without checks or garbage collecting) is as follows:
 \end{enumerate}
@@ -781,9 +781,10 @@ use the function {\tt mpfactr}, which returns a {\tt t\_REAL}.
 
 Second, the function {\tt gpowgs}. As its last two letters implies, it takes
 two arguments, the first a {\tt GEN}, the second a C long. Concerning this:
-the most general powering function is (of course) {\tt gpow}. But in general,
-we compute $x^y$ as $\exp(y\log(x))$, so we need to specify the working accuracy,
-so {\tt gpow} has three variables {\tt gpow(GEN x, GEN y, long prec)}.
+the most general powering function is (of course) called {\tt gpow}. But in
+general, we compute $x^y$ as $\exp(y\log(x))$, so we need to specify the
+working accuracy, so {\tt gpow} has three variables
+{\tt gpow(GEN x, GEN y, long prec)}.
 But when $y$ is a C {\tt long}, we compute $x^y$ by the binary powering algorithm,
 so there is no need for {\tt prec}, and the prototype for {\tt gpowgs} is thus
 simply {\tt gpowgs(GEN x, long y)} (if $y$ is a {\tt t\_INT}, one also
@@ -908,6 +909,9 @@ of types of {\tt GEN's}, including many that we have not met:
 For {\tt V} of type {\tt t\_VEC} (vector) or {\tt t\_COL} (column vector),
 {\tt V[i]} is accessed by {\tt gel(V, i)}. For {\tt V} of type
 {\tt t\_VECSMALL}, one accesses {\tt V[i]} directly by {\tt V[i]}.
+Also useful for {\tt t\_VEC}s and {\tt t\_COL}s is
+{\tt GEN vecslice(GEN V, long y1, long y2)} which is essentially the
+Library equivalent of {\tt V[y1..y2]} in {\tt GP}.
 
 \smallskip
 
@@ -919,8 +923,9 @@ vectors or column vectors, to access {\tt V[i][j]} you use {\tt gmael(V, i, j)}
 
 For {\tt M} of type {\tt t\_MAT}, you can use the macro {\tt gel(M, j)} to
 access the $j$th \emph{column} of {\tt M}, since a matrix is implemented as
-a vector of columns. There is no macro to access the $i$th row (as an
-exercise, you may want to write a function which does that). To access an
+a vector of columns. There is no macro to access the $i$th row, but there
+is a \emph{function} {\tt GEN row(GEN A, long i)} which does this for you
+(as an exercise, you may want to write it yourself). To access an
 individual entry (line $i$, column $j$) of the matrix, you could use
 {\tt gmael}, since we know that a matrix is a vector of columns, but as
 {\tt gmael(j, i)} with $i$ and $j$ exchanged, which is not very elegant.
@@ -931,6 +936,7 @@ For {\tt P} of type {\tt t\_POL} or {\tt t\_SER}, use the macro
 {\tt polcoef}, unless all the conditions mentioned above (and similar ones
 for {\tt t\_SER}) in which case you \emph{may} use {\tt gel}, but with
 a shift of 2 ({\tt gel(P, m + 2)} instead of {\tt polcoef(P, m, -1)}).
+Of course, an essential function is {\tt gsubst}, seen above.
 
 For {\tt Q} of type {\tt t\_FRAC} or {\tt t\_RFRAC}, use the functions
 {\tt numer} and {\tt denom} for the numerator and denominator. You could
@@ -1104,16 +1110,16 @@ back {\tt avma} to its initial values. After an initial {\tt av = avma;},
 in principle it suffices at the end instead of doing a {\tt gc\_GEN} or
 {\tt gc\_upto}, to write {\tt avma = av; } This usually works, but for
 technical reasons which I will not explain here it is better to use the
-command {\tt set\_avma}. For instance, in the case $k=1$, if the C {\tt long}
-$n$ is reasonably small, we can be sure that $\sigma_1(n)$ fits in a {\tt long}.
-One can then write (with no overflow check):
+command {\tt set\_avma}. For instance, in the case $k=1$, if the C {\tt ulong}
+$n$ is reasonably small, we can be sure that $\sigma_1(n)$ fits in a
+{\tt ulong}. One can then write (with no overflow check):
 \begin{verbatim}
 ulong
 usigma1u(ulong n)
 {
   pari_sp av = avma;
   GEN D = divisorsu(n);
-  long S = 0, i, ld = lg(D);
+  ulong S = 0, i, ld = lg(D);
   for (i = 1; i < ld; i++) S += D[i];
   set_avma(av);
   return S;
@@ -1121,21 +1127,21 @@ usigma1u(ulong n)
 \end{verbatim}
 
 Note that it is essential to use {\tt set\_avma(av)} \emph{after} the final
-{\tt long} result has been computed. Consider for instance the following
+{\tt ulong} result has been computed. Consider for instance the following
 hypothetical program:
 \begin{verbatim}
 long
-myprog(long n)
+myprog(ulong n)
 {
   pari_sp av = avma;
   GEN a, b, gR;
-  long R;
+  ulong R;
   gR = Result of a complicated computation;
   set_avma(av);
-  return (itos(gR));
+  return (itou(gR));
 }
 \end{verbatim}
-({\tt itos} converts, if possible, a {\tt t\_INT} into a C {\tt long}).
+({\tt itou} converts, if possible, a {\tt t\_INT} into a C {\tt ulong}).
 
 While the above program will almost always work, there may be some outside
 interference such as a user interrupt or other just between the last two
@@ -1143,23 +1149,30 @@ instructions, so that {\tt gR} may have been corrupted. Thus, the proper way
 to program the last two instructions is
 
 \begin{verbatim}
-R = itos(gR);
+R = itou(gR);
 set_avma(av);
 return R;
 \end{verbatim}
 
+Instead of worrying about this, the library provides trivial (because
+exactly equivalent to the above) garbage collecting functions for
+C {\tt int}, {\tt long}, and {\tt ulong}, of course called {\tt gc\_int},
+etc... Thus the program snippet above should simply be written
+{\tt return gc\_ulong(av, itou(gR))}, and this is what we will do from now
+on. Incidentally, note that \emph{usually}, but not always (see the
+example of {\tt iswolstenfast} below) {\tt long} and {\tt ulong} are
+treated in the same way, both in C and in the Library, but it is good
+programming practice to specify {\tt ulong} instead of {\tt long} if it is
+important in a program.
+
 Before leaving this example, it is more than time to explain how to convert
 from C {\tt long} or {\tt ulong} to {\tt t\_INT} and conversely.
-The most general function to convert a C {\tt long} or {\tt ulong} to
-{\tt t\_INT} is {\tt stoi} (Single TO Int), the converse being {\tt itos} as
-we have just seen.
+The most general function to convert a C {\tt long} (resp., an {\tt ulong}) to
+{\tt t\_INT} is {\tt stoi} (Single TO Int) (resp., {\tt utoi}), the converse
+being {\tt itos} (resp., {\tt itou}) as we have just seen.
 
-There exist variants which are more elegant and save fractions of
-nanoseconds (because one need not worry about signs), such as {\tt utoi},
-{\tt itou}, etc..., but these are unnecessary in a first approach to the
-Library, although we may use them in some examples below.
-Beware that of course {\tt stoi} always works,
-but {\tt itos} may overflow if the {\tt t\_INT} is too large.
+Beware that of course {\tt stoi} and {\tt utoi} always work,
+but {\tt itos} or {\tt itou} may overflow if the {\tt t\_INT} is too large.
 
 While we are on the subject of converting from C to GEN and conversely,
 note the functions {\tt gtodouble} which tries if possible to convert a
@@ -1177,7 +1190,7 @@ We choose as example the search for so-called \emph{Wolstenholme primes}.
 Let $p$ be a prime such that $p\ge11$. Wolstenholme's theorem says that the
 numerator of $H_{p-1}=\sum_{1\le a\le p-1}1/a$ is divisible by $p^2$.
 An interesting exercise in number theory shows that for $p\ge11$ prime the
-following properties are equivalent:
+following five properties are equivalent:
 \begin{enumerate}
 \item $p^3$ divides the numerator of $H_{p-1}=\sum_{1\le a\le p-1}1/a$
 \item $p^2$ divides the numerator of $H^{(2)}_{p-1}=\sum_{1\le a\le p-1}1/a^2$
@@ -1292,7 +1305,8 @@ a long, whence the initial {\tt s}.
 
 Note also the use of {\tt gc\_int}, which is the C {\tt int} version of
 {\tt gc\_INT} seen above, and which is exactly equivalent to
-{\tt set\_avma(av); return R == 0}.
+{\tt set\_avma(av); return R == 0} as we have already mentioned above
+(we could even use {\tt gc\_bool}!).
 
 \smallskip
 
@@ -1352,9 +1366,10 @@ and add after the {\tt cbezout} call: {\tt while (u < 0) u += p}).
 
 \smallskip
 
-There is, however, a more elegant (although a priori not faster) way of doing
-the above computation, by using the Library {\tt Fl\_xxx} functions, or
-if we had {\tt t_INT}s instead of C {\tt long}s, the {\tt Fp\_xxx} functions.
+There is, however, a more elegant (although sometimes very slightly slower)
+way of doing the above computation, by using the Library {\tt Fl\_xxx}
+functions, or if we had {\tt t\_INT}s instead of C {\tt long}s, the
+{\tt Fp\_xxx} functions.
 
 These functions, such as {\tt Fl\_add}, {\tt Fl\_mul}, {\tt Fl\_sqr},
 {\tt Fl\_inv}, etc..., assume that their argument(s) $z$ are all C {\tt long}
@@ -1367,17 +1382,14 @@ We can thus rewrite our program as follows:
 int
 iswolstenfast2(ulong p)
 {
-  long lim1 = (p+5)/6, lim2 = p/4;
-  long a, S = 0, ct = 0;
+  long lim1 = (p+5)/6, lim2 = p/4, a;
+  ulong S = 0;
   for (a = lim1; a <= lim2; a++)
-  {
-    long u = Fl_inv(a, p), u3 = Fl_sqr(u, p);
-    u3 = Fl_mul(u, u3, p); S += u3;
-    ct++; if (ct%100 == 0) S %= p;
-  }
-  return S%p == 0;
+    S = Fl_add(S, Fl_powu(Fl_inv(a, p), 3, p), p);
+  return S == 0;
 }
 \end{verbatim}
+
 It is not any faster, but is more elegant, and incidentally has the (very
 slight) advantage of not being limited to $2^{31}$. However, a big advantage
 is that one \emph{can} make it considerably faster by using the {\tt Flv\_inv}
@@ -1388,7 +1400,7 @@ P.~Montgomery. I leave this as an exercise for the reader.
 
 As mentioned above, there also exist analogues of these instructions for
 {\tt Pari's} {\tt t\_INT}s, and are called perhaps improperly
-{\tt Fp\_xxx}, although they do not only apply to primes.
+{\tt Fp\_xxx}, although most of them do not only apply to primes.
 
 \section{Next Example: Bernoulli Numbers}
 
