@@ -9,6 +9,8 @@ Done for version 2.17.3 (released ??/10/2025):
 BA  3- parforeach([1..1000],j,vector(10^5,i,i)) -> stack overflow         [F19]
     4- mfpetersson() incorrect when one form not cuspidal                 [F20]
     5- lift_to_frac: use of cgiv could corrupt PARI stack                 [F22]
+    6- sumeulerrat / prodeulerrat fail in cases where they shouldn't [#2620]
+       e.g., sumeulerrat(1/(p^2-5),1.1), prodeulerrat(1+1/(p^2-p-23),0.6) [F23]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
