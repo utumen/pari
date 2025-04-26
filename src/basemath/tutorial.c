@@ -192,7 +192,7 @@ E2final(GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
-    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) (void)gc_all(av2, 2, &qn, &S);
   }
   return gc_upto(av, gsubsg(1, gmulsg(24, S)));
 }
@@ -209,7 +209,7 @@ Efinal(long k, GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gdiv(powuu(n, k - 1), gsubgs(qn, 1)));
-    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) (void)gc_all(av2, 2, &qn, &S);
   }
   return gc_upto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k))));
 }
@@ -475,6 +475,20 @@ iswolstenfast3(ulong p, ulong STEP)
   }
   if (ct) { setlg(W, ct + 1); S += stepsum(W, p); }
   return S%p == 0;
+}
+
+int
+iswolstenfast4(ulong p)
+{
+  long lim1 = (p+5)/6, lim2 = p/4;
+  ulong c0 = 1, c1 = 0, a;
+  for (a = lim1; a <= lim2; a++)
+  {
+    ulong s3 = Fl_powu(a, 3, p);
+    c1 = Fl_add(c0, Fl_mul(c1, s3, p), p);
+    c0 = Fl_mul(c0, s3, p);
+  }
+  return c1 == 0;
 }
 
 int
@@ -953,6 +967,21 @@ riemanntest(GEN a, long N, long prec)
   return riemannsum(strtoclosure("fun", 1, a), N, prec);
 }
 
+static GEN
+_auxriemann(void *E, GEN gN, long prec)
+{
+  ulong N = itou(gN);
+  GEN F = (GEN)E;
+  GEN f0 = closure_callgen1prec(F, gen_0, prec);
+  GEN f1 = closure_callgen1prec(F, gen_1, prec);
+  GEN S = gdivgs(gsub(f0, f1), 2*N);
+  return gadd(S, riemannsum((GEN)E, N, prec));
+}
+
+GEN
+intnumriemann(GEN F, long prec)
+{ return limitnum((void*)F, _auxriemann, gen_2, prec); }
+
 void
 pardowol(long lim)
 {
@@ -974,6 +1003,20 @@ pardowol3(ulong lim, ulong STEP)
   parforprime_t S;
   GEN gpres, gstep = utoi(STEP);
   GEN worker = strtoclosure("iswolstenfast3", 1, gstep);
+  parforprime_init(&S, stoi(11), utoi(lim), worker);
+  while((gpres = parforprime_next(&S)))
+    /* gpres will contain [p,iswolsten(p)] as GENs */
+    if(!gequal0(gel(gpres, 2))) pari_printf("p = %Ps\n", gel(gpres, 1));
+  set_avma(av);
+}
+
+void
+pardowol4(ulong lim)
+{
+  pari_sp av = avma;
+  parforprime_t S;
+  GEN gpres;
+  GEN worker = strtoclosure("iswolstenfast4", 0);
   parforprime_init(&S, stoi(11), utoi(lim), worker);
   while((gpres = parforprime_next(&S)))
     /* gpres will contain [p,iswolsten(p)] as GENs */

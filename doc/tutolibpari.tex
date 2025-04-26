@@ -141,15 +141,15 @@ $0$ arguments. They also introduce another essential function, in fact a macro,
 {\tt gel(V, i)}, which means the $i$-th \emph{component} (not codeword) or the
 vector {\tt V}. The reason for the existence of this macro is as follows: we
 would have liked to write simply {\tt V[i]}, and in fact this is correct C
-programming. But a GEN is programmed as {\tt *long}, in other words a pointer
+programming. But a {\tt GEN} is programmed as {\tt *long}, in other words a pointer
 to {\tt long}, so {\tt V[i]} is a {\tt long}, not a {\tt GEN}, so we would
 have to typecast it as {\tt (GEN)V[i]}. This macro can be used as here on the
 left-hand side of an assignment (an \emph{lvalue}), or on the right-hand side,
 so we will almost never have to do any typecasting.
 
-(Note: we would have liked to have the type GEN to be a pointer also to a GEN,
-but this is not possible in the C-language, although it is possible in other
-languages.)
+(Note: we would have liked to have the type {\tt GEN} to be a pointer also to
+a {\tt GEN}, but this is not possible in the C-language, although it is
+possible in other languages.)
 
 \medskip
 
@@ -653,10 +653,12 @@ the while loop, we use the command {\tt gc\_all} as follows:
 gc_all(av2, 2, &qn, &Sn);
 \end{verbatim}
 
-This is equivalent to the last line above of the while loop. The number $2$
-indicates the number of variables to be kept, and of course do not forget
+This is equivalent to the last two lines of the while loop above. The number
+$2$ indicates the number of variables to be kept, and of course do not forget
 the {\tt \&} sign, since {\tt qn} and {\tt Sn} will be moved, so we not only
-need to know their values but also their addresses.
+need to know their values but also their addresses. (To be absolutely
+correct, we should write {\tt (void)gc\_all(...)} since {\tt gc\_all}
+returns its first {\tt GEN} argument, here {\tt qn}.)
 
 There is still something a little stupid in the above program. Sure, the
 garbage accumulates, but not that much, so it is a waste of time to do
@@ -695,7 +697,7 @@ E2(GEN tau, long prec)
   {
     n++; qn = gmul(qn, q);
     S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
-    if (gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
+    if (gc_needed(av2, 1)) (void)gc_all(av2, 2, &qn, &S);
   }
   return gc_GEN(av, gsubsg(1, gmulsg(24, S)));
 }
@@ -1174,7 +1176,7 @@ being {\tt itos} (resp., {\tt itou}) as we have just seen.
 Beware that of course {\tt stoi} and {\tt utoi} always work,
 but {\tt itos} or {\tt itou} may overflow if the {\tt t\_INT} is too large.
 
-While we are on the subject of converting from C to GEN and conversely,
+While we are on the subject of converting from C to {\tt GEN} and conversely,
 note the functions {\tt gtodouble} which tries if possible to convert a
 {\tt GEN} to a C {\tt double}, and {\tt dbltor} which converts a C
 {\tt double} to a {\tt t\_REAL} with accuracy 64 bits (even though {\tt double}
@@ -1401,6 +1403,27 @@ P.~Montgomery. I leave this as an exercise for the reader.
 As mentioned above, there also exist analogues of these instructions for
 {\tt Pari's} {\tt t\_INT}s, and are called perhaps improperly
 {\tt Fp\_xxx}, although most of them do not only apply to primes.
+
+\smallskip
+
+Note that there are even faster algorithms for searching for Wolstenholme
+primes, for instance the following very simple one which avoids any inversions:
+
+\begin{verbatim}
+int
+iswolstenfast4(ulong p)
+{
+  long lim1 = (p+5)/6, lim2 = p/4;
+  ulong c0 = 1, c1 = 0, a;
+  for (a = lim1; a <= lim2; a++)
+  {
+    ulong s3 = Fl_powu(a, 3, p);
+    c1 = Fl_add(c0, Fl_mul(c1, s3, p), p);
+    c0 = Fl_mul(c0, s3, p);
+  }
+  return c1 == 0;
+}
+\end{verbatim}
 
 \section{Next Example: Bernoulli Numbers}
 
@@ -1904,7 +1927,7 @@ if we want to impose a specific type, here {\tt t\_VEC}
 
 Note the following:
 
--- the GEN variable \emph{must} be called {\tt x}, and the loop variable
+-- the {\tt GEN} variable \emph{must} be called {\tt x}, and the loop variable
 \emph{must} be called {\tt i} and should \emph{not} be declared.
 
 -- The {\tt return} statement is included, so do not add one.
@@ -2520,7 +2543,7 @@ As you may know, {\tt closures} exist in {\tt Pari}, for instance under
 {\tt GP} you can write {\tt \verb!f = (x->sin(x^2+1))!}, and {\tt f} will then
 be a closure, which can primarily first be \emph{evaluated} (such as
 {\tt f(Pi)}), and second given as an argument of another function since it is
-an ordinary Pari object, hence in the Library a {\tt GEN}.
+an ordinary Pari object, hence in the Library as a {\tt GEN}.
 
 Let us take an example. I want to define a new
 summation function {\tt riemannsum} which for a given function $f$ and
@@ -2596,6 +2619,39 @@ so that you can write if you like {\tt riemanntest(, 100);}
 There exist other functions related to closures such as {\tt strtofunction}
 in case there is no auxiliary argument, and I refer you to the Library manual
 for more explanations.
+
+\smallskip
+
+We are now going to combine the {\tt riemannsum} program with {\tt limitnum}
+whose syntax is very similar to {\tt sumnum}. For this, we note that for
+``nice'' functions $F$, the expression
+$$\int_0^1f(x)\,dx-\dfrac{1}{N}\left(\dfrac{f(0)}{2}+\sum_{1\le n\le N-1}f(n/N)+\dfrac{f(1)}{2}\right)$$
+tends to $0$ with an asymptotic expansion in \emph{even} powers of $1/N$,
+so that we can use the function {\tt limitnum} with parameter $\alpha=2$
+(see the documentation under {\tt GP} to see the meaning of $\alpha$).
+
+We thus write the following:
+\begin{verbatim}
+static GEN
+_auxriemann(void *E, GEN gN, long prec)
+{
+  ulong N = itou(gN);
+  GEN F = (GEN)E;
+  GEN f0 = closure_callgen1prec(F, gen_0, prec);
+  GEN f1 = closure_callgen1prec(F, gen_1, prec);
+  GEN S = gdivgs(gsub(f0, f1), 2*N);
+ return riemannsum((GEN)E, N, prec);
+}
+
+GEN
+intnumriemann(GEN F, long prec)
+{ return limitnum((void*)F, _auxriemann, gen_2, prec); }
+\end{verbatim}
+This program computes quite accurately the integral from $0$ to $1$ of
+nice functions. As an exercise, you can modify all of the above so that
+it computes the integral on any compact interval $[a,b]$. Of course,
+the {\tt intnumxxx} programs of {\tt Pari/GP} are much more general and
+much more efficient, at least once their initialization is done.
 
 \section{Parallelism}
 
