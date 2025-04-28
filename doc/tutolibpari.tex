@@ -1406,24 +1406,14 @@ As mentioned above, there also exist analogues of these instructions for
 
 \smallskip
 
-Note that there are even faster algorithms for searching for Wolstenholme
-primes, for instance the following very simple one which avoids any inversions:
-
-\begin{verbatim}
-int
-iswolstenfast4(ulong p)
-{
-  long lim1 = (p+5)/6, lim2 = p/4;
-  ulong c0 = 1, c1 = 0, a;
-  for (a = lim1; a <= lim2; a++)
-  {
-    ulong s3 = Fl_powu(a, 3, p);
-    c1 = Fl_add(c0, Fl_mul(c1, s3, p), p);
-    c0 = Fl_mul(c0, s3, p);
-  }
-  return c1 == 0;
-}
-\end{verbatim}
+{\bf Exercise.} We can completely avoid inversions and hence obtain an
+even faster program using the following idea: let $(a_i)_{i\ge1}$ be any
+sequence, and define
+$$q_n=\prod_{1\le i\le n}a_i\text{\quad and\quad}p_n=q_n\sum_{1\le i\le n}\dfrac{1}{a_i}$$
+Then of course $\sum_{1\le i\le n}1/a_i=p_n/q_n$, but the main point is that
+we have the simple recursions with no inversions: $q_n=a_nq_{n-1}$ and
+$p_n=a_np_{n-1}+q_{n-1}$. Write a Library program implementing this idea
+for $a_i=1/i^3$ for $p/6<i<p/4$, using {\tt Fl\_xxx} instructions.
 
 \section{Next Example: Bernoulli Numbers}
 
@@ -1972,7 +1962,8 @@ static int
 iscomplextype(GEN z)
 {
   long tz = typ(z);
-  return is_real_t(tz) || (tz = t_COMPLEX && is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
+  return is_real_t(tz) || (tz = t_COMPLEX && 
+         is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
 static GEN
@@ -2640,7 +2631,7 @@ _auxriemann(void *E, GEN gN, long prec)
   GEN f0 = closure_callgen1prec(F, gen_0, prec);
   GEN f1 = closure_callgen1prec(F, gen_1, prec);
   GEN S = gdivgs(gsub(f0, f1), 2*N);
- return riemannsum((GEN)E, N, prec);
+  return riemannsum((GEN)E, N, prec);
 }
 
 GEN
@@ -2769,8 +2760,7 @@ The function {\tt strtoclosure} is easy to use: as first argument you
 give the worker function name as a string, as second argument the number
 of auxiliary arguments (do \emph{not} count the summation index {\tt n} or
 {\tt gn}), here two, and finally the list of arguments in the same
-order (and the same types) as they appear in the worker, after the summation
-index.
+order as they appear in the worker, after the summation index.
 
 \smallskip
 
@@ -2790,7 +2780,8 @@ function together with {\tt is\_entry}. I do not explain its use, but simply
 mention that in the above program you can replace the line which creates the
 worker by the following:
 \begin{verbatim}
-  GEN worker = snm_closure(is_entry("_parsumpow_worker"), mkvec2(s, utoi(prec)));
+  GEN worker = snm_closure(is_entry("_parsumpow_worker"),
+                                     mkvec2(s, utoi(prec)));
 \end{verbatim}
 In practice it makes essentially no difference, so for simplicity I suggest
 only using {\tt strtoclosure}.
