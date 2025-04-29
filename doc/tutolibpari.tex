@@ -2246,14 +2246,14 @@ the variables {\tt pus}, {\tt op}, and {\tt cp}).
 
 \section{A Word about Assignments}
 
-The general assignment function in the Library is
-{\tt void gaffect(GEN x, GEN y)}: knowing that {\tt y} is a {\tt GEN} that
-already exists, it tries to put the content of the {\tt GEN x} in {\tt y},
-doing if necessary some conversions. Of course specialized versions exist,
-in particular {\tt affii}, {\tt affrr}, {\tt affir}, and {\tt affsr}. However
-for instance {\tt affri} does not exist, if you want to convert a {\tt t\_REAL}
+There exist assignment functions in the Library, in case you want to put
+the contents of some {\tt x} into an existing {\tt GEN} {\tt z} of type
+{\tt t\_INT} or {\tt t\_REAL}, for instance {\tt affii}, {\tt affir},
+{\tt affrr}, {\tt affsi}, {\tt affsr}, etc..., where the last two letters
+indicate the types of {\tt x} and {\tt z} respectively (note that for
+instance {\tt affri} does not exist, if you want to convert a {\tt t\_REAL}
 to a {\tt t\_INT} you must use Library equivalents of {\tt floor/ceil/round}
-programs.
+programs).
 
 Assignments are not often used, so let me give a somewhat artificial
 example of use. Recall that one uses {\tt mpfactr} in case we want to
@@ -2295,7 +2295,7 @@ harmonicr(ulong n, long prec)
   pari_sp av = avma;
   affsr(0, S);
   for (j = 1; j <= n; j++)
-  { gaffect(gadd(S, sstoQ(1, j)), S); set_avma(av); }
+  { affrr(gadd(S, sstoQ(1, j)), S); set_avma(av); }
   return S;
 }
 \end{verbatim}
