@@ -1984,3 +1984,238 @@ genus2charpoly(GEN G, GEN p)
     F = genus2_eulerfact(P,p, r[1],r[2]);
   return gc_upto(av, F);
 }
+
+/* Hyperelliptic Jacobian, even degree case (assumes short Weierstrass & leading coef is a square) */
+
+GEN
+Hpicinit(GEN F)
+{
+	pari_sp avh;
+	long d,g,d2,ds,i;
+	GEN a,b,J,h,s,W;
+	d = degpol(F);
+	if(d&1)
+		pari_err_IMPL("Odd degree case");
+	d2 = d>>1;
+	g = d2-1;
+	a = gel(F,d+2);
+	J = cgetg(6,t_VEC);
+	if(!issquareall(a,&b))
+		pari_err(e_MISC,"Leading coefficient is not a square");
+	gel(J,1) = gcopy(F);
+	gel(J,2) = stoi(g);
+	gel(J,5) = b;
+	avh = avma;
+	s = RgXn_sqrt(RgX_recip(RgX_Rg_div(F,a)),d2+1);
+	ds = degpol(s);
+	h = cgetg(d2+3,t_POL);
+	h[1] = s[1];
+	for(i=0;i<=d2;i++)
+		gel(h,d2+2-i) = i<=ds ? gmul(gel(s,i+2),b) : gen_0;
+	gel(J,3) = gerepileupto(avh,h);
+	gel(J,4) = W = cgetg(3,t_VECSMALL);
+	if(g&1)
+	{
+		W[1] = (g+1)>>1; W[2] = (g-1)>>1;
+	}
+	else
+		W[1] = W[2] = g>>1;
+	return J;
+}
+
+static long
+Hpic_Ddnm(GEN J, GEN D, long* pn, long* pm)
+{
+	long d,g,n;
+	if(pn)
+	{
+		d = poldegree(gmael(D,1,1),varn(gel(J,1)));
+		g = itos(gel(J,2));
+		n = itos(gel(D,2));
+		*pn = n; *pm = g-d-n;
+		return d;
+	}
+	return poldegree(gel(D,1),varn(gel(J,1)));
+}
+
+static GEN
+Hpic2_composition(GEN J, GEN D1, GEN D2, long* pd)
+{
+	GEN F,u1,u2,u3,v1,v2,v3,s,s1,c1,c2,e1,e2;
+	F = gel(J,1);
+	u1 = gel(D1,1); v1 = gel(D1,2);
+	u2 = gel(D2,1); v2 = gel(D2,2);
+	s1 = RgX_extgcd(u1,u2,&e1,&e2);
+	s = RgX_extgcd(s1,RgX_add(v1,v2),&c1,&c2);
+	e1 = RgX_mul(e1,c1); e2 = RgX_mul(e2,c1);
+	u1 = RgX_divrem(u1,s,ONLY_DIVIDES);
+	u2 = RgX_divrem(u2,s,ONLY_DIVIDES);
+	u3 = RgX_mul(u1,u2);
+	v3 = RgX_add(RgX_mul(v1,v2),F);
+	v3 = RgX_mul(c2,v3);
+	v3 = RgX_divrem(v3,s,ONLY_DIVIDES); // c2*(v1*v2+F)/s
+	v3 = RgX_add(v3,RgX_mul(e1,RgX_mul(u1,v2)));
+	v3 = RgX_add(v3,RgX_mul(e2,RgX_mul(u2,v1))); // (e1*u1*v2+e2*u2*v1+c2*(v1*v2+F))/s
+	v3 = RgX_rem(v3,u3);
+	*pd = degpol(s);
+	retmkvec2(u3,v3);
+}
+
+static GEN
+Hpic2_reduction(GEN J, GEN D0, long* w1, long* w2)
+{
+	GEN F,u0,v0,u1,v1,b;
+	long d0,d1,x,g;
+	F = gel(J,1);
+	x = varn(F);
+	g = itos(gel(J,2));
+	u0 = gel(D0,1); v0 = gel(D0,2);
+	d0 = poldegree(u0,x);
+	pari_printf("F=%Ps u0=%Ps v0=%Ps\n",F,u0,v0);
+	u1 = RgX_normalize(RgX_divrem(RgX_sub(RgX_sqr(v0),F),u0,ONLY_DIVIDES));
+	d1 = poldegree(u1,x);
+	v1 = RgX_neg(RgX_rem(v0,u1));
+	if(poldegree(v0,x)==g+1 && gequal(gsqr(b=gel(v0,g+3)),gel(F,2*g+4)))
+	{
+		if(gequal(b,gel(J,5)))
+		{
+			*w1 += d0-g-1; *w2 += g+1-d1;
+		}
+		else
+		{
+			*w1 += g+1-d1; *w2 += d0-g-1;
+		}
+	}
+	else
+	{
+		d0 = (d0-d1)>1;
+		*w1 += d0; *w2 += d0;
+	}
+	retmkvec2(u1,v1);
+}
+
+static GEN
+Hpic2_oo(GEN J, GEN D0, long* w1, long* w2)
+{
+	GEN F,H,u0,v0,u1,v1;
+	long x,g,d0,d1;
+	F = gel(J,1);
+  x = varn(F);
+	g = itos(gel(J,2));
+	H = gel(J,3);
+	u0 = gel(D0,1); v0 = gel(D0,2);
+  d0 = poldegree(u0,x);
+	if(w1 && *w1<=*w2)
+		H = RgX_neg(H);
+	v1 = RgX_add(H,RgX_rem(RgX_sub(v0,H),u0));
+	u1 = RgX_normalize(RgX_divrem(RgX_sub(RgX_sqr(v1),F),u0,ONLY_DIVIDES));
+	d1 = poldegree(u1,x);
+	v1 = RgX_neg(RgX_rem(v1,u1));
+	if(w1)
+	{
+		if(*w1>*w2)
+		{
+			*w1 += d0-g-1; *w2 += g+1-d1;
+		}
+		else
+		{
+			*w1 += g+1-d1; *w2 += d0-g-1;
+		}
+	}
+	retmkvec2(u1,v1);
+}
+
+GEN
+Hpic_add(GEN J, GEN D1, GEN D2)
+{
+	pari_sp av = avma;
+	GEN D,wJ,res;
+	long g,m1,n1,m2,n2,w1,w2,d;
+	printf("Into add\n");
+	g = itos(gel(J,2));
+	Hpic_Ddnm(J,D1,&n1,&m1);
+	Hpic_Ddnm(J,D2,&n2,&m2);
+	w1 = n1+n2; w2 = m1+m2;
+	D = Hpic2_composition(J,gel(D1,1),gel(D2,1),&d);
+	w1 += d; w2 += d;
+	pari_printf("Compo: %Ps, %ld\n",D,d);
+	while(Hpic_Ddnm(J,D,NULL,NULL)>g+1)
+		D = Hpic2_reduction(J,D,&w1,&w2);
+	pari_printf("Red: %Ps, %ld, %ld\n",D,w1,w2);
+	while((w1<<1)<g || (w2<<1)<g-1)
+	{
+		D = Hpic2_oo(J,D,&w1,&w2);
+		pari_printf("After 1 oo: %Ps, %ld, %ld\n",D,w1,w2);
+	}
+	pari_printf("oo done: %Ps, %ld, %ld\n",D,w1,w2);
+	res = cgetg(3,t_VEC);
+	gel(res,1) = gcopy(D);
+	wJ = gel(J,4);
+	w1 -= wJ[1];
+	gel(res,2) = stoi(w1);
+	return gerepileupto(av,res);
+}
+
+GEN
+Hpic_neg(GEN J, GEN D)
+{
+	GEN res;
+	long g,d,n,m;
+	g = itos(gel(J,2));
+	d = Hpic_Ddnm(J,D,&n,&m);
+	res = cgetg(3,t_VEC);
+	if(g&1)
+	{
+		if(n)
+		{
+			gel(res,1) = cgetg(3,t_VEC);
+			gmael(res,1,1) = gcopy(gmael(D,1,1));
+			gmael(res,1,2) = RgX_neg(gmael(D,1,2));
+			gel(res,2) = stoi(g-m-d+1);
+		}
+		else
+		{
+			gel(res,1) = Hpic2_oo(J,gel(D,1),NULL,NULL);
+			gel(res,2) = gen_0;
+		}
+	}
+	else
+	{
+		gel(res,1) = cgetg(3,t_VEC);
+    gmael(res,1,1) = gcopy(gmael(D,1,1));
+    gmael(res,1,2) = RgX_neg(gmael(D,1,2));
+    gel(res,2) = stoi(m);
+	}
+	return res;
+}
+
+GEN
+Hpic_mul(GEN J, GEN D, long n)
+{
+	pari_sp av = avma;
+	GEN res,Dm;
+	long x,m;
+	if(n<0)
+	{
+		D = Hpic_neg(J,D);
+		D = Hpic_mul(J,D,-n);
+		return gerepileupto(av,D);
+	}
+	if(n==0)
+	{
+		x = varn(gel(J,1));
+		res = cgetg(3,t_VEC);
+		gel(res,1) = cgetg(3,t_VEC);
+		gmael(res,1,1) = pol_1(x); gmael(res,1,2) = pol_0(x);
+		gel(res,2) = stoi(gel(J,4)[1]);
+		return res;
+	}
+	if(n==1)
+		return gcopy(D);
+	m = n>1;
+	Dm = Hpic_mul(J,D,m);
+	Dm = Hpic_add(J,Dm,Dm);
+	if(n&1)
+		Dm = Hpic_add(J,Dm,D);
+	return gerepileupto(av,Dm);
+}
