@@ -2071,7 +2071,6 @@ Hpic2_reduction(GEN J, GEN D0, long* w1, long* w2)
 	g = itos(gel(J,2));
 	u0 = gel(D0,1); v0 = gel(D0,2);
 	d0 = poldegree(u0,x);
-	pari_printf("F=%Ps u0=%Ps v0=%Ps\n",F,u0,v0);
 	u1 = RgX_normalize(RgX_divrem(RgX_sub(RgX_sqr(v0),F),u0,ONLY_DIVIDES));
 	d1 = poldegree(u1,x);
 	v1 = RgX_neg(RgX_rem(v0,u1));
@@ -2131,23 +2130,16 @@ Hpic_add(GEN J, GEN D1, GEN D2)
 	pari_sp av = avma;
 	GEN D,wJ,res;
 	long g,m1,n1,m2,n2,w1,w2,d;
-	printf("Into add\n");
 	g = itos(gel(J,2));
 	Hpic_Ddnm(J,D1,&n1,&m1);
 	Hpic_Ddnm(J,D2,&n2,&m2);
 	w1 = n1+n2; w2 = m1+m2;
 	D = Hpic2_composition(J,gel(D1,1),gel(D2,1),&d);
 	w1 += d; w2 += d;
-	pari_printf("Compo: %Ps, %ld\n",D,d);
 	while(Hpic_Ddnm(J,D,NULL,NULL)>g+1)
 		D = Hpic2_reduction(J,D,&w1,&w2);
-	pari_printf("Red: %Ps, %ld, %ld\n",D,w1,w2);
 	while((w1<<1)<g || (w2<<1)<g-1)
-	{
 		D = Hpic2_oo(J,D,&w1,&w2);
-		pari_printf("After 1 oo: %Ps, %ld, %ld\n",D,w1,w2);
-	}
-	pari_printf("oo done: %Ps, %ld, %ld\n",D,w1,w2);
 	res = cgetg(3,t_VEC);
 	gel(res,1) = gcopy(D);
 	wJ = gel(J,4);
@@ -2160,9 +2152,9 @@ GEN
 Hpic_neg(GEN J, GEN D)
 {
 	GEN res;
-	long g,d,n,m;
+	long g,n,m;
 	g = itos(gel(J,2));
-	d = Hpic_Ddnm(J,D,&n,&m);
+	Hpic_Ddnm(J,D,&n,&m);
 	res = cgetg(3,t_VEC);
 	if(g&1)
 	{
@@ -2171,7 +2163,7 @@ Hpic_neg(GEN J, GEN D)
 			gel(res,1) = cgetg(3,t_VEC);
 			gmael(res,1,1) = gcopy(gmael(D,1,1));
 			gmael(res,1,2) = RgX_neg(gmael(D,1,2));
-			gel(res,2) = stoi(g-m-d+1);
+			gel(res,2) = stoi(m);
 		}
 		else
 		{
@@ -2190,18 +2182,18 @@ Hpic_neg(GEN J, GEN D)
 }
 
 GEN
-Hpic_mul(GEN J, GEN D, long n)
+Hpic_mul(GEN J, GEN D, GEN n)
 {
 	pari_sp av = avma;
-	GEN res,Dm;
-	long x,m;
-	if(n<0)
+	GEN res,m,Dm;
+	long x;
+	if(signe(n)<0)
 	{
 		D = Hpic_neg(J,D);
-		D = Hpic_mul(J,D,-n);
+		D = Hpic_mul(J,D,negi(n));
 		return gerepileupto(av,D);
 	}
-	if(n==0)
+	if(gequal0(n))
 	{
 		x = varn(gel(J,1));
 		res = cgetg(3,t_VEC);
@@ -2210,12 +2202,63 @@ Hpic_mul(GEN J, GEN D, long n)
 		gel(res,2) = stoi(gel(J,4)[1]);
 		return res;
 	}
-	if(n==1)
+	if(gequal1(n))
 		return gcopy(D);
-	m = n>1;
+	m = shifti(n,-1);
 	Dm = Hpic_mul(J,D,m);
 	Dm = Hpic_add(J,Dm,Dm);
-	if(n&1)
+	if(mpodd(n))
 		Dm = Hpic_add(J,Dm,D);
 	return gerepileupto(av,Dm);
+}
+
+GEN
+Hpic_sub(GEN J, GEN D1, GEN D2)
+{
+	pari_sp av = avma;
+	D2 = Hpic_neg(J,D2);
+	return gerepileupto(av,Hpic_add(J,D1,D2));
+}
+
+/* TODO static*/ GEN
+Hpic_1pt(GEN J, GEN P)
+{
+	long x;
+	GEN D;
+	x = varn(gel(J,1));
+	D = cgetg(3,t_VEC);
+	gel(D,2) = gen_1;
+	gel(D,1) = cgetg(3,t_VEC);
+	gmael(D,1,1) = deg1pol(gen_1,gneg(gel(P,1)),x);
+	gmael(D,1,2) = scalarpol(gel(P,2),x);
+	return D;
+}
+
+GEN
+Hpic_2pts(GEN J, GEN P, GEN Q)
+{ /* TODO improve */
+	pari_sp av = avma;
+	P = Hpic_1pt(J,P);
+	Q = Hpic_1pt(J,Q);
+	return gerepileupto(av,Hpic_sub(J,P,Q));
+}
+
+GEN
+Hpic_zero(GEN J)
+{
+	GEN D; long x;
+	x = varn(gel(J,1));
+  D = cgetg(3,t_VEC);
+  gel(D,2) = stoi(gel(J,4)[1]);
+  gel(D,1) = cgetg(3,t_VEC);
+  gmael(D,1,1) = scalarpol(gen_1,x);
+  gmael(D,1,2) = zeropol(x);
+  return D;
+}
+
+long
+Hpic_iszero(GEN J, GEN D)
+{
+	if(Hpic_Ddnm(J,gel(D,1),NULL,NULL)) return 0;
+	return equalis(gel(D,2),gel(J,4)[1]);
 }
