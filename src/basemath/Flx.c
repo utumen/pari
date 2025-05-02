@@ -2945,6 +2945,24 @@ FlxRec_eval(GEN A, GEN V, long n, ulong p)
 }
 
 GEN
+Flx_hyperell_Rec(GEN P, ulong p)
+{
+  pari_sp av = avma;
+  long i, c = uel(P,2)==0, d = degpol(P), e = 2-c, r = d-c;
+  ulong h0 = uel(P,2+c), h02 = Fl_double(h0, p);
+  GEN v, M = zero_FlxM_copy(r,r,0);
+  for(i = 1; i <= r; i++)
+  {
+    ulong hi = uel(P,c+2+i);
+    gcoeff(M,r,r+1-i) = hi ? mkvecsmall3(0, Fl_mul(hi, (p+i-2)%p, p), Fl_neg(Fl_double(hi,p),p)) : pol0_Flx(0);
+  }
+  v = mkvecsmall3(0,h02,h02);
+  for (i = 1; i <= r-1; i++)
+    gcoeff(M,i, i+1) = v;
+  return gc_GEN(av, mkvec3(M,pol1_Flx(0),e==1 ? mkvecsmall3(0,2,0): pol1_Flx(0)));
+}
+
+GEN
 Flv_polint(GEN xa, GEN ya, ulong p, long vs)
 {
   pari_sp av = avma;
@@ -4954,6 +4972,15 @@ zero_FlxM(long r, long c, long sv)
   GEN x = cgetg(c + 1, t_MAT), z = zero_FlxC(r, sv);
   long j;
   for (j = 1; j <= c; j++) gel(x, j) = z;
+  return x;
+}
+
+GEN
+zero_FlxM_copy(long r, long c, long sv)
+{
+  GEN x = cgetg(c + 1, t_MAT);
+  long j;
+  for (j = 1; j <= c; j++) gel(x, j) = zero_FlxC(r, sv);
   return x;
 }
 

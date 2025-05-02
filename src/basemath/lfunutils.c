@@ -2104,7 +2104,7 @@ Flx_difftable(GEN P, ulong p)
   return V;
 }
 
-static long
+long
 Flx_genus2trace_naive(GEN H, ulong p)
 {
   pari_sp av = avma;
