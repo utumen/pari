@@ -280,7 +280,7 @@ polgegen3(GEN a, ulong n)
   }
   return gc_GEN(av, P);
 }
-  
+
 GEN
 polgegenvec(GEN a, long N)
 {
@@ -457,7 +457,7 @@ stepsum(GEN W, ulong p)
   for (i = 1; i < lW; i++) S += Fl_powu(WI[i], 3, p);
   return S;
 }
-  
+
 int
 iswolstenfast3(ulong p, ulong STEP)
 {
@@ -605,11 +605,11 @@ mybernvec2(long N)
 static GEN
 mygexpcomplex(GEN x, long prec)
 {
-  GEN S = real_1(prec), xn = real_1(prec), factn = gen_1;
+  GEN S = real_1(prec), xn = real_1(prec), factn = xn;
   long B = prec2nbits(prec), n = 0;
   while (gexpo(xn) - gexpo(factn) > -B)
   {
-    n++; xn = gmul(x, xn); factn = gmulsg(n, factn);
+    n++; xn = gmul(x, xn); factn = mulsr(n, factn);
     /* xn will contain x^n and factn will contain n! */
     S = gadd(S, gdiv(xn, factn));
   }
@@ -621,7 +621,7 @@ GEN mygexp(GEN x, long prec);
 static GEN
 mygexpser(GEN z, long prec)
 {
-  GEN S, E = gen_1;
+  GEN S = gen_1, E = gen_1, zn = gen_1, factn = gen_1;
   long v = valser(z), vkeep = v, n, N;
   if (v < 0)
     pari_err(e_MISC, "exponential of a power series with negative valuation");
@@ -631,21 +631,33 @@ mygexpser(GEN z, long prec)
     z = gsub(z, a0); z = serchop(z, 1); v = valser(z); E = mygexp(a0, prec);
   }
   N = (maxss(1, lg(z) - 2) + v - 1)/v; /* ceiling of a quotient in C */
-  S = gen_1;
-  for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
+  for (n = 1; n <= N; n++)
+  {
+    zn = gmul(z, zn); factn = mulsi(n, factn);
+    S = gadd(S, gdiv(zn, factn));
+  }
   return vkeep > 0 ? S : gmul(E, S);
 }
 
 static GEN
 mygexppadic(GEN z)
 {
-  GEN S;
-  long v = valp(z), n, N;
+  GEN S = gen_1, zn = gen_1, factn = gen_1;
+  GEN gp = padic_p(z);
+  long v = valp(z), pp = precp(z), n, N;
   if (v <= 0)
     pari_err(e_MISC, "exponential of padic with nonpositive valuation");
-  N = (precp(z) + v - 1)/v; /* ceiling of a quotient in C */
-  S = gen_1;
-  for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
+  N = (pp + v - 1)/v; /* try easy N */
+  if (cmpis(gp, N) <= 0)
+  {
+    long p = itou(gp); /* not easy, slightly more complicated */
+    N = ((p - 1)*(pp + v) - 2)/((p - 1)*v - 1);
+  }
+  for (n = 1; n <= N; n++)
+  {
+    zn = gmul(z, zn); factn = mulsi(n, factn);
+    S = gadd(S, gdiv(zn, factn));
+  }
   return S;
 }
 

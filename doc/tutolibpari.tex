@@ -332,7 +332,7 @@ tutorial we will only mention a few.
   $(a_0,a_1,\dotsc,a_N)$ (you have two methods: either shift all the
   indices by $1$ in the program, or preconcatenate the result with $1$
   using {\tt GEN gconcat(GEN x, GEN y)}).
-  
+
   Write a similar program for the Somos5 sequence defined by
   $a_i=1$ for $0\le i\le 4$ and
   $$a_n=\dfrac{a_{n-1}a_{n-4}+a_{n-2}a_{n-3}}{a_{n-5}}$$
@@ -1685,11 +1685,11 @@ similar to what we did for {\tt E2}:
 static GEN
 mygexpcomplex(GEN x, long prec)
 {
-  GEN S = real_1(prec), xn = real_1(prec), factn = gen_1;
+  GEN S = real_1(prec), xn = real_1(prec), factn = xn;
   long B = prec2nbits(prec), n = 0;
   while (gexpo(xn) - gexpo(factn) > -B)
   {
-    n++; xn = gmul(x, xn); factn = gmulsg(n, factn);
+    n++; xn = gmul(x, xn); factn = mulsr(n, factn);
     /* xn will contain x^n and factn will contain n! */
     S = gadd(S, gdiv(xn, factn));
   }
@@ -1697,17 +1697,23 @@ mygexpcomplex(GEN x, long prec)
 }
 \end{verbatim}
 
-A few remarks: since {\tt mygexpcomplex} is a subprogram of the driver program
-{\tt mygexp}, it is good programming practice to declare it {\tt static}. For the
-same reason, since garbage collecting will be done in the the driver program,
-it would be a waste of time to do it here.
+A few remarks:
+\begin{enumerate}\item Since {\tt mygexpcomplex} is a subprogram of the driver
+program {\tt mygexp}, it is good programming practice to declare it
+{\tt static}. For the same reason, since garbage collecting will be done in
+the the driver program, it would be a waste of time to do it here.
+\item Note that to avoid any worry with the size of $n!$, we compute it as
+a {\tt t\_REAL} instead of a {\tt t\_INT}, although in practice this will
+never be a problem.
+\item Note the use of the specific {\tt mulsr} function (multiply C {\tt long}
+by {\tt t\_REAL}) instead of the generic {\tt gmulsg}. Although only
+infinitesimally faster, it is a good programming habit to use such specific
+functons whenever possible.\end{enumerate}
 
 Note that as written, this program could be incorrect since the quantity
-$x^n/n!$ may first increase in size before decreasing and tending rapidly to $0$.
-As an exercise, you may want to find if the program is really incorrect, and
-for which complex values of $x$. Also, if you are afraid that the computation
-of $n!$ takes too much time, you can replace {\tt factn = gen\_1} by
-{\tt factn = real\_1(prec)}.
+$x^n/n!$ may first increase in size before decreasing and tending rapidly to
+$0$. As an exercise, you may want to find if the program is really incorrect,
+and for which complex values of $x$.
 
 \smallskip
 
@@ -1791,14 +1797,16 @@ by $v$. Thus, we finish our program as follows (and we lazily compute $z^n/n!$):
   S = gen_1;
   for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
   return gmul(E, S);
-/* Or, if we want to be clever, return vkeep > 0 ? S : gmul(E, S); */
 }
 \end{verbatim}
+Of course, in practice we compute $z^n/n!$ more intelligently exactly as we
+did for {\tt mygexpcomplex}, and if we want to be clever, we return
+{\tt \verb!vkeep > 0 ? S : gmul(E, S)!}.
 
 There is in fact a very subtle but nasty bug in the above program. Try
 applying it to the series $z=\pi+x+O(x^3)$ for instance. If you have been lazy
-and not written the C program, you can also do it directly in {\tt GP}, the same
-bug appears, as shown by the following {\tt GP} example:
+and not written the C program, you can also do it directly in {\tt GP}, the
+same bug appears, as shown by the following {\tt GP} example:
 
 \begin{verbatim}
 ? z = Pi + x + O(x^3)
@@ -1811,14 +1819,15 @@ bug appears, as shown by the following {\tt GP} example:
 
 Unfortunately, or perhaps fortunately, {\tt 0.E-37} is not considered to be
 zero, so the valuation of {\tt z-a0} is still $0$, unfortunate if we want to
-compute its exponential. The way out of this is trivial \emph{once one understands
-the problem}: under {\tt GP} one uses the {\tt serchop(z,1)} function,
-which applied to our {\tt z} will return the desired \verb!x + O(x^3)!,
-and the same is valid in Library mode where you use {\tt GEN serchop(GEN z, long n)}. Thus, we must include the command {\tt z = serchop(z, 1); } just
-after {\tt z = gsub(z, a0)} to be sure that no constant term remains in
-{\tt z}.
+compute its exponential. The way out of this is trivial \emph{once we
+understand the problem}: under {\tt GP} one uses the {\tt serchop(z,1)}
+function, which applied to our {\tt z} will return the desired
+\verb!x + O(x^3)!, and the same is valid in Library mode where you use
+{\tt GEN serchop(GEN z, long n)}. Thus, we must include the command
+{\tt z = serchop(z, 1); } just after {\tt z = gsub(z, a0)} to be sure that no
+constant term remains in {\tt z}.
 
-\smallskip
+\medskip
 
 A word about $p$-adic numbers, type {\tt t\_PADIC}. As mentioned in
 the {\tt Pari} manual, their implementation makes them slower than
@@ -1837,12 +1846,13 @@ of $O(p^e)$ is {\tt zeropadic(p, e)}.
 
 We will not give explicitly examples with $p$-adic numbers, but simply mention
 that the {\tt mygexppadic} program that we must write is very analogous,
-but much simpler, than {\tt mygexpser}: it suffices to replace the series valuation
+to {\tt mygexpser}: it suffices to replace the series valuation
 {\tt valser} by the $p$-adic valuation {\tt valp}, to note that contrary to
 series one (probably) cannot compute the exponential of a $p$-adic with
 zero valuation, and that the number of significant terms which was
-{\tt lg(z)-2} is now simply {\tt precp(z)}. I leave the explicit writing of
-the program as a trivial exercise.
+{\tt lg(z)-2} is now simply {\tt precp(z)}. However, beware that now $n!$
+has a considerable influence on the number of terms to take in the iteration.
+I leave the explicit writing of the program as an exercise.
 
 \smallskip
 
@@ -1962,7 +1972,7 @@ static int
 iscomplextype(GEN z)
 {
   long tz = typ(z);
-  return is_real_t(tz) || (tz = t_COMPLEX && 
+  return is_real_t(tz) || (tz = t_COMPLEX &&
          is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
