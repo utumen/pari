@@ -3366,7 +3366,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
           	P1 = gel(P1,1);
           	c0 = Subspace_normalize(c0,P1,T,pefin,p,efin,1);
           	c0 = mat2col(c0);
-          	gerepileall(av2,2,&c0,&P1);
+          	gc_all(av2,2,&c0,&P1);
           	av3 = avma;
         	}
         	/* Find g+1 lifts in parallel */
@@ -3495,9 +3495,9 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
     if(mask&1) e2--;
     mask>>=1;
     if(c0)
-      gerepileall(av1,4,&U,&pe1,&c0,&P1);
+      gc_all(av1,4,&U,&pe1,&c0,&P1);
     else
-      gerepileall(av1,2,&U,&pe1);
+      gc_all(av1,2,&U,&pe1);
   }
 }
 
