@@ -1,6 +1,0 @@
-Function: crvfnval
-Section: modular_forms
-C-Name: BranchVal1
-Prototype: lGGG
-Help: crvfnval(C,f,P): Order at point P of the rational function f on the curve C.
-Doc: TODO
