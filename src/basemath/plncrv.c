@@ -3665,7 +3665,7 @@ DiffVal(GEN C, GEN w, GEN B)
   long v;
   B = Pt2Branch(C,B);
 	v = BranchVal1(C,w,B);
-	v += gval(gmael(B,1,1),CrvGetVart(C))-1; /* TODO wild ramif? */
+	v += BranchGete(B)-1; /* TODO wild ramif? */
   return gc_long(av,v);
 }
 
