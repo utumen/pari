@@ -2229,6 +2229,12 @@ CrvGetVary(GEN C)
 }
 
 static long
+CrvGetVart(GEN C)
+{
+  return gel(C,3)[3];
+}
+
+static long
 CrvGetVara(GEN C)
 {
 	return gel(C,3)[4];
@@ -3548,6 +3554,60 @@ FnOnOC(GEN C, GEN f)
   return gerepileupto(av,F);
 }
 
+GEN
+CrvFnEval(GEN C, GEN f, GEN B)
+{
+	pari_sp av = avma;
+	GEN n,d,Bx,nx,dx=NULL,res;
+	long x,y,t;
+	long m,v;
+	CrvGetVarsxyt(C,&x,&y,&t);
+	f = FnNormalise(C,f);
+	B = Pt2Branch(C,B);
+  if(typ(f)==t_RFRAC)
+  {
+    n = gel(f,1); d = gel(f,2);
+  }
+  else
+  {
+    n = f; d = NULL;
+  }
+	for(m=1;;m<<=1)
+  {
+    Bx = BranchExpand(gel(B,1),m);
+    nx = gsubst(gsubst(n,x,gel(Bx,1)),y,gel(Bx,2));
+		if(typ(nx)!=t_SER)
+			nx = gtoser_prec(nx,t,1);
+		v = valser(nx);
+		if(d)
+		{
+    	dx = gsubst(gsubst(d,x,gel(Bx,1)),y,gel(Bx,2));
+			if(typ(dx)!=t_SER)
+      	dx = gtoser_prec(dx,t,1);
+			if(gequal0(nx)&&gequal0(dx))
+				continue; /* 0/0 indeterminate form */
+			v -= valser(dx);
+			if(gequal0(dx))
+			{
+				if(v<0)
+					return gerepileupto(av,mkoo());
+				else continue; /* dx not accurate enough to decide */
+			}
+		}
+		if(v>0)
+			return gc_const(av,gen_0); /* O(t^positive) */
+		if(gequal0(nx))
+			continue; /* O(t^nonpositive) */
+		if(v<0)
+			return gerepileupto(av,mkoo());
+		res = gel(nx,2); /* Constant term */
+		if(d)
+			res = gdiv(res,gel(dx,2));
+		return gerepileupto(av,res);
+	}
+	return NULL;
+}
+
 long
 BranchVal(GEN numf, GEN denf, GEN B, long x, long y, long t)
 { /* Not mem-clean */
@@ -3596,6 +3656,17 @@ BranchVal1(GEN C, GEN f, GEN B)
 	}
 	CrvGetVarsxyt(C,&x,&y,&t);
 	return gc_long(av,BranchVal(n,d,B,x,y,t));
+}
+
+long
+DiffVal(GEN C, GEN w, GEN B)
+{
+  pari_sp av = avma;
+  long v;
+  B = Pt2Branch(C,B);
+	v = BranchVal1(C,w,B);
+	v += gval(gmael(B,1,1),CrvGetVart(C))-1; /* TODO wild ramif? */
+  return gc_long(av,v);
 }
 
 ulong
