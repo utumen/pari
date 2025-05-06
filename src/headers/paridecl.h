@@ -6928,6 +6928,7 @@ GEN ZetaFromPointCount(GEN N, ulong q);
 GEN CrvInit(GEN F, long a, long t, GEN K);
 void CrvPrint(GEN C, long prec);
 void DivPrint(GEN C, GEN D, long prec);
+long BranchVal1(GEN C, GEN f, GEN B);
 ulong gpFnDeg(GEN C, GEN f);
 GEN FnDiv(GEN C, GEN f, long prec);
 GEN dxDiv(GEN C, long prec);

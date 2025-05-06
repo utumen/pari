@@ -3584,6 +3584,7 @@ BranchVal1(GEN C, GEN f, GEN B)
 	pari_sp av = avma;
 	GEN n,d;
 	long x,y,t;
+	B = Pt2Branch(C,B);
 	f = FnNormalise(C,f);
 	if(typ(f)==t_RFRAC)
 	{
