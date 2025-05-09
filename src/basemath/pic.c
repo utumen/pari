@@ -3208,7 +3208,7 @@ PicLiftTors_premul(GEN W, GEN J1, GEN l, ulong g, GEN p, long e1, long e2, long 
 }
 
 GEN
-PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
+PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
 { /* Lifts W in J mod p^eini to the prec of J.
 		 If eini==0, starts lift with largest eini such that W on J.
 		 If l<>0, W must be l-torsion mod p^eini,
@@ -3232,9 +3232,20 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
   GEN randseed,vFixedParams,worker,done;
   long pending,workid;
   ulong r,i,j,n;
+	int org_is_0;
 
 	if(l && gequal0(l))
 		l = NULL;
+	if(Worg)
+	{
+		org_is_0 = 0;
+		multiple_allowed = 0;
+	}
+	else
+	{
+		org_is_0 = 1;
+		Worg = JgetW0(J);
+	}
 
   J1 = NULL;
   if(eini==0)
@@ -3242,7 +3253,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
     eini = PicMember_val(J,W);
     J1 = JacRed(J,eini);
 		if(l)
-    	eini = PicIsTors_val(J1,W,l);
+    	eini = PicEq_val(J1,PicMul(J1,W,l,2),Worg);
   }
   JgetTpe(J,&T,&pefin,&p,&efin);
   if(eini >= efin) return gcopy(W);
@@ -3324,7 +3335,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
 		else
 		{
 			/* Need to make lift l-tors */
-			if(cmpii(pe21,powiu(l,g+1))<=0)
+			if(org_is_0 && cmpii(pe21,powiu(l,g+1))<=0)
     	{
       	av2 = avma;
       	if(DEBUGLEVEL>=2) printf("piclifttors by mul\n");
@@ -3353,12 +3364,12 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
           	/* Find coords of 0 */
           	for(;;)
           	{
-            	if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of 0, P0=%lu\n",P0);
-            	c0 = PicChart(J,JgetW0(J),P0,NULL,0);
+            	if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of origin, P0=%lu\n",P0);
+            	c0 = PicChart(J,Worg,P0,NULL,0);
             	if(c0) break;
             	P0++;
             	if(P0>nZ+g-d0)
-              	pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of 0");
+              	pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of origin");
           	}
           	c0 = gerepileupto(av3,c0);
           	/* Find indep set of rows to normalize */
@@ -3414,11 +3425,11 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
         	{ /* This chart does not work. Take the next one, reset data, and restart */
           	if(DEBUGLEVEL>=3) printf("piclifttors: Changing chart\n");
           	P0++; /* New chart */
-          	printf("P0=%lu\n",P0);
+          	if(DEBUGLEVEL>=3) printf("P0=%lu\n",P0);
           	if(P0>nZ+g-d0)
-            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
+            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of origin");
           	P0_tested = 0;
-          	c0 = NULL; /* Coords of 0 must be recomputed */
+          	c0 = NULL; /* Coords of origin must be recomputed */
           	av3 = av2;
           	continue; /* Try again with this new chart */
         	}
@@ -3435,9 +3446,9 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
           	}
           	P0++; /* New chart */
           	if(P0>nZ+g-d0)
-            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
+            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of origin");
           	P0_tested = 0;
-          	c0 = NULL; /* Coords of 0 must be recomputed */
+          	c0 = NULL; /* Coords of origin must be recomputed */
           	av3 = av2;
           	continue; /* Try again with this new chart */
         	}
@@ -5165,7 +5176,7 @@ PicRandTors(GEN J, GEN l, GEN Chi, GEN Phi, GEN seed, long returnlpow)
   {
     J1 = JacRed(J,1);
     while(gequal0((T = PicRandTors(J1,l,Chi,Phi,seed,0)))) {}
-    T = PicLift(J,T,1,l,1);
+    T = PicLift(J,T,1,l,1,NULL);
     return gerepileupto(av,T);
   }
   Lp = JgetLp(J);
@@ -5714,7 +5725,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
     n = lg(G)-1; /* Number of generators */
     for(i=1;i<=n;i++) /* TODO parallel? */
     {
-      gel(G,i) = PicLift(J,gel(G,i),1,l,1);
+      gel(G,i) = PicLift(J,gel(G,i),1,l,1,NULL);
       c = cgetg(d+1,t_COL);
       for(j=1;j<=d;j++)
         gel(c,j) = modsi(gel(C,i)[j],l);
@@ -5968,7 +5979,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: Hensel-lifting %lu %Ps-torsion points\n",n-1,l);
     /* TODO parallel version */
     for(i=1;i<n;i++)
-      gel(B,i) = PicLift(J,gel(B,i),e1,l,1);
+      gel(B,i) = PicLift(J,gel(B,i),e1,l,1,NULL);
     e1 = e2;
     if(DEBUGLEVEL)
     {
@@ -6556,7 +6567,7 @@ PicTangent_init(GEN J)
 		m = 1;
 		for(i=1;i<=g;i++) /* TODO faster! */
 		{
-			W = PicLift(J,W0,1,0,0);
+			W = PicLift(J,W0,1,0,0,NULL);
 			gel(TJB,m++) = W;
 			for(j=1;j<d;j++)
 			{

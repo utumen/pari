@@ -6876,7 +6876,7 @@ long PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, long v);
 GEN PicTorsOrd(GEN J, GEN W, GEN N);
 GEN PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long e, GEN Lp);
 GEN PicRand(GEN J, GEN randseed);
-GEN PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed);
+GEN PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg);
 GEN PicSetPrec(GEN J, long e);
 GEN OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe);
 GEN PicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe21);
