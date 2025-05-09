@@ -708,12 +708,12 @@ iscomplextype(GEN z)
 }
 
 static GEN
-fracdep_i(GEN x, GEN y, long prec)
+fracdep_i(GEN x, GEN y, long flag, long prec)
 {
    GEN V, a, b, c, d, X, N, D;
    if (!iscomplextype(x) || !iscomplextype(y))
      pari_err_TYPE("fracdep", mkvec2(x, y));
-   V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), 0);
+   V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
    c = gel(V, 2); d = gel(V, 3); a = negi(gel(V, 4)); b = negi(gel(V, 5));
@@ -726,7 +726,7 @@ fracdep_i(GEN x, GEN y, long prec)
 }
 
 GEN
-fracdep(GEN Vx, GEN Vy, long prec)
+fracdep(GEN Vx, GEN Vy, long flag, long prec)
 {
   pari_sp av = avma;
   GEN vres;
@@ -735,7 +735,7 @@ fracdep(GEN Vx, GEN Vy, long prec)
   {
     lv = lg(Vx); vres = cgetg(lv, t_VEC);
     for (i = 1; i < lv; i++)
-      gel(vres, i) = fracdep(gel(Vx, i), Vy, prec);
+      gel(vres, i) = fracdep(gel(Vx, i), Vy, flag, prec);
   }
   else
   {
@@ -743,9 +743,9 @@ fracdep(GEN Vx, GEN Vy, long prec)
     {
       lv = lg(Vy); vres = cgetg(lv, t_VEC);
       for (i = 1; i < lv; i++)
-        gel(vres, i) = fracdep(Vx, gel(Vy, i), prec);
+        gel(vres, i) = fracdep(Vx, gel(Vy, i), flag, prec);
     }
-    else vres = fracdep_i(Vx, Vy, prec);
+    else vres = fracdep_i(Vx, Vy, flag, prec);
         /* Now Vx and Vy should be scalars */
   }
   return gc_GEN(av, vres);

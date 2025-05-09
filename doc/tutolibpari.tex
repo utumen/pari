@@ -138,7 +138,7 @@ The next instructions first involve universal constants: {\tt gen\_1}, and
 {\tt gen\_2}: there also exist {\tt gen\_m2}, {\tt gen\_m1}, {\tt gen\_0},
 {\tt ghalf}, as well as {\tt genI()}, which is in fact a function with
 $0$ arguments. They also introduce another essential function, in fact a macro,
-{\tt gel(V, i)}, which means the $i$-th \emph{component} (not codeword) or the
+{\tt gel(V, i)}, which means the $i$-th \emph{component} (not codeword) of the
 vector {\tt V}. The reason for the existence of this macro is as follows: we
 would have liked to write simply {\tt V[i]}, and in fact this is correct C
 programming. But a {\tt GEN} is programmed as {\tt *long}, in other words a pointer
@@ -182,7 +182,7 @@ INTMODs) ({\tt gmod}), comparison ({\tt gcmp}), as well as the comparison to 0,
 self-explanatory, the initial letter {\tt g} meaning usually that the
 \emph{result} is a {\tt GEN} (except for the comparison operators which return
 0 or 1), and the arguments are by default also {\tt GEN}'s (we will see below
-what to do when some of the arguments are {\tt long}s). We will see later the
+what to do when the result or some of the arguments are {\tt long}s). We will see later the
 powering function {\tt gpow}, which needs some extra information.
 
 Note that a function such as {\tt gadd}, {\tt gmul}, and so on
@@ -311,6 +311,12 @@ somos42(long N)
   return V;
 }
 \end{verbatim}
+
+As mentioned above, whenever possible it is better to use specific functions
+such as {\tt addii}, {\tt mulii}, and {\tt sqri}, but the gain in efficiency
+is completely negligible. On the contrary, the use of the {\tt dvmdii}
+function which gives both the quotient and the remainder gives a considerable
+speed gain since it avoids one division per loop.
 
 \smallskip
 
@@ -1236,7 +1242,8 @@ The function {\tt u\_forprime\_init} with prototype
 \noindent
 where the primes will run from {\tt a} to {\tt b} (of course {\tt a} and {\tt b}
 need not be primes). For {\tt t\_INT} the function is of course
-{\tt forprime\_init} with two {\tt GEN} arguments.
+{\tt forprime\_init} with two {\tt GEN} arguments replacing the two
+{\tt ulong} arguments.
 
 The function {\tt u\_forprime\_next} with prototype
 
@@ -1840,8 +1847,8 @@ A $p$-adic number $z$ is represented as $p^vu$, where $u\in\Z_p$ is either $0$
 or a $p$-adic unit, and $u$ is defined modulo $p^d$, i.e., is of the form
 $u=a_0+a_1p+a_2p^2+\cdots+a_{d-1}p^{d-1}+O(p^d)$. The Library functions
 {\tt padic\_p}, {\tt padic\_pd}, {\tt padic\_u}, {\tt precp}, and {\tt valp}
-return respectively $p$, $p^d$, $u$, $d$, and $v$. Analogous to the
-Library version of $O(X^e)$ is {\tt zeroser(v, e)}, the Library version
+return respectively $p$, $p^d$, $u$, $d$, and $v$. Analogously to the
+Library version of $O(X^e)$ being {\tt zeroser(v, e)}, the Library version
 of $O(p^e)$ is {\tt zeropadic(p, e)}.
 
 We will not give explicitly examples with $p$-adic numbers, but simply mention
@@ -1960,7 +1967,7 @@ $xy$, $y$, $x$, and $1$ are $\Q$-linearly dependent, which is done
 with the function {\tt lindep} in {\tt GP}, or {\tt lindep0} in the Library.
 Recall that the {\tt GP} {\tt lindep} has a second {\tt flag} argument, by
 default $0$, if we want to specify some accuracy to check linear dependence,
-and we will use this default in {\tt lindep0}. We will also use a trick
+so we will also use this flag in {\tt lindep0}. We will also use a trick
 suggested by Bill to add an irrational number to the list to check for
 correctness of the {\tt lindep} output. This number must of course not
 be related to the inputs. We are going to use Euler's constant $\gamma$
@@ -1977,12 +1984,12 @@ iscomplextype(GEN z)
 }
 
 static GEN
-fracdep_i(GEN x, GEN y, long prec)
+fracdep_i(GEN x, GEN y, long flag, long prec)
 {
    GEN V, a, b, c, d, X, N, D;
    if (!iscomplextype(x) || !iscomplextype(y))
      pari_err_TYPE("fracdep", mkvec2(x, y));
-   V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), 0);
+   V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
    c = gel(V, 2); d = gel(V, 3); a = gneg(gel(V, 4)); b = gneg(gel(V, 5));
@@ -2012,7 +2019,7 @@ also print the offending arguments.
 Finally, we use the function {\tt signe} on the variable {\tt a} because
 we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}.
 {\tt signe} may crash on other types, in that case use the more general
-{\tt gsigne} which tries to give a sign to an object of any sign.
+{\tt gsigne} which tries to give a sign to an object of any sign
 (note that this French name is used in part to avoid using {\tt sign}, which
 could be used on C {\tt long}s in certain cases). In fact, because of this
 guarantee, we could also use {\tt negi} instead of {\tt gneg} in the
@@ -2021,7 +2028,7 @@ definition of {\tt a} and {\tt b}.
 We can now easily write the vector version in a recursive manner:
 \begin{verbatim}
 GEN
-fracdep(GEN Vx, GEN Vy, long prec)
+fracdep(GEN Vx, GEN Vy, long flag, long prec)
 {
   pari_sp av = avma;
   GEN vres;
@@ -2030,7 +2037,7 @@ fracdep(GEN Vx, GEN Vy, long prec)
   {
     lv = lg(Vx); vres = cgetg(lv, t_VEC);
     for (i = 1; i < lv; i++)
-      gel(vres, i) = fracdep(gel(Vx, i), Vy, prec);
+      gel(vres, i) = fracdep(gel(Vx, i), Vy, flag, prec);
   }
   else
   {
@@ -2038,9 +2045,9 @@ fracdep(GEN Vx, GEN Vy, long prec)
     {
       lv = lg(Vy); vres = cgetg(lv, t_VEC);
       for (i = 1; i < lv; i++)
-        gel(vres, i) = fracdep(Vx, gel(Vy, i), prec);
+        gel(vres, i) = fracdep(Vx, gel(Vy, i), flag, prec);
     }
-    else vres = fracdep_i(Vx, Vy, prec);
+    else vres = fracdep_i(Vx, Vy, flag, prec);
         /* Now Vx and Vy should be scalars */
   }
   return gc_GEN(av, vres);
@@ -2050,14 +2057,16 @@ fracdep(GEN Vx, GEN Vy, long prec)
 As usual, if you have included it in the Library tree, for instance in the
 file {\tt src/basemath/bibli1.c} which already contains {\tt lindep},
 you can use this function from {\tt GP} after typing
-{\tt install(fracdep, GGp);}. But we want to do more, and install it in
-our version of the library without needing to do any {\tt install}.
+{\tt install(fracdep, "GGD0,L,p");}, where we recall that {\tt D0,L,} means that
+the third argument is a long which defaults to $0$ if it is not given.
+But we want to do more, and install it in our version of the library without
+needing to do any {\tt install}.
 
 For this, you need to do all of the following:
 
 \begin{enumerate}
 \item Add the name of the function with all declarations
-  (here {\tt GEN fracdep(GEN Vx, GEN Vy, long prec);}) in the file
+  (here {\tt GEN fracdep(GEN Vx, GEN Vy, long flag, long prec);}) in the file
   {\tt src/headers/paridecl.h}, if possible near similar functions,
   in the present case near {\tt lindep0}.
 \item Create a description file having the {\tt GP} name of your function,
@@ -2078,12 +2087,13 @@ it can easily be taken as a template.
 Function: fracdep
 Section: linear_algebra
 C-Name: fracdep
-Prototype: GGp
-Help: fracdep(x,y): look whether y is a reasonably simple expression of
+Prototype: GGD0,L,p
+Help: fracdep(x,y,{flag=0}): look whether y is a reasonably simple expression of
  the form (ax+b)/(cx+d), return 0 otherwise. x and y can be either scalars
  or vectors.
 Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, return $0$
- otherwise. $x$ and $y$ can be either scalars or vectors.
+ otherwise. $x$ and $y$ can be either scalars or vectors. \kbd{flag} is as in
+ \kbd{lindep}.
 
   \bprog
   ? fracdep(zeta(2),Pi^2)
@@ -2376,8 +2386,8 @@ It is good programming practice to use names starting with underscore
 ``{\tt \_}'' for auxiliary functions such as this, which people do not
 want to see outside the source code.
 
-The program for the function $M(s)$ (which will call with a longer name)
-is then simply
+The program for the function $M(s)$ (for which we will use a longer
+name) is then simply
 \begin{verbatim}
 GEN
 MellinBesselK0(GEN s, long prec)
@@ -2641,7 +2651,7 @@ _auxriemann(void *E, GEN gN, long prec)
   GEN f0 = closure_callgen1prec(F, gen_0, prec);
   GEN f1 = closure_callgen1prec(F, gen_1, prec);
   GEN S = gdivgs(gsub(f0, f1), 2*N);
-  return riemannsum((GEN)E, N, prec);
+  return gadd(S, riemannsum((GEN)E, N, prec));
 }
 
 GEN
