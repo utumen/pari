@@ -31,7 +31,7 @@ Help:
 Function: _PicLiftTors_Chart_worker
 Section: programming/internals
 C-Name: PicLiftTors_Chart_worker
-Prototype: GGGGGGGGGLGUG
+Prototype: GGGGGGGGGLGUGL
 Help:
 
 Function: _PicLift_worker

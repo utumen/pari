@@ -1997,7 +1997,7 @@ PicChart(GEN J, GEN W, ulong P0, GEN P1, long c) /* /!\ Not Galois-equivariant !
   K = matkerpadic(K,T,pe,p,e);
   if(lg(K)!=2)
   {
-    pari_printf("Genericity 1 failed in PicChart\n");
+    if(DEBUGLEVEL>=2) pari_printf("Genericity 1 failed in PicChart\n");
     return gc_NULL(av);
   }
   s = FqM_FqC_mul(W,gel(K,1),T,pe); /* Generator of L(2D0-D-C) */
@@ -3149,7 +3149,7 @@ PicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long 
 }
 
 GEN
-PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN KM, GEN pe1, GEN pe21, long e21, GEN c0, ulong P0, GEN P1)
+PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN KM, GEN pe1, GEN pe21, long e21, GEN c0, ulong P0, GEN P1, long org_is_0)
 { /* Not stack-clean */
   pari_sp av=avma,avU;
   GEN T,p,pe2;
@@ -3165,7 +3165,7 @@ PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN K
   gel(res,1) = U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
   avU = avma;
   W = PicInflate_U(J,U,I);
-  W = PicMul(J,W,l,0);
+  W = PicMul(J,W,l,org_is_0?0:2);
   W = gerepileupto(avU,W);
   /* Mul by l, get coordinates, and compare them to those of W0 */
   c = PicChart(J,W,P0,P1,1);
@@ -3232,7 +3232,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
   GEN randseed,vFixedParams,worker,done;
   long pending,workid;
   ulong r,i,j,n;
-	int org_is_0;
+	long org_is_0;
 
 	if(l && gequal0(l))
 		l = NULL;
@@ -3353,7 +3353,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
       	if(DEBUGLEVEL>=2) printf("piclifttors by chart\n");
       	Clifts = cgetg(g+2,t_MAT);
       	Ulifts = cgetg(g+2,t_VEC);
-      	vFixedParams = cgetg(13,t_VEC);
+      	vFixedParams = cgetg(14,t_VEC);
       	randseed = cgetg(2,t_VEC);
       	av2 = av3 = avma;
       	while(1)
@@ -3365,11 +3365,11 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
           	for(;;)
           	{
             	if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of origin, P0=%lu\n",P0);
-            	c0 = PicChart(J,Worg,P0,NULL,0);
+            	if(P0>nZ+g-d0)
+                pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of origin");
+							c0 = PicChart(J,Worg,P0,NULL,0);
             	if(c0) break;
             	P0++;
-            	if(P0>nZ+g-d0)
-              	pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of origin");
           	}
           	c0 = gerepileupto(av3,c0);
           	/* Find indep set of rows to normalize */
@@ -3393,6 +3393,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
         	gel(vFixedParams,10) = c0;
         	gel(vFixedParams,11) = utoi(P0);
         	gel(vFixedParams,12) = P1;
+        	gel(vFixedParams,13) = stoi(org_is_0);
         	worker = snm_closure(is_entry("_PicLiftTors_Chart_worker"),vFixedParams);
         	pending = 0;
         	liftsOK = 1;
@@ -3426,8 +3427,6 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
           	if(DEBUGLEVEL>=3) printf("piclifttors: Changing chart\n");
           	P0++; /* New chart */
           	if(DEBUGLEVEL>=3) printf("P0=%lu\n",P0);
-          	if(P0>nZ+g-d0)
-            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of origin");
           	P0_tested = 0;
           	c0 = NULL; /* Coords of origin must be recomputed */
           	av3 = av2;
@@ -3437,7 +3436,6 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
         	n = lg(Ktors)-1;
         	if(n!=1)
         	{ /* l-tors is etale, so this can only happen if Chart is not diffeo - > change chart */
-          	P0++; /* New chart */
           	if(DEBUGLEVEL>=3)
           	{
             	printf("piclifttors: Dim ker tors = %ld (expected 1), changing charts\n",n);
@@ -3445,8 +3443,6 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
               	printf("nZ=%lu, g=%lu, d0=%lu\nP0=%lu\n",nZ,g,d0,P0);
           	}
           	P0++; /* New chart */
-          	if(P0>nZ+g-d0)
-            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of origin");
           	P0_tested = 0;
           	c0 = NULL; /* Coords of origin must be recomputed */
           	av3 = av2;
@@ -3474,7 +3470,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
         	{
           	if(DEBUGLEVEL>=3) pari_printf("piclifttors: Checking %Ps-tors\n",l);
           	W = PicInflate_U(J2,U2,NULL);
-          	if(!PicIsTors(J2,W,l))
+          	if(!(org_is_0?PicIsTors(J2,W,l):PicEq(J2,PicMul(J2,W,l,2),Worg)))
           	{
             	if(DEBUGLEVEL>=3) printf("Not actually l-torsion!!! Changing charts\n");
             	P0++;
