@@ -1557,6 +1557,24 @@ ZV_producttree(GEN xa)
 }
 
 GEN
+ZV_prodmod(GEN xa, GEN A, GEN xs, GEN S)
+{
+  long i, j, s = lg(S)-1;
+  GEN W = mkvec(gen_1);
+  for (i=s-1; i>=0; i--)
+  {
+    long lSi;
+    GEN Si = i ? gel(S,i): xs, Ai = i ? gel(A,i): xa;
+    GEN W2 = cgetg_copy(Si, &lSi);
+    for (j=1; j<lSi; j++)
+      gel(W2, j) =  odd(j) ? Fp_red(gel(W,(j+1)>>1), gel(Si,j))
+                           : Fp_mul(gel(Ai,j-1), gel(W,j>>1), gel(Si,j));
+    W = W2;
+  }
+  return W;
+}
+
+GEN
 ZMV_producttree(GEN xa)
 {
   long n = lg(xa)-1;
@@ -1579,6 +1597,24 @@ ZMV_producttree(GEN xa)
     gel(T, i) = t;
   }
   return T;
+}
+
+GEN
+ZMV_prodmod(GEN xa, GEN A, GEN xs, GEN S)
+{
+  long i, j, s = lg(S)-1;
+  GEN W = mkvec(gen_1);
+  for (i=s-1; i>=0; i--)
+  {
+    long lSi;
+    GEN Si = i ? gel(S,i): xs, Ai = i ? gel(A,i): xa;
+    GEN W2 = cgetg_copy(Si, &lSi);
+    for (j=1; j<lSi; j++)
+      gel(W2, j) =  odd(j) ? FpM_red(gel(W,(j+1)>>1), gel(Si,j))
+                           : FpM_mul(gel(Ai,j-1), gel(W,j>>1), gel(Si,j));
+    W = W2;
+  }
+  return W;
 }
 
 /* return [A mod P[i], i=1..#P], T = ZV_producttree(P) */
