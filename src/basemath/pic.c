@@ -5890,6 +5890,13 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
   return gerepilecopy(av,res);
 }
 
+GEN
+gpPicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
+{
+	GEN res = PicTorsBasis(J,l,Chi,Weil);
+	return res?res:gen_0;
+}
+
 /* GalRep */
 
 GEN

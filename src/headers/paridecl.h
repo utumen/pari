@@ -6899,7 +6899,7 @@ GEN SuperPicInit(GEN f, ulong m, GEN p, GEN AT, long e, GEN P12);
 GEN SmoothPicInit(GEN f, GEN p, GEN AT, long e, GEN P);
 GEN PicRandTors(GEN J, GEN l, GEN Chi, GEN Phi, GEN seed, long returnlpow);
 GEN PicTorsBasis_worker(GEN J, GEN l, GEN Chi, GEN Phi, GEN FRparams, GEN Lintests, GEN LinTestsNames, GEN seed);
-GEN PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil);
+GEN gpPicTorsBasis(GEN J, GEN l, GEN Chi, long Weil);
 GEN FpX_root_order_bound(GEN f, GEN p);
 GEN PicTorsGalRep(GEN J, GEN l, GEN Chi, long Weil);
 GEN ProjGalRep(GEN R);
