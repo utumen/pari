@@ -644,6 +644,10 @@ Flx_difftable(GEN P, ulong p)
 }
 
 static GEN
+FlxV_constant(GEN x)
+{ pari_APPLY_long(Flx_constant(gel(x,i))) }
+
+static GEN
 FlxV_Fl2_eval_pre(GEN V, GEN x, ulong D, ulong p, ulong pi)
 {
   long i, n = lg(V)-1;
@@ -1491,6 +1495,185 @@ hyperellchangecurve(GEN W, GEN C)
 /***                        genus2charpoly                                ***/
 /***                                                                      ***/
 /****************************************************************************/
+
+/* good reduction */
+
+static long
+Flx_genus2trace_naive(GEN H, ulong p)
+{
+  pari_sp av = avma;
+  ulong i, j;
+  long a, n = degpol(H);
+  GEN k = const_vecsmall(p, -1), d;
+  k[1] = 0;
+  for (i=1, j=1; i < p; i += 2, j = Fl_add(j, i, p))
+    k[j+1] = 1;
+  a = n == 5 ? 0: k[1+Flx_lead(H)];
+  d = FlxV_constant(Flx_difftable(H, p));
+  for (i=0; i < p; i++)
+  {
+    a += k[1+uel(d,n+1)];
+    if (n==6)
+      uel(d,7) = Fl_add(uel(d,7), uel(d,6), p);
+    uel(d,6) = Fl_add(uel(d,6), uel(d,5), p);
+    uel(d,5) = Fl_add(uel(d,5), uel(d,4), p);
+    uel(d,4) = Fl_add(uel(d,4), uel(d,3), p);
+    uel(d,3) = Fl_add(uel(d,3), uel(d,2), p);
+    uel(d,2) = Fl_add(uel(d,2), uel(d,1), p);
+  }
+  return gc_long(av, -a);
+}
+
+static GEN
+ZX_hyperellmat(GEN P, long x)
+{
+  pari_sp av = avma;
+  long i, c = signe(gel(P,2))==0, d = degpol(P), r = d-c;
+  GEN v, M = zeromatcopy(r,r);
+  for(i = 1; i <= r; i++)
+  {
+    GEN hi = gel(P,c+2+i);
+    gcoeff(M,r,r+1-i) =  mulis(hi,i-2*x);
+  }
+  v = mulis(shifti(gel(P,2+c),1), x);
+  for (i = 1; i <= r-1; i++)
+    gcoeff(M,i, i+1) = v;
+  return gc_GEN(av, M);
+}
+
+GEN ZMV_ZV_prodmod(GEN xa, GEN V, GEN xs, GEN S);
+
+GEN ZV_prodmod(GEN xa, GEN xs, GEN S);
+
+static GEN
+ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
+{
+  pari_sp av = avma;
+  GEN P0 = constant_coeff(P);
+  long i, c = signe(P0)==0, d = degpol(P), r = d-c, l = (B+1)>>1, g = (d-1)>>1;
+  GEN A, W, D = NULL;
+  forprime_t T;
+  ulong p;
+  A = cgetg(l+1,t_VEC);
+  for (i = 1; i <= l; i++)
+    gel(A,i) = c==1 ? ZX_hyperellmat(P, i)
+                    : ZM_mul(ZX_hyperellmat(P,2*i), ZX_hyperellmat(P,2*i-1));
+  A = gc_GEN(av, A);
+  W = gerepileupto(av, ZMV_ZV_prodmod(A,col_ei(r,r),Flc_to_ZC(S),TS));
+  u_forprime_init(&T, 3, B);
+  while((p=u_forprime_next(&T)))
+  {
+    long n = (p+1)>>1;
+    gel(W,n) = ZV_to_Flv(gtocolrev0(gel(W,n),g), p);
+  }
+  u_forprime_init(&T, 3, B);
+  if(c==1)
+  {
+    GEN A = cgetg(l+1,t_VEC);
+    for (i = 1; i <= l; i++)
+      gel(A,i) = utoi(2*i);
+    D = ZV_prodmod(A,Flc_to_ZC(S),TS);
+  }
+  while((p=u_forprime_next(&T)))
+  {
+    long n = (p+1)>>1;
+    if (c==1)
+      gel(W,n) = Flv_Fl_div(gel(W,n), umodiu(gel(D,n), p), p);
+    else if (kroiu(P0,p) == 1)
+      gel(W,n) = Flv_neg(gel(W,n), p);
+  }
+  return W;
+}
+
+static long
+Flm_tracefromfirstrow(GEN M1, GEN M2, GEN A, ulong p)
+{
+  pari_sp av = avma;
+  GEN T = Flv_invVandermonde(A,1,p);
+  ulong w11 = Fl_add(Fl_mul(ucoeff(T,1,1), uel(M1,1), p), Fl_mul(ucoeff(T,1,2), uel(M2,1), p), p);
+  ulong w21 = Fl_add(Fl_mul(ucoeff(T,2,1), uel(M1,1), p), Fl_mul(ucoeff(T,2,2), uel(M2,1), p), p);
+  ulong z = Fl_add(uel(M2,2), Fl_add(Fl_mul(uel(A,2), w11, p), Fl_mul(Fl_sqr(uel(A,2),p), w21, p), p), p);
+#if 0
+  ulong w12 = Fl_add(Fl_mul(ucoeff(T,1,1), uel(M1,2), p), Fl_mul(ucoeff(T,1,2), z, p), p);
+#endif
+  ulong w22 = Fl_add(Fl_mul(ucoeff(T,2,1), uel(M1,2), p), Fl_mul(ucoeff(T,2,2), z, p), p);
+  ulong t = Fl_add(w11,w22,p);
+  return gc_long(av, Fl_center(t,p,p>>1));
+}
+
+static GEN
+ZX_genus2ap(GEN P, long B)
+{
+  pari_sp av = avma;
+  GEN P1 = ZX_translate(P, gen_1);
+  GEN p0 = constant_coeff(P), p1 = constant_coeff(P1), p2;
+  long i, l = (B+1)>>1;
+  GEN S, TS, A, L;
+  GEN Pa, Pb, Ma, Mb;
+  forprime_t T;
+  ulong p;
+  S = const_vecsmall(l, 1);
+  u_forprime_init(&T, 3, B);
+  while((p=u_forprime_next(&T)))
+    S[(p+1)>>1] = p;
+  TS = ZV_producttree(S);
+  if (!signe(p0)==!signe(p1))
+  {
+    Pa = P; Pb = P1; A = mkvecsmall2(0,1);
+  } else
+  {
+    Pb = ZX_translate(P1, gen_1); p2 = constant_coeff(Pb);
+    if (!signe(p0)==!signe(p2))
+    {
+      Pa = P;  A = mkvecsmall2(0,2);
+    } else
+    {
+      Pa = P1; A = mkvecsmall2(0,1);
+    }
+  }
+  Ma = ZX_hyperellallmat(Pa, B, S,TS);
+  Mb = ZX_hyperellallmat(Pb, B, S,TS);
+  L = cgetg(l+1, t_VECSMALL);
+  for (i = 1; i <= l; i++)
+  {
+    ulong p = S[i];
+    L[i] = p==1 ? 0 : dvdiu(Pa,p) || dvdiu(Pb,p)
+         ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
+         : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i), A, p);
+  }
+  return gc_leaf(av, L);
+}
+
+static GEN
+direulergenus2(void *E, GEN p, long n)
+{
+  GEN VQ = (GEN) E, V=gel(VQ,1), Q=gel(VQ,2);
+  pari_sp av = avma;
+  GEN f;
+  if (n > 2)
+  {
+    f = RgX_recip(hyperellcharpoly(gmul(Q,gmodulo(gen_1, p))));
+    return gc_upto(av, RgXn_inv_i(f, n));
+  }
+  else
+  {
+    ulong pp = itou(p);
+    long t;
+    if (V)
+      t = V[(pp+1)>>1];
+    else
+      t = Flx_genus2trace_naive(ZX_to_Flx(Q, pp), pp);
+    return gc_upto(av, deg1pol(stoi(t), gen_1, 0));
+  }
+}
+
+GEN
+vecan_genus2(GEN an, long L)
+{
+  GEN Q = gel(an,1), bad = gel(an, 2);
+  GEN V = L>80000 ? ZX_genus2ap(Q, L): NULL;
+  return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2, stoi(L), NULL, bad);
+}
 
 /* Half stable reduction */
 

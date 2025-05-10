@@ -151,7 +151,6 @@ void gen_inccrt_i(const char *str, GEN worker, GEN dB, long n, long mmin,
 GEN  direllnf_worker(GEN P, ulong X, GEN E);
 GEN  dirartin_worker(GEN P, ulong X, GEN nf, GEN G, GEN V, GEN aut);
 GEN  direllsympow_worker(GEN P, ulong X, GEN E, ulong m);
-GEN  dirgenus2_worker(GEN P, ulong X, GEN Q);
 GEN  dirhgm_worker(GEN P, ulong X, GEN hgm, GEN t);
 GEN  pardireuler(GEN worker, GEN a, GEN b, GEN c, GEN Sbad);
 GEN  FpM_ratlift_worker(GEN A, GEN mod, GEN B);
@@ -787,6 +786,7 @@ GEN     ZlXQX_hyperellpadicfrobenius(GEN H, GEN T, ulong p, long n);
 GEN     hyperellextremalmodels(GEN F, long g, GEN p);
 GEN     genus2_eulerfact(GEN P, GEN p, long ra, long rt);
 GEN     genus2_eulerfact2(GEN F, GEN PQ);
+GEN     vecan_genus2(GEN an, long L);
 
 /* intnum.c */
 
