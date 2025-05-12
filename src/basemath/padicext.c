@@ -65,10 +65,12 @@ GEN
 makeRv(GEN T, GEN p)
 {
   pari_sp av = avma;
-  GEN fa, Tmodp;
+  GEN fa, Tmodp, U;
   Tmodp = FpX_red(T,p);
   fa = FpX_factor_squarefree(Tmodp,p);
-  return gerepilecopy(av,makeRv_i(T, gel(fa,lg(fa)-1), p, Tmodp));
+  U = gel(fa,lg(fa)-1);
+  if (gequal(U,T)) U = ZX_Z_add(U,p);
+  return gc_GEN(av,makeRv_i(T, U, p, Tmodp));
 }
 
 static GEN
@@ -104,7 +106,7 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
   pari_printf("k=%d v=%d\n", k, v);
   pk = powiu(p,k);
   pari_printf("pk=%Ps\n",pk);
-  if (!v) return gerepileupto(av, FpX_rem(x, Rv_get_T(Rv), pk));
+  if (!v) return gc_upto(av, FpX_rem(x, Rv_get_T(Rv), pk));
   x = FpX_rem(x, Rv_get_T(Rv), mulii(pk,p));
   pari_printf("initial red: %Ps\n",x);
   piv = FpX_powu(Rv_get_pi(Rv),v,p); //TODO could give as argument?
@@ -114,7 +116,7 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
   pari_printf("r=%Ps\n", r);
   pari_printf("q mod piv=%Ps\n", FpX_rem(q,piv,p));
   r = ZX_add(r, ZX_Z_mul(FpX_rem(q,piv,p),pk));
-  return gerepilecopy(av, r);
+  return gc_GEN(av, r);
 }
 
 GEN
@@ -161,7 +163,7 @@ Rv_inv1(GEN Rv, GEN x, ulong k)
   GEN u, q;
   val = Rv_val_i(Rv, x, &u, &q);
   if (val) { set_avma(av); return NULL; }
-  return gerepileupto(av, ZpXQ_invlift(x,u,Rv_get_T(Rv),Rv_get_p(Rv),k));
+  return gc_upto(av, ZpXQ_invlift(x,u,Rv_get_T(Rv),Rv_get_p(Rv),k));
 }
 
 /* inverse of unit mod pi^prec, NULL if not invertible */
@@ -227,7 +229,7 @@ Rv_valrem(GEN Rv, GEN x, GEN* u, ulong prec, int left)
 {
   pari_sp av = avma;
   ulong val = Rv_valrem_i(Rv, x, u, prec, left);
-  gerepileall(av,1,u);
+  gc_all(av,1,u);
   return val;
 }
 
