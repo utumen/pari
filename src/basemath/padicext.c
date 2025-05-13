@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /*
  * init: (T, U, pi, p, [e,f], T mod p)
+ * - p prime number
  * - T, U monic ZX
  * - U irreducible mod p of degree f
  * - T = U^e mod p
@@ -103,6 +104,7 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
 {
   pari_sp av = avma;
   GEN p = Rv_get_p(Rv), pk, q, r, piv;
+  if (!k && !v) return pol_0(varn(Rv_get_T(Rv)));
   pari_printf("k=%d v=%d\n", k, v);
   pk = powiu(p,k);
   pari_printf("pk=%Ps\n",pk);
