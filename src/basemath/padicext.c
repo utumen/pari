@@ -74,15 +74,16 @@ makeRv(GEN T, GEN p)
   return gc_GEN(av,makeRv_i(T, U, p, Tmodp));
 }
 
+/* TODO: move somewhere else */
 static GEN
 ZX_Z_divrem(GEN x, GEN n, GEN* r)
 {
   GEN q;
   long i, l = lg(x);
-  pari_printf("divrem: pol=%Ps n=%Ps\n", x, n);
-  pari_printf("type(x)==t_POL? %d\n", typ(x)==t_POL);
-  pari_printf("deg(x): %d\n", degree(x));
-  pari_printf("lg(x): %d\n", lg(x));
+  //pari_printf("divrem: pol=%Ps n=%Ps\n", x, n);
+  //pari_printf("type(x)==t_POL? %d\n", typ(x)==t_POL);
+  //pari_printf("deg(x): %d\n", degree(x));
+  //pari_printf("lg(x): %d\n", lg(x));
   if (l<=1)
   {
     *r = pol_0(varn(x));
@@ -105,18 +106,18 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
   pari_sp av = avma;
   GEN p = Rv_get_p(Rv), pk, q, r, piv;
   if (!k && !v) return pol_0(varn(Rv_get_T(Rv)));
-  pari_printf("k=%d v=%d\n", k, v);
+  //pari_printf("k=%d v=%d\n", k, v);
   pk = powiu(p,k);
-  pari_printf("pk=%Ps\n",pk);
+  //pari_printf("pk=%Ps\n",pk);
   if (!v) return gc_upto(av, FpX_rem(x, Rv_get_T(Rv), pk));
   x = FpX_rem(x, Rv_get_T(Rv), mulii(pk,p));
-  pari_printf("initial red: %Ps\n",x);
+  //pari_printf("initial red: %Ps\n",x);
   piv = FpX_powu(Rv_get_pi(Rv),v,p); //TODO could give as argument?
-  pari_printf("piv=%Ps\n", piv);
+  //pari_printf("piv=%Ps\n", piv);
   q = ZX_Z_divrem(x, pk, &r);
-  pari_printf("q=%Ps\n", q);
-  pari_printf("r=%Ps\n", r);
-  pari_printf("q mod piv=%Ps\n", FpX_rem(q,piv,p));
+  //pari_printf("q=%Ps\n", q);
+  //pari_printf("r=%Ps\n", r);
+  //pari_printf("q mod piv=%Ps\n", FpX_rem(q,piv,p));
   r = ZX_add(r, ZX_Z_mul(FpX_rem(q,piv,p),pk));
   return gc_GEN(av, r);
 }
@@ -129,22 +130,26 @@ Rv_red(GEN Rv, GEN x, ulong val)
 }
 
 /* valuation
- * + u mod p where a*u=p^k*pi^v
+ * + u mod p such that (a/p^k)*u = pi^v mod p
  * + q = a/p^k
  * assume deg(x) < deg(T)
  */
 static ulong
 Rv_val_i(GEN Rv, GEN x, GEN* u, GEN* q)
 {
-  ulong k = ULONG_MAX, i;
-  GEN p = Rv_get_p(Rv), d;
+  ulong k = ULONG_MAX, i, degd;
+  GEN p = Rv_get_p(Rv), d, c;
   if (gequal0(x)) return ULONG_MAX;
   for (i=2; i<lg(x); i++)
     if (signe(gel(x,i))) k = minuu(k,Z_pval(gel(x,i),p));
   if (k) *q = ZX_Z_divexact(x, powiu(p,k));
   else   *q = x;
   d = FpX_extgcd(Rv_get_Tmodp(Rv), *q, p, NULL, u);
-  return k*Rv_get_e(Rv) + degree(d)/Rv_get_f(Rv);
+  /* d not necessarily monic */
+  degd = degree(d);
+  c = gel(d,2+degd); /* leading coefficient */
+  if (u && !gequal1(c)) *u = FpX_Fp_div(*u,c,p);
+  return k*Rv_get_e(Rv) + degd/Rv_get_f(Rv);
 }
 
 ulong
@@ -168,7 +173,8 @@ Rv_inv1(GEN Rv, GEN x, ulong k)
   return gc_upto(av, ZpXQ_invlift(x,u,Rv_get_T(Rv),Rv_get_p(Rv),k));
 }
 
-/* inverse of unit mod pi^prec, NULL if not invertible */
+/* assume prec > 0 and deg(x) < deg(T)
+ * inverse of unit mod pi^prec, NULL if not invertible */
 GEN
 Rv_inv(GEN Rv, GEN x, ulong prec)
 {
@@ -176,17 +182,13 @@ Rv_inv(GEN Rv, GEN x, ulong prec)
   return Rv_inv1(Rv, x, prec/e + ((prec%e)?1:0));
 }
 
-/* valuation val = k*e+v
- * + u s.t. a = u*p^k*pi^v mod pi^prec
- *          a*u = p^k*pi^v mod pi^prec if left
- */
 static ulong
 Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
 {
   ulong val, v, e, ku, precu;
   GEN ul, ur, q, p, pi, T, pku;
 
-  val = Rv_val_i(Rv, x, u, &q); //a*u = p^k*pi^v, u mod p, a = q*p^k
+  val = Rv_val_i(Rv, x, u, &q); /* x*u = p^k*pi^v, u mod p, x = q*p^k */
   if (prec <= val)
   {
     *u = pol_1(varn(Rv_get_T(Rv)));
@@ -205,9 +207,9 @@ Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
   /* v>0 => e>1 */
   p = Rv_get_p(Rv);
   T = Rv_get_T(Rv);
-  ku = precu/e;
+  ku = precu/e + 1; /* we will divide by p: need +1 p-adic prec */
   if (precu%e) ku++;
-  if (ku<=1)
+  if (e-v >= precu)
   {
     if (!left) *u = FpXQ_inv(*u, T, p);
     return val;
@@ -217,15 +219,22 @@ Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
   ul = FpX_powu(pi, e, pku);
   ul = ZX_sub(ul, T);
   ul = ZX_Z_divexact(ul, p);
+  /* pi^e == ul*p */
   ur = FpX_powu(pi, e-v, pku);
   ur = FpXQ_mul(ur, q, T, pku);
   ur = ZX_Z_divexact(ur, p);
+  /* pi^e*x == p^{k+1}*pi^v */
   if (left) ur = Rv_inv1(Rv, ur, ku);
   else      ul = Rv_inv1(Rv, ul, ku);
   *u = FpXQ_mul(ur, ul, T, pku);
   return val;
 }
 
+/* assume deg(x) < deg(T)
+ * valuation val = k*e+v
+ * + u s.t. a = u*p^k*pi^v mod pi^prec
+ *          a*u = p^k*pi^v mod pi^prec if left
+ */
 ulong
 Rv_valrem(GEN Rv, GEN x, GEN* u, ulong prec, int left)
 {
