@@ -751,6 +751,27 @@ fracdep(GEN Vx, GEN Vy, long flag, long prec)
   return gc_GEN(av, vres);
 }
 
+static GEN
+fracdepnew_i(GEN Vx, GEN Vy, long flag, long prec)
+{
+  GEN x;
+  if (typ(Vx) == t_VEC)
+  { x = Vx; pari_APPLY_same(fracdep(gel(x, i), Vy, flag, prec)); }
+  else
+  {
+    if (typ(Vy) == t_VEC)
+    { x = Vy; pari_APPLY_same(fracdep(Vx, gel(x, i), flag, prec)); }
+    else return fracdep_i(Vx, Vy, flag, prec);
+  }
+}
+
+GEN
+fracdepnew(GEN Vx, GEN Vy, long flag, long prec)
+{
+  pari_sp av = avma;
+  return gc_GEN(av, fracdepnew_i(Vx, Vy, flag, prec));
+}
+
 GEN
 harmonicr(ulong n, long prec)
 {

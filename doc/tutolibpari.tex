@@ -1922,7 +1922,7 @@ static GEN
 mygexpveccol(GEN x, prec)
 { pari_APPLY_same(mygexp(gel(x, i), prec)); }
 \end{verbatim}
-which will product the exactly the same effect as above, keeping the same
+which will produce exactly the same effect as above, keeping the same
 type (usually {\tt t\_VEC} or {\tt t\_COL}), or
 \begin{verbatim}
 static GEN
@@ -2009,7 +2009,7 @@ but meaning something completely different, viz., not real, so we name
 {\tt t\_INT}, {\tt t\_REAL}, or {\tt t\_FRAC}.
 
 Second, since type errors in functions are so common,
-there is the new error handling function {\tt pari\_err\_TYPE} as above,
+there exists an error handling function {\tt pari\_err\_TYPE} as above,
 whose first argument is a string, typically the function name, and the
 second is a {\tt GEN}, the offending argument of the function (since we
 don't know if it is {\tt x} or {\tt y} which offends, we give both).
@@ -2017,13 +2017,13 @@ If we had used {\tt pari\_err(e\_MISC,...)}, it would have been awkward to
 also print the offending arguments.
 
 Finally, we use the function {\tt signe} on the variable {\tt a} because
-we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}.
-{\tt signe} may crash on other types, in that case use the more general
-{\tt gsigne} which tries to give a sign to an object of any sign
+we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}
+(in fact, because of this guarantee, we could also use {\tt negi} instead of
+{\tt gneg} in the definition of {\tt a} and {\tt b}). Indeed, the macro
+{\tt signe} may crash on other types, so in that case use the more general
+function {\tt gsigne} which tries to give a sign to an object of any sign
 (note that this French name is used in part to avoid using {\tt sign}, which
-could be used on C {\tt long}s in certain cases). In fact, because of this
-guarantee, we could also use {\tt negi} instead of {\tt gneg} in the
-definition of {\tt a} and {\tt b}.
+could be used on C {\tt long}s in certain cases).
 
 We can now easily write the vector version in a recursive manner:
 \begin{verbatim}
@@ -2709,7 +2709,7 @@ Next, note that the 0 which follows the name means that {\tt iswolstenfast}
 does not need extra data (we will see a slightly more complicated example
 below).
 
-Finally, note is that {\tt forprime\_next} returns
+Finally, note that {\tt parforprime\_next} returns
 a two component vector, the first being the prime, and the second,
 the evaluation of the given function at that prime, both given as {\tt GEN}s.
 
