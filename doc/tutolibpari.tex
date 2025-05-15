@@ -266,7 +266,8 @@ argument.
   Library mode, we use {\tt pari\_err\_DOMAIN} which has a slightly
   more complicated but almost self-explanatory syntax such as:
 \begin{verbatim}
-if (N <= 3) pari_err_DOMAIN("somos4", "argument", "<=", utoi(3), utoi(N));
+if (N <= 3)
+  pari_err_DOMAIN("somos4", "argument", "<=", utoi(3), utoi(N));
 \end{verbatim}
 Note that {\tt utoi} is the function transforming a C {\tt ulong} into
 a {\tt Pari} {\tt GEN} of type {\tt t\_INT}. We will see a much more detailed
@@ -351,7 +352,7 @@ tutorial we will only mention a few.
   always integral for $k\ge8$.
 \end{enumerate}
 
-\section{Next Example: Computation of an Infinite Series}
+\section{Example: Computation of an Infinite Series}
 
 You probably know that {\tt Pari/GP} has very powerful numerical summation
 and integration programs such as {\tt sumnum} and {\tt intnum}. Our goal in
@@ -524,7 +525,7 @@ to write {\tt z=mkcomplex(a, b)}. The completely explicit method would be
 to use explicitly the internal structure of complex numbers as follows:
 \begin{verbatim}
 z = cgetg(3, t_COMPLEX);
-gel(z,1) = a; gel(z, 2) = b;
+gel(z, 1) = a; gel(z, 2) = b;
 \end{verbatim}
 
 Although semantically correct, it would be \emph{very bad} practice to write
@@ -681,7 +682,7 @@ We can do something more elegant than that by using the function
 {\tt gc\_needed}: we write:
 
 \begin{verbatim}
-if(gc_needed(av2, 1) gc_all(av2, 2, &qn, &S);
+if(gc_needed(av2, 1)) gc_all(av2, 2, &qn, &S);
 \end{verbatim}
 
 This instruction says that if $50\%$ of the stack is full, one should do
@@ -717,7 +718,7 @@ Library under the name {\tt cxEk}, which must be installed under {\tt GP}
 or accessed using the {\tt GP} function {\tt elleisnum}, which however
 multiplies the result by suitable constants.
 
-\section{Next Example: Gegenbauer Polynomials}\label{sec:gegen}
+\section{Example: Gegenbauer Polynomials}\label{sec:gegen}
 
 There exist many preprogrammed polynomial families in {\tt Pari/GP} such as
 {\tt pollegendre}, {\tt polchebyshev}, {\tt polhermite}, etc...
@@ -780,7 +781,7 @@ loop used to perform the summation has the variable k going up to {\tt n/2},
 but remember that in C, {\tt n/2} is computed as the integer part of {\tt n/2},
 while in {\tt GP}, {\tt n/2} would be a fraction if {\tt n} is odd, so we
 needed to write {\tt n$\backslash$2} in the {\tt GP} script (in fact {\tt n/2}
-would also have worked, but less elegant).
+would also have worked, but would have been less elegant).
 
 In the program we meet several new functions: first {\tt mpfact}, which is the
 ordinary factorial function giving an \emph{integer}, i.e., a {\tt t\_INT}. Very
@@ -796,15 +797,15 @@ working accuracy, so {\tt gpow} has three variables
 {\tt gpow(GEN x, GEN y, long prec)}.
 But when $y$ is a C {\tt long}, we compute $x^y$ by the binary powering algorithm,
 so there is no need for {\tt prec}, and the prototype for {\tt gpowgs} is thus
-simply {\tt gpowgs(GEN x, long y)} (if $y$ is a {\tt t\_INT}, one also
+simply {\tt GEN gpowgs(GEN x, long y)} (if $y$ is a {\tt t\_INT}, one also
 uses the binary powering algorithm, so {\tt prec} is ignored, and you may
-write {\tt gpow(GEN x, GEN y, 0)}, or better, use the specific function
+write {\tt gpow(x, y, 0)}, or better, use the specific function
 {\tt powgi}).
 
 Concerning the necessity of a {\tt prec}
 variable, a useful hint: in some cases, even though a function may
 \emph{require} a precision variable such as {\tt prec}, we may want either
-to ignore it completely, or to perform the computation to low accuracy
+to ignore it completely, or to perform the computation at low accuracy
 (typical example: using a nontrivial formula you want to compute the number of
 terms necessary to obtain a certain accuracy in a computation. You could do
 the computation using C {\tt double}, but you can also do it in the Library
@@ -889,8 +890,16 @@ that {\tt v} is its main variable (or of course {\tt v = -1}), \emph{and} that
 {\tt gel(P, n + 2)}, since a {\tt t\_POL} has \emph{two} codewords
 (the second codeword contains two items of information: first and foremost
 the variable number {\tt v}, and second, a bit indicating whether the
-polynomial is identically 0 or not). For instance, the {\tt pol\_x} function is
-programmed as follows:
+polynomial is identically 0 or not). The advantage of using {\tt gel} is that
+it avoids unnecessary copies, contrary to {\tt polcoef}, but you must be
+careful that \emph{all} the conditions stated above are satisfied, otherwise
+you will certainly get segfaults. So do \emph{not} use it unless you know what
+you are doing.
+
+Note that the function {\tt GEN polcoef\_i(GEN P, long n, long v)} does this
+for you.
+
+For instance, the {\tt pol\_x} function is programmed as follows:
 
 \begin{verbatim}
 GEN
@@ -904,11 +913,6 @@ pol_x(long v)
   return p;
 }
 \end{verbatim}
-
-The advantage of using {\tt gel} is that it avoids unnecessary copies, contrary
-to {\tt polcoef}, but you must be careful that \emph{all} the conditions
-stated above are satisfied, otherwise you will certainly get segfaults.
-So do \emph{not} use it unless you know what you are doing.
 
 This is as good a time as any to give the list of accessors to the components
 of types of {\tt GEN's}, including many that we have not met:
@@ -1043,7 +1047,7 @@ limited.
 
 \smallskip
 
-\section{Next Examples: Divisors, Factoring}
+\section{Examples: Divisors, Factoring}
 
 After all, initially {\tt Pari} was designed to help number theorists,
 so we are going to give a few easy examples coming from number theory,
@@ -1190,7 +1194,7 @@ note the functions {\tt gtodouble} which tries if possible to convert a
 only has 53). These names are historical (I am responsible), and
 {\tt dbltor} should have probably been called {\tt doubletor} to be consistent.
 
-\section{Next Example: Wolstenholme Primes}\label{sec:wolsten}
+\section{Example: Wolstenholme Primes}\label{sec:wolsten}
 
 In the Library there are of course C equivalents of the {\tt GP} functions
 involving primes, such as {\tt nextprime}, {\tt isprime}, etc... More subtle
@@ -1423,7 +1427,7 @@ we have the simple recursions with no inversions: $q_n=a_nq_{n-1}$ and
 $p_n=a_np_{n-1}+q_{n-1}$. Write a Library program implementing this idea
 for $a_i=1/i^3$ for $p/6<i<p/4$, using {\tt Fl\_xxx} instructions.
 
-\section{Next Example: Bernoulli Numbers}
+\section{Example: Bernoulli Numbers}
 
 Considering their importance, Bernoulli numbers have always been implemented
 in the Library, for instance by {\tt bernfrac} and {\tt bernvec}, which have
@@ -1946,7 +1950,7 @@ Concerning the final type {\tt t\_MAT}, one could try to write a program for the
 exponential of a matrix, and not simply an element-wise exponentiation, but
 we will not do this here.
 
-\section{Next Example: Adding a Function to the Library}
+\section{Adding a Function to the Library}
 
 We are now going to implement a small useful function which would deserve to
 be in the library, and explain how to add it so that it becomes part
@@ -2085,12 +2089,12 @@ Function: fracdep
 Section: linear_algebra
 C-Name: fracdep
 Prototype: GGD0,L,p
-Help: fracdep(x,y,{flag=0}): look whether y is a reasonably simple expression of
- the form (ax+b)/(cx+d), return 0 otherwise. x and y can be either scalars
- or vectors.
-Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, return $0$
- otherwise. $x$ and $y$ can be either scalars or vectors. \kbd{flag} is as in
- \kbd{lindep}.
+Help: fracdep(x,y,{flag=0}): look whether y is a reasonably simple
+ expression of the form (ax+b)/(cx+d), return 0 otherwise. x and y
+ can be either scalars or vectors.
+Doc: look whether $y=(ax+b)/(cx+d)$ for reasonable $(a,b,c,d)$, and
+ return $0$ otherwise. $x$ and $y$ can be either scalars or vectors.
+ \kbd{flag} is as in \kbd{lindep}.
 
   \bprog
   ? fracdep(zeta(2),Pi^2)
