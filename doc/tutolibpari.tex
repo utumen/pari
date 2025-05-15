@@ -361,7 +361,8 @@ the sum of a sufficiently rapidly convergent series, so that {\tt sumnum}
 is not necessary, but the more simple minded {\tt suminf} (which sums the
 terms until they are sufficiently small) suffices.
 
-Consider the function of a complex variable
+Consider the function of a complex variable $\tau$ with $\Im(\tau)>0$
+defined by
 $$E_2(\tau)=1-24\sum_{n\ge1}\dfrac{nq^n}{1-q^n}\;,\text{\quad where\quad}q=e^{2\pi i\tau}\;.$$
 Even if you do not know the theory of modular forms or elliptic functions,
 you should know that this function is of great importance.
@@ -509,8 +510,8 @@ $E_2(i)=3/\pi$.
   quantity. Type {\tt ??bernfrac} under {\tt GP} to see how to call the
   $k$-th Bernoulli number $B_k$.
 \item Improve your program by replacing $q^n/(1-q^n)$ by $1/(q^{-n}-1)$.
-\item For a few complex values of $\tau$, check for instance that
-  $E_4(\tau)^2=E_8(\tau)$ and $E_4(\tau)E_6(\tau)=E_{10}(\tau)$.
+\item For a few complex values of $\tau$ with $\Im(\tau)>0$, check for
+  instance that $E_4(\tau)^2=E_8(\tau)$ and $E_4(\tau)E_6(\tau)=E_{10}(\tau)$.
 \end{enumerate}
 
 For this last question, you will of course write simple {\tt GP} commands.
@@ -2025,32 +2026,28 @@ function {\tt gsigne} which tries to give a sign to an object of any sign
 (note that this French name is used in part to avoid using {\tt sign}, which
 could be used on C {\tt long}s in certain cases).
 
-We can now easily write the vector version in a recursive manner:
+We can now easily write the vector version in a recursive manner, using
+the {\tt pari\_APPLY\_same} function seen above:
 \begin{verbatim}
+GEN fracdep(GEN Vx, GEN Vy, long flag, long prec);
+
+static GEN
+fracdep_left(GEN x, GEN Vy, long flag, long prec)
+{ pari_APPLY_same(fracdep(gel(x, i), Vy, flag, prec)); }
+
+static GEN
+fracdep_right(GEN Vx, GEN x, long flag, long prec)
+{ pari_APPLY_same(fracdep(Vx, gel(x, i), flag, prec)); }
+
 GEN
 fracdep(GEN Vx, GEN Vy, long flag, long prec)
 {
   pari_sp av = avma;
-  GEN vres;
-  long lv, i;
-  if (typ(Vx) == t_VEC)
-  {
-    lv = lg(Vx); vres = cgetg(lv, t_VEC);
-    for (i = 1; i < lv; i++)
-      gel(vres, i) = fracdep(gel(Vx, i), Vy, flag, prec);
-  }
-  else
-  {
-    if (typ(Vy) == t_VEC)
-    {
-      lv = lg(Vy); vres = cgetg(lv, t_VEC);
-      for (i = 1; i < lv; i++)
-        gel(vres, i) = fracdep(Vx, gel(Vy, i), flag, prec);
-    }
-    else vres = fracdep_i(Vx, Vy, flag, prec);
-        /* Now Vx and Vy should be scalars */
-  }
-  return gc_GEN(av, vres);
+  GEN R;
+  if (typ(Vx) == t_VEC) R = fracdep_left(Vx, Vy, flag, prec);
+  else if (typ(Vy) == t_VEC) R = fracdep_right(Vx, Vy, flag, prec);
+  else R = fracdep_i(Vx,  Vy, flag, prec);
+  return gc_GEN(av, R);
 }
 \end{verbatim}
 

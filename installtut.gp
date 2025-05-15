@@ -39,7 +39,6 @@ install(mygexpveccol2,Gp);
 install(mygexpveccol3,Gp);
 install(mygexp,Gp);
 install(fracdep,"GGD0,L,p");
-install(fracdepnew,"GGD0,L,p");
 install(harmonicr,Lp);
 install(harmonicr1,Lp);
 install(harmonicr2,Lp);

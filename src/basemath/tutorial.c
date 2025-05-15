@@ -725,51 +725,25 @@ fracdep_i(GEN x, GEN y, long flag, long prec)
    return gdiv(N, D);
 }
 
+GEN fracdep(GEN Vx, GEN Vy, long flag, long prec);
+
+static GEN
+fracdep_left(GEN x, GEN Vy, long flag, long prec)
+{ pari_APPLY_same(fracdep(gel(x, i), Vy, flag, prec)); }
+
+static GEN
+fracdep_right(GEN Vx, GEN x, long flag, long prec)
+{ pari_APPLY_same(fracdep(Vx, gel(x, i), flag, prec)); }
+
 GEN
 fracdep(GEN Vx, GEN Vy, long flag, long prec)
 {
   pari_sp av = avma;
-  GEN vres;
-  long lv, i;
-  if (typ(Vx) == t_VEC)
-  {
-    lv = lg(Vx); vres = cgetg(lv, t_VEC);
-    for (i = 1; i < lv; i++)
-      gel(vres, i) = fracdep(gel(Vx, i), Vy, flag, prec);
-  }
-  else
-  {
-    if (typ(Vy) == t_VEC)
-    {
-      lv = lg(Vy); vres = cgetg(lv, t_VEC);
-      for (i = 1; i < lv; i++)
-        gel(vres, i) = fracdep(Vx, gel(Vy, i), flag, prec);
-    }
-    else vres = fracdep_i(Vx, Vy, flag, prec);
-        /* Now Vx and Vy should be scalars */
-  }
-  return gc_GEN(av, vres);
-}
-
-static GEN
-fracdepnew_i(GEN Vx, GEN Vy, long flag, long prec)
-{
-  GEN x;
-  if (typ(Vx) == t_VEC)
-  { x = Vx; pari_APPLY_same(fracdep(gel(x, i), Vy, flag, prec)); }
-  else
-  {
-    if (typ(Vy) == t_VEC)
-    { x = Vy; pari_APPLY_same(fracdep(Vx, gel(x, i), flag, prec)); }
-    else return fracdep_i(Vx, Vy, flag, prec);
-  }
-}
-
-GEN
-fracdepnew(GEN Vx, GEN Vy, long flag, long prec)
-{
-  pari_sp av = avma;
-  return gc_GEN(av, fracdepnew_i(Vx, Vy, flag, prec));
+  GEN R;
+  if (typ(Vx) == t_VEC) R = fracdep_left(Vx, Vy, flag, prec);
+  else if (typ(Vy) == t_VEC) R = fracdep_right(Vx, Vy, flag, prec);
+  else R = fracdep_i(Vx,  Vy, flag, prec);
+  return gc_GEN(av, R);
 }
 
 GEN
