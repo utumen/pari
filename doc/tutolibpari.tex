@@ -1836,8 +1836,9 @@ understand the problem}: under {\tt GP} one uses the {\tt serchop(z,1)}
 function, which applied to our {\tt z} will return the desired
 \verb!x + O(x^3)!, and the same is valid in Library mode where you use
 {\tt GEN serchop(GEN z, long n)}. Thus, we must include the command
-{\tt z = serchop(z, 1); } just after {\tt z = gsub(z, a0)} to be sure that no
-constant term remains in {\tt z}.
+{\tt z = serchop(z, 1); } just after {\tt z = gsub(z, a0)}, or more simply
+\emph{replace} {\tt z = gsub(z, a0)} by {\tt z = serchop(z, 1)} to be sure
+that no constant term remains in {\tt z}.
 
 \medskip
 
@@ -1944,13 +1945,16 @@ Note the following:
 
 -- The {\tt return} statement is included, so do not add one.
 
+We will see a further use of these {\tt pari\_APPLY} commands in
+Section \ref{sec:libadd}.
+
 \medskip
 
 Concerning the final type {\tt t\_MAT}, one could try to write a program for the
 exponential of a matrix, and not simply an element-wise exponentiation, but
 we will not do this here.
 
-\section{Adding a Function to the Library}
+\section{Adding a Function to the Library}\label{sec:libadd}
 
 We are now going to implement a small useful function which would deserve to
 be in the library, and explain how to add it so that it becomes part
@@ -1978,13 +1982,13 @@ correctness of the {\tt lindep} output. This number must of course not
 be related to the inputs. We are going to use Euler's constant $\gamma$
 ({\tt Euler()} in {\tt GP}, and {\tt mpeuler(prec)} in the Library) even
 though it is not known to be irrational, since it probably will never occur
-in the use of {\tt fracdep}.
+in the use of {\tt fracdep} (if it did, simply use another constant).
 \begin{verbatim}
 static int
-iscomplextype(GEN z)
+is_complex_type(GEN z)
 {
-  long tz = typ(z);
-  return is_real_t(tz) || (tz = t_COMPLEX &&
+  long t = typ(z);
+  return is_real_t(t) || (t = t_COMPLEX &&
          is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
@@ -1992,8 +1996,8 @@ static GEN
 fracdep_i(GEN x, GEN y, long flag, long prec)
 {
    GEN V, a, b, c, d, X, N, D;
-   if (!iscomplextype(x) || !iscomplextype(y))
-     pari_err_TYPE("fracdep", mkvec2(x, y));
+   if (!is_complex_type(x)) pari_err_TYPE("fracdep", x);
+   if (!is_complex_type(y)) pari_err_TYPE("fracdep", y);
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
@@ -2009,15 +2013,14 @@ fracdep_i(GEN x, GEN y, long flag, long prec)
 \end{verbatim}
 Three small comments. First {\tt iscomplex} already exists in the Library,
 but meaning something completely different, viz., not real, so we name
-{\tt iscomplextype} our auxiliary function, where we use the function
-{\tt is\_real\_t(tz)} which checks if the type {\tt tz} is one of
+{\tt is\_complex\_t} our auxiliary function, where we use the function
+{\tt is\_real\_t(t)} which checks if the type {\tt t} is one of
 {\tt t\_INT}, {\tt t\_REAL}, or {\tt t\_FRAC}.
 
 Second, since type errors in functions are so common,
 there exists an error handling function {\tt pari\_err\_TYPE} as above,
 whose first argument is a string, typically the function name, and the
-second is a {\tt GEN}, the offending argument of the function (since we
-don't know if it is {\tt x} or {\tt y} which offends, we give both).
+second is a {\tt GEN}, the offending argument of the function.
 If we had used {\tt pari\_err(e\_MISC,...)}, it would have been awkward to
 also print the offending arguments.
 
@@ -2169,8 +2172,8 @@ only look at them if you want), using the {\tt patch} command as follows:
 patch -p1 < Olinux-x86_64/lindep-sta.dif
 make test-lindep
 \end{verbatim}
-After the patch and the new {\tt make test-lindep}, you can look at the
-output file and see that all is OK.
+After the patch do another {\tt make test-lindep} and look at the output file
+to see that all is OK.
 
 \section{A Word about Input/Output}
 
@@ -2424,7 +2427,7 @@ S.z = s; S.prec = prec;
 In the calling program we would replace {\tt mkvec2(s, stoi(prec))} by
 {\tt \verb!(void*)&S!},
 and in {\_auxM} we would replace {\tt s=gel(E,1); prec = itos(gel(E, 2))} by
-{\tt mys\_t *m = (mys\_t*E); s = m->z; prec = m->prec}.
+{\tt mys\_t *m = (mys\_t*)E; s = m->z; prec = m->prec}.
 
 \smallskip
 
@@ -2501,8 +2504,8 @@ $\exp(-2\log(\G(-1/2)))=1/(4\pi)$ from the sum:
 myS()=
 {
   B = getlocalbitprec();
-  sumnum(n0=0,my(n=bitprecision(n0,3*B/2));\
-    exp(2*(lngamma(n-1/2)-lngamma(n+1))))/(4*Pi);
+  real(sumnum(n0=0,my(n=bitprecision(n0,3*B/2));\
+       exp(2*(lngamma(n-1/2)-lngamma(n+1)))))/(4*Pi);
 }
 \end{verbatim}
 (we use $3B/2$ as a rough guess of the accuracy that we need, if the
@@ -2547,10 +2550,17 @@ GEN
 mysum(long prec)
 {
   pari_sp av = avma;
-  GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
+  GEN R = real_i(sumnum((void*)prec, _auxS, gen_0, NULL, prec));
   return gc_upto(av, gdiv(R, Pi2n(2, prec)));
 }
 \end{verbatim}
+
+Note that {\tt sumnum} may (and in this case does) return a {\tt t\_COMPLEX},
+so we take the real part using {\tt real\_i} since we know that the result is
+a real number.
+
+Note also that for this example the function {\tt sumnumonien}
+({\tt sumnummonien0} in the Library) works directly and much faster.
 
 \section{Closures}
 

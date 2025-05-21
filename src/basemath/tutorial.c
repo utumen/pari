@@ -628,7 +628,7 @@ mygexpser(GEN z, long prec)
   if (v == 0)
   {
     GEN a0 = polcoef(z, 0, -1);
-    z = gsub(z, a0); z = serchop(z, 1); v = valser(z); E = mygexp(a0, prec);
+    z = serchop(z, 1); v = valser(z); E = mygexp(a0, prec);
   }
   N = (maxss(1, lg(z) - 2) + v - 1)/v; /* ceiling of a quotient in C */
   for (n = 1; n <= N; n++)
@@ -701,18 +701,18 @@ mygexp(GEN x, long prec)
 }
 
 static int
-iscomplextype(GEN z)
+is_complex_type(GEN z)
 {
-  long tz = typ(z);
-  return is_real_t(tz) || (tz = t_COMPLEX && is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
+  long t = typ(z);
+  return is_real_t(t) || (t = t_COMPLEX && is_real_t(typ(gel(z, 1))) && is_real_t(typ(gel(z, 2))));
 }
 
 static GEN
 fracdep_i(GEN x, GEN y, long flag, long prec)
 {
    GEN V, a, b, c, d, X, N, D;
-   if (!iscomplextype(x) || !iscomplextype(y))
-     pari_err_TYPE("fracdep", mkvec2(x, y));
+   if (!is_complex_type(x)) pari_err_TYPE("fracdep", x);
+   if (!is_complex_type(y)) pari_err_TYPE("fracdep", y);
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
@@ -948,7 +948,7 @@ GEN
 mysum(long prec)
 {
   pari_sp av = avma;
-  GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
+  GEN R = real_i(sumnum((void*)prec, _auxS, gen_0, NULL, prec));
   return gc_upto(av, gdiv(R, Pi2n(2, prec)));
 }
 
