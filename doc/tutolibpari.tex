@@ -106,7 +106,8 @@ somos4(ulong N)
 
 We first meet the most important word in the Library: {\tt GEN}. All
 Pari-specific objects are {\tt GEN}'s, we will of course see how they are
-handled. {\tt GEN} simply stands for ``GENeric''.
+handled. {\tt GEN} simply stands for ``GENeric'', and is an alias for
+pointer to {\tt long}.
 
 So the above declares a function {\tt somos4} which will return a {\tt GEN} and
 takes as argument an ordinary C {\tt ulong} (unsigned {\tt long}). The first
@@ -138,11 +139,10 @@ The next instructions first involve universal constants: {\tt gen\_1}, and
 {\tt gen\_2}: there also exist {\tt gen\_m2}, {\tt gen\_m1}, {\tt gen\_0},
 {\tt ghalf}, as well as {\tt genI()}, which is in fact a function with
 $0$ arguments. They also introduce another essential function, in fact a macro,
-{\tt gel(V, i)}, which means the $i$-th \emph{component} (not codeword) of the
+{\tt gel(V, i)} ({\tt gel} is for Gen ELement), which means the $i$-th \emph{component} (not codeword) of the
 vector {\tt V}. The reason for the existence of this macro is as follows: we
 would have liked to write simply {\tt V[i]}, and in fact this is correct C
-programming. But a {\tt GEN} is programmed as {\tt *long}, in other words a pointer
-to {\tt long}, so {\tt V[i]} is a {\tt long}, not a {\tt GEN}, so we would
+programming. But since a {\tt GEN} is a pointer to {\tt long}, {\tt V[i]} is a {\tt long}, not a {\tt GEN}, so we would
 have to typecast it as {\tt (GEN)V[i]}. This macro can be used as here on the
 left-hand side of an assignment (an \emph{lvalue}), or on the right-hand side,
 so we will almost never have to do any typecasting.
@@ -432,10 +432,10 @@ programming much simpler.
 
 The quantity $2\pi i$ involves three constants $2$, $\pi$, and $i$.
 We have seen that $2$ is represented by {\tt gen\_2}. However, multiplying
-by $2$ or a power of $2$ is so common that the function {\tt gmul2n} exists
-for this purpose: writing {\tt gmul2n(z, k)} multiplies {\tt z} (which must
-be a {\tt GEN}), by $2^k$, where {\tt k} must be a {\tt long} (positive
-or negative).
+by $2$ or a power of $2$ is so common that the function {\tt gmul2n} with
+prototype {\tt GEN gmul2n(GEN z, long k)} exists for this purpose: writing
+{\tt gmul2n(z, k)} multiplies the {\tt GEN} {\tt z} by $2^k$, where {\tt k}
+can be a (positive or negative) {\tt long}.
 
 The ``constant'' $\pi$ depends of course on the desired accuracy, so is not
 really a constant but a function {\tt mppi(prec)} of the unique variable
@@ -463,7 +463,7 @@ don't really understand if {\tt prec} stands for the number of words occupied
 by a real number ({\tt prec = 4} at 38D on a 64 bit machine) or the number
 of bits of accuracy ({\tt prec = 128} at 38D). It doesn't matter,
 {\tt prec2nbits} does know, so $B$ will always be the number of bits. In
-this example I believe that {\tt B=prec} would also work, but let us be safe.
+this example I believe that {\tt B = prec} would also work, but let us be safe.
 We now continue our program, after simplifying the first instruction.
 
 \smallskip
@@ -508,8 +508,8 @@ $E_2(i)=3/\pi$.
 \item For $k\ge2$ an even integer, define
   $$E_k(\tau)=1-\dfrac{2k}{B_k}\sum_{n\ge1}n^{k-1}\dfrac{q^n}{1-q^n}\;,\text{\quad where\quad}q=e^{2\pi i\tau}\;.$$
   Write a more general program {\tt E(k,tau,prec)} which computes this
-  quantity. Type {\tt ??bernfrac} under {\tt GP} to see how to call the
-  $k$-th Bernoulli number $B_k$.
+  quantity. The Bernoulli numbers are obtained thanks to the function
+  called {\tt bernfrac} both in {\tt GP} and in the Library.
 \item Improve your program by replacing $q^n/(1-q^n)$ by $1/(q^{-n}-1)$.
 \item For a few complex values of $\tau$ with $\Im(\tau)>0$, check for
   instance that $E_4(\tau)^2=E_8(\tau)$ and $E_4(\tau)E_6(\tau)=E_{10}(\tau)$.
@@ -873,7 +873,7 @@ so that the variable itself of {\tt P} is {\tt pol\_x(varn(P))}.
 
 {\tt long poldegree(GEN P, long v)}: degree of {\tt P} with respect to the variable
 {\tt v}. Here and everywhere else, {\tt v = -1} codes for the main variable of
-{\tt P}. If the polynomial is in the variable {\tt 'x}, you can also put {\tt v=0}.
+{\tt P}. If the polynomial is in the variable {\tt 'x}, you can also put {\tt v = 0}.
 
 \smallskip
 
@@ -985,7 +985,8 @@ using this recursion.
 \section{Interlude: Using C {\tt long}s and {\tt ulong}s in the Library}\label{sec:long}
 
 It is of course essential for efficiency to use C {\tt long}s or
-{\tt ulong}s as much as possible. Before seeing the specific tools
+{\tt ulong}s (and {\tt double}s for floating point computations)
+as much as possible. Before seeing the specific tools
 that {\tt Pari} has for this purpose, some important warnings.
 
 If the operations that you perform can hold in the C {\tt long} or
@@ -1030,7 +1031,26 @@ true Euclidean division with remainder), {\tt maxss} and
 since the corresponding functions on {\tt GEN}s are {\tt gmax} and
 {\tt gmin}).
 
-In addition, as you know from {\tt GP} itself, there is the
+\medskip
+
+The Library of course has functions to convert from some C types to {\tt GEN}
+and conversely. The general function to convert a C {\tt long} (resp., an
+{\tt ulong}) to {\tt t\_INT} is {\tt stoi} (Single TO Int) (resp., {\tt utoi}),
+the reverse being {\tt itos} (resp., {\tt itou}).
+
+Beware that of course {\tt stoi} and {\tt utoi} always work,
+but {\tt itos} or {\tt itou} may overflow if the {\tt t\_INT} is too large.
+
+For floating point operations, there exists the function {\tt gtodouble}
+which tries if possible to convert a {\tt GEN} to a C {\tt double}, and the
+function {\tt dbltor} which converts a C {\tt double} to a {\tt t\_REAL} with
+accuracy 64 bits (even though {\tt double} only has 53). These names are
+historical (I am responsible), and {\tt dbltor} should have probably been
+called {\tt doubletor} to be consistent.
+
+\smallskip
+
+Finally, as you know from {\tt GP} itself, there is the
 {\tt t\_VECSMALL} type, which is a vector which contains only C
 {\tt longs} (as mentioned above, do \emph{not} confuse this with
 C arrays). Note that since the contents of a {\tt t\_VECSMALL} are
@@ -1178,22 +1198,6 @@ treated in the same way, both in C and in the Library, but it is good
 programming practice to specify {\tt ulong} instead of {\tt long} if it is
 important in a program.
 
-Before leaving this example, it is more than time to explain how to convert
-from C {\tt long} or {\tt ulong} to {\tt t\_INT} and conversely.
-The most general function to convert a C {\tt long} (resp., an {\tt ulong}) to
-{\tt t\_INT} is {\tt stoi} (Single TO Int) (resp., {\tt utoi}), the converse
-being {\tt itos} (resp., {\tt itou}) as we have just seen.
-
-Beware that of course {\tt stoi} and {\tt utoi} always work,
-but {\tt itos} or {\tt itou} may overflow if the {\tt t\_INT} is too large.
-
-While we are on the subject of converting from C to {\tt GEN} and conversely,
-note the functions {\tt gtodouble} which tries if possible to convert a
-{\tt GEN} to a C {\tt double}, and {\tt dbltor} which converts a C
-{\tt double} to a {\tt t\_REAL} with accuracy 64 bits (even though {\tt double}
-only has 53). These names are historical (I am responsible), and
-{\tt dbltor} should have probably been called {\tt doubletor} to be consistent.
-
 \section{Example: Wolstenholme Primes}\label{sec:wolsten}
 
 In the Library there are of course C equivalents of the {\tt GP} functions
@@ -1292,7 +1296,8 @@ construction is that for obvious reasons {\tt forprime} does not exist in the
 C language, and is not easily simulated (for instance {\tt forstep} does not
 exist in C but is trivially simulated by an ordinary {\tt for} loop). Thus
 the Library has a large number of such iterators, with essentially identical
-use, for instance {\tt forsquarefree}, {\tt forvec}, {\tt forpart}, etc...
+use, corresponding to the {\tt GP} iterators such as {\tt forsquarefree},
+{\tt forvec}, {\tt forpart}, etc...
 For instance for {\tt forvec} you have the type {\tt forvec\_t}, the
 initialization {\tt forvec\_init}, and the iterator itself {\tt forvec\_next}.
 
@@ -1339,9 +1344,8 @@ a 64-bit machine (we will be happy to change the program if we reach that
 limit) so that the product of two integers reduced modulo $p$ still fits
 in a C {\tt ulong}.
 
-The idea is simply that if we denote by abuse of notation by $a^{-1}$ one of
-the two \emph{integers} which is the inverse of $a$ modulo $p$ such that
-$|a^{-1}|<p$, then the criterion is
+The idea is simply that if we denote by abuse of notation by $a^{-1}$ any
+\emph{integer} which is the inverse of $a$ modulo $p$, the criterion is
 equivalent to saying that the sum of the C-\emph{integers} $(a^{-1})^3$
 (suitably reduced modulo $p$) with $a$ ranging between $p/6$ and $p/4$ is
 divisible by $p$. Finding the inverse of an integer
@@ -1938,7 +1942,8 @@ mygexpveccol(GEN x, prec)
 if we want to impose a specific type, here {\tt t\_VEC}
 (there also exist {\tt pari\_APPLY\_long} for {\tt t\_VECSMALL}).
 
-Note the following:
+Note that these instructions are very fragile, and have the following
+constraints:
 
 -- the {\tt GEN} variable \emph{must} be called {\tt x}, and the loop variable
 \emph{must} be called {\tt i} and should \emph{not} be declared.
@@ -2001,30 +2006,31 @@ fracdep_i(GEN x, GEN y, long flag, long prec)
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
-   c = gel(V, 2); d = gel(V, 3); a = gneg(gel(V, 4)); b = gneg(gel(V, 5));
+   c = gel(V, 2); d = gel(V, 3); a = gel(V, 4); b = gel(V, 5);
    if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
      return gen_0;
 /* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
+   if (signe(c) < 0) { c = gneg(c); d = gneg(d); }
+   else { a = gneg(a); b = gneg(b); }
+/* So as to always have c >= 0 */
    X = pol_x(0); D = gadd(gmul(c, X), d); N = gadd(gmul(a, X), b);
-   if (signe(c) < 0) { D = gneg(D); N = gneg(N); }
-/* Always have c >= 0 */
    return gdiv(N, D);
 }
 \end{verbatim}
-Three small comments. First {\tt iscomplex} already exists in the Library,
-but meaning something completely different, viz., not real, so we name
-{\tt is\_complex\_t} our auxiliary function, where we use the function
+
+{\bf Remarks.}
+\begin{enumerate}\item Since {\tt iscomplex} already exists in the Library
+but meaning something completely different, viz., not real, we name
+{\tt is\_complex\_type} our auxiliary function, where we use the function
 {\tt is\_real\_t(t)} which checks if the type {\tt t} is one of
 {\tt t\_INT}, {\tt t\_REAL}, or {\tt t\_FRAC}.
-
-Second, since type errors in functions are so common,
-there exists an error handling function {\tt pari\_err\_TYPE} as above,
+\item Since type errors in functions are so common,
+there exists a specific error handling function {\tt pari\_err\_TYPE} as above,
 whose first argument is a string, typically the function name, and the
 second is a {\tt GEN}, the offending argument of the function.
 If we had used {\tt pari\_err(e\_MISC,...)}, it would have been awkward to
 also print the offending arguments.
-
-Finally, we use the function {\tt signe} on the variable {\tt a} because
+\item We use the function {\tt signe} on the variable {\tt a} because
 we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}
 (in fact, because of this guarantee, we could also use {\tt negi} instead of
 {\tt gneg} in the definition of {\tt a} and {\tt b}). Indeed, the macro
@@ -2032,6 +2038,16 @@ we are \emph{guaranteed} by {\tt lindep} that {\tt a} will be a {\tt t\_INT}
 function {\tt gsigne} which tries to give a sign to an object of any sign
 (note that this French name is used in part to avoid using {\tt sign}, which
 could be used on C {\tt long}s in certain cases).
+\item Instead of writing {\tt gadd(gmul(c, X), d)} etc..., it is
+  preferable (faster and simpler) to use a short-hand called
+  {\tt GEN deg1pol(GEN c, GEN d, long v)}, or even better
+  the shallow version with no copying {\tt deg1pol\_shallow}, so we do not
+  need {\tt X} and simply write:
+
+  \centerline{\tt D = deg1pol\_shallow(c, d, 0); N = deg1pol\_shallow(a, b, 0); }
+\end{enumerate}
+
+\smallskip
 
 We can now easily write the vector version in a recursive manner, using
 the {\tt pari\_APPLY\_same} function seen above:
@@ -2128,10 +2144,10 @@ and code snippets or other in typewriter mode {\tt tt} using the macro
 Crucial point: for technical reasons, all the lines in {\tt Help:} and {\tt Doc:}
 (apart of course from the first) MUST begin by a whitespace, as above.
 
-After these compulsory descriptions, you may optionally add some
+After these descriptions, you may optionally add some
 programming examples (still keeping the rule that every line must begin
 with a whitespace), or simply some additional comments. The comments are
-in the same primitive \TeX\ language as in the {\tt Help:} description, and
+in the same primitive \TeX\ language as in the {\tt Doc:} description, and
 the programs are in a special {\tt verbatim} mode beginning by
 {\tt $\backslash$bprog} and ending with {\tt @eprog} as above.
 
@@ -2144,7 +2160,8 @@ the test function for {\tt lindep}, which is a very close relative. For this,
 you must edit the file {\tt lindep} in the directory {\tt src/test/in/},
 and add the tests somewhere in the file (if the file says keep errors at
 the end, do that of course, but not the {\tt lindep} file). For instance
-add the three examples of the documentation, plus a vector example:
+add the following (or if you prefer the examples given in the above
+documentation):
 \begin{verbatim}
 fracdep(zeta(2),Pi^2)
 fracdep(Pi,(3*Pi+4)/(Pi+1))
@@ -2196,7 +2213,8 @@ There are also numerous functions for handling strings, in particular to
 convert strings to {\tt GEN} and conversely. In the Library, a {\tt GEN}
 containing a string is of type {\tt t\_STR}. To convert a string to this
 type, the basic function (there are many others) is
-{\tt GEN strtoGENstr}. To concatenate strings you have {\tt gconcat} and
+{\tt GEN strtoGENstr(const char *s)}.
+To concatenate strings you have {\tt gconcat} and
 {\tt gconcat1} which are the library equivalent of {\tt GP}'s {\tt concat(x,y)}
 and {\tt concat(x)}, but it is in general better to use \emph{shallow} versions
 which only copy the head of the {\tt GEN} tree and not its components,
@@ -2305,7 +2323,10 @@ harmonicr(ulong n, long prec)
   return S;
 }
 \end{verbatim}
-plus of course some garbage collecting. As always in a very long loop,
+plus of course some garbage collecting (recall that {\tt sstoQ} is a very
+practical function for creating small rational numbers).
+
+As always in a very long loop,
 one should be careful about the intermediate size of the stack,
 and as in the {\tt E2} example of Section \ref{sec:gc}, one should
 add something like {\tt if (gc\_needed(av2, 1)) gc\_all(...)}
@@ -2591,8 +2612,6 @@ riemannsum(GEN F, long N, long prec)
   return gc_upto(av, gdivgs(S, N));
 }
 \end{verbatim}
-(recall that {\tt sstoQ} is a very practical function for creating small
-rational numbers).
 
 The function {\tt closure\_callgen1prec} assumes that {\tt F} is a closure
 with a single {\tt GEN} argument and needing a {\tt prec} argument to know

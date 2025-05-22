@@ -710,18 +710,19 @@ is_complex_type(GEN z)
 static GEN
 fracdep_i(GEN x, GEN y, long flag, long prec)
 {
-   GEN V, a, b, c, d, X, N, D;
+   GEN V, a, b, c, d, N, D;
    if (!is_complex_type(x)) pari_err_TYPE("fracdep", x);
    if (!is_complex_type(y)) pari_err_TYPE("fracdep", y);
    V = lindep0(mkvec5(mpeuler(prec), gmul(x, y), y, x, gen_1), flag);
    if (!gequal0(gel(V, 1))) return gen_0;
 /* linear dependence with gamma, highly implausible */
-   c = gel(V, 2); d = gel(V, 3); a = negi(gel(V, 4)); b = negi(gel(V, 5));
+   c = gel(V, 2); d = gel(V, 3); a = gel(V, 4); b = gel(V, 5);
    if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
      return gen_0;
 /* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
-   X = pol_x(0); D = gadd(gmul(c, X), d); N = gadd(gmul(a, X), b);
-   if (signe(c) < 0) { D = gneg(D); N = gneg(N); }
+   if (signe(c) < 0) { c = negi(c); d = negi(d); }
+   else { a = negi(a); b = negi(b); }
+   D = deg1pol_shallow(c, d, 0); N = deg1pol_shallow(a, b, 0);
    return gdiv(N, D);
 }
 
