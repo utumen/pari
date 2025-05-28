@@ -6875,7 +6875,10 @@ GEN gpPicTorsOrd_lpow(GEN J, GEN W, GEN l);
 long PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, long v);
 GEN PicTorsOrd(GEN J, GEN W, GEN N);
 GEN PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long e, GEN Lp);
+GEN PicRand0(GEN J, GEN randseed, GEN V);
 GEN PicRand(GEN J, GEN randseed);
+GEN PicRand1(GEN J, GEN randseed);
+GEN ModPicRand(GEN J, GEN randseed);
 GEN PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg);
 GEN PicSetPrec(GEN J, long e);
 GEN OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe);
@@ -6914,14 +6917,15 @@ GEN PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2);
 GEN PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2);
 GEN PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2);
 /* picmodcrv.c */
-GEN LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
+GEN LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
 GEN Ell_FillTors_worker(GEN Axes, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);
 GEN Ell_l1_worker(GEN EN, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);
 GEN M2_worker(GEN vw, GEN Ml1, GEN TH, GEN Mpts, GEN T, GEN pe);
 GEN TrE2qexp(GEN vw, ulong N, GEN H, GEN M, ulong w, GEN zpows, ulong B, GEN T, GEN pe, GEN p, long e);
 GEN M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe);
-GEN ModPicInit_gp(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE, ulong qprec);
+GEN ModPicInit_gp(ulong N, GEN H, GEN p, GEN ATzN, long e, GEN Lp, long ExactDeg, long UseTp, ulong nbE, ulong qprec);
 GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec);
+GEN ModPicPushDiv(GEN J, GEN D);
 
 /* plncrv */
 GEN ZetaFromPointCount(GEN N, ulong q);

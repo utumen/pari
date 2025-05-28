@@ -917,6 +917,7 @@ GEN     enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 /* pic.c */
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
+void Get_ff_aTzN(GEN AT, GEN p, ulong* pa, GEN* pT, GEN* pzN);
 GEN JgetT(GEN J);
 GEN Jgetp(GEN J);
 GEN JgetLp(GEN J);
@@ -926,6 +927,7 @@ ulong Jgetg(GEN J);
 ulong Jgetd0(GEN J);
 GEN JgetV(GEN J, ulong n);
 GEN JgetKV(GEN J, ulong n);
+GEN JgetLp(GEN J);
 GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
 GEN FnsEvalAt_Rescale(GEN F, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN embed);
 GEN DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS);
