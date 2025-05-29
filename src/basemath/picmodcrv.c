@@ -1374,7 +1374,7 @@ ZqE_LiftTorsPt(GEN a4, GEN a6, GEN P, GEN D, GEN T, GEN pe, GEN p, long e)
   GEN x,y,y2;
   x = gel(P,1);
   y = gel(P,2);
-  x = ZpX_ZpXQ_liftroot(D,x,T,p,e);
+  x = ZpXQX_liftroot(D,x,T,p,e);
   y2 = FpEll_y2_from_Fqx(a4,a6,x,T,pe);
   y = gequal0(FpX_red(y2,pe)) ? gen_0 : ZpXQ_sqrtnlift(y2,gen_2,y,T,p,e);
   return gerepilecopy(av,mkvec2(x,y));
@@ -2150,7 +2150,10 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   gel(J,8) = pe = powis(p,e);
   gel(J,9) = ZpXQ_FrobMat(T,p,e,pe);
   if(zN)
+	{
+		zN = ZpXQ_sqrtnlift(pol_1(varn(T)),utoi(N),zN,T,p,e);
     zNpows = Get_zNpows(zN,N,T,pe);
+	}
   gel(J,11) = V = cgetg(6,t_VEC);
   /* Get data about cong gp */
   Gdata = CongGp_data(N,label);
@@ -2582,6 +2585,8 @@ Zq_ellj(GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 	j = ZpXQ_div(a3,D,T,pe,p,e);
 	return gerepileupto(av,j);
 }
+
+/* TODO Newton iteration */
 
 GEN
 Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
