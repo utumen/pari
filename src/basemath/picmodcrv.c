@@ -2566,14 +2566,78 @@ ModPicRand(GEN J, GEN randseed)
   return gerepileupto(av,PicRand0(J,randseed,M4));
 }
 
+/* Push points and divisors */
+
+GEN
+Zq_ellj(GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
+{
+	pari_sp av = avma;
+	GEN a3,b2,D,j;
+	b2 = Fq_sqr(b,T,pe);
+	b2 = gmulgu(b2,27);
+	a3 = Fq_mul(a,Fq_sqr(a,T,pe),T,pe);
+	a3 = gmulgu(a3,4);
+	D = gadd(a3,b2);
+	a3 = gmulgu(a3,1728);
+	j = ZpXQ_div(a3,D,T,pe,p,e);
+	return gerepileupto(av,j);
+}
+
+GEN
+Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
+{
+	pari_sp av = avma;
+	GEN j,ja,jb,z,za,zb,pv;
+	long v,va,vb;
+	if(typ(a)==t_INT) a = scalarpol(a,varn(T));
+	if(typ(b)==t_INT) b = scalarpol(b,varn(T));
+	for(;;)
+	{
+		j = Zq_ellj(a,b,T,pe,p,e);
+		z = FqX_eval(minj,j,T,pe);
+		if(gequal0(z))
+		{
+			z = mkvec3(a,b,j);
+			return gerepilecopy(av,z);
+		}
+		v = gvaluation(z,p);
+		pari_printf("a=%Ps, b=%Ps -> v=%ld\n",a,b,v);
+		pv = powis(p,v);
+		ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
+		za = FqX_eval(minj,ja,T,pe);
+		za = gsub(za,z);
+		va = gvaluation(za,p);
+		if(v>=va)
+		{
+			pv = powis(p,va);
+			za = gdiv(za,pv);
+			z = gdiv(z,pv);
+			a = gsub(a,gmul(ZpXQ_div(z,za,T,pe,p,e),p));
+		}
+		else
+		{
+			jb = Zq_ellj(a,gadd(b,p),T,pe,p,e);
+    	zb = FqX_eval(minj,jb,T,pe);
+    	zb = gsub(zb,z);
+    	vb = gvaluation(zb,p);
+			if(v<vb)
+				pari_err(e_MISC,"Unable to deform elliptic curve to satisisfy minpoly(j)");
+			pv = powis(p,vb);
+			zb = gdiv(zb,pv);
+      z = gdiv(z,pv);
+      b = gsub(b,gmul(ZpXQ_div(z,zb,T,pe,p,e),p));
+		}
+	}
+	return NULL;
+}
+
 static GEN
 ModPicPtXEval1(GEN J, GEN P)
 {
   pari_sp av = avma;
-  GEN T,pe,p,Jextra,Gdata,Gbar,vw2,U0,a4,Q,Ml1,MP2;
+  GEN T,pe,p,Jextra,Gdata,Gbar,vw2,U0,E,a,b,D,Q,Ml1,MP2;
   ulong N;
   long e,m;
-  /* TODO lift E */
   JgetTpe(J,&T,&pe,&p,&e);
   Jextra = gel(J,18);
   Gdata = gel(Jextra,1);
@@ -2591,10 +2655,12 @@ ModPicPtXEval1(GEN J, GEN P)
     m = 1;
     printf("PtX1: defaulting to m=1\n");
   }
-  a4 = gel(P,2);
-  Q = gel(P,5);
-  P = gel(P,4);
-  Ml1 = EllMl1(a4,N,P,Q,m,T,pe,p,e);
+	E = Fqell_deform_minj(gel(P,1),gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
+	a = gel(E,1); b = gel(E,2);
+	D = FpXQ_elldivpol(a,b,N,T,pe);
+	Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
+	P = ZqE_LiftTorsPt(a,b,gel(P,4),D,T,pe,p,e);
+  Ml1 = EllMl1(a,N,P,Q,m,T,pe,p,e);
   MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe,U0);
   if(!gequal1(U0))
     MP2 = FqM_mul(MP2,U0,T,pe);
