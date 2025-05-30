@@ -8,6 +8,169 @@ void
 timers_printf(const char* msg1, const char* msg2, pari_timer* pCPU, pari_timer* pW)
 { printf("%s: Time %s: CPU %s, real %s\n",msg1,msg2,gp_format_time(timer_delay(pCPU)),gp_format_time(walltimer_delay(pW))); }
 
+/* Embeddings */
+
+GEN
+ZpM_inv(GEN A, GEN p, long e)
+{
+  pari_sp av = avma;
+  GEN B;
+  B = FpM_inv(A,p);
+  B = ZpM_invlift(A,B,p,e);
+  return gerepileupto(av,B);
+}
+
+GEN
+Zq_embed_init(GEN T, GEN U, GEN p, long e)
+{
+	pari_sp av = avma;
+	long u,m,n,i,j;
+	GEN b,P,Q,I,cP,cQ,pe,b1,res;
+	u = varn(U);
+	m = degpol(T); n = degpol(U);
+	pe = powis(p,e);
+	if(n%m)
+    pari_err(e_MISC,"Zq_embed: impossible, wrong degrees");
+	b = FqX_roots(T,U,p);
+	if(lg(b)==1)
+		pari_err_BUG("Zq_embed");
+	b = gel(b,1);
+	b = ZpX_ZpXQ_liftroot(T,b,U,p,e);
+	P = cgetg(m+1,t_MAT);
+	for(i=1;i<=m;i++)
+		gel(P,i) = cgetg(n+1,t_COL);
+	gcoeff(P,1,1) = gen_1;
+	cP = gel(P,1);
+	for(i=2;i<=n;i++)
+		gel(cP,i) = gen_0;
+	if(m>1)
+	{
+		cP = gel(P,2);
+		for(i=1;i<=n;i++)
+			gel(cP,i) = polcoef(b,i-1,u);
+	}
+	for(j=3,b1=b;j<=m;j++)
+	{
+		b1 = Fq_mul(b1,b,U,pe);
+		cP = gel(P,j);
+		for(i=1;i<=n;i++)
+      gel(cP,i) = polcoef(b1,i-1,u);
+  }
+	pari_printf("P=%Ps\n",P);
+	I = gel(FpM_indexrank(P,p),1); /* Rows forming invertible block */
+	pari_printf("I=%Ps\n",I);
+	Q = cgetg(m+1,t_MAT);
+	for(j=1;j<=m;j++)
+	{
+		gel(Q,j) = cQ = cgetg(m+1,t_COL);
+		cP = gel(P,j);
+		for(i=1;i<=m;i++)
+			gel(cQ,i) = gel(cP,I[i]);
+	}
+	pari_printf("PI=%Ps\n",Q);
+	Q = ZpM_inv(Q,p,e);
+	pari_printf("Q=%Ps\n",Q);
+	res = cgetg(7,t_VEC);
+	gel(res,1) = pe;
+	gel(res,2) = T;
+	gel(res,3) = U;
+	gel(res,4) = b;
+	gel(res,5) = I;
+	gel(res,6) = Q;
+	return gerepilecopy(av,res);
+}
+
+GEN
+Zq_embed(GEN emb, GEN a)
+{
+	pari_sp av = avma;
+	GEN pe,b,U;
+	if(typ(a)==t_INT)
+		return gcopy(a);
+	pe = gel(emb,1);
+	U = gel(emb,3);
+	b = gel(emb,4);
+  if(typ(a)==t_INT)
+    return scalarpol(a,varn(U));
+	a = FqX_eval(a,b,U,pe);
+	if(typ(a)==t_INT)
+    a = gerepileupto(av,scalarpol(a,varn(U)));
+	return a;
+}
+
+GEN
+Zq_retract(GEN emb, GEN a, long check)
+{
+	pari_sp av = avma;
+	GEN pe,T,U,Q,I,c,y;
+	long t,u,m,i;
+	pe = gel(emb,1);
+	T = gel(emb,2);
+	U = gel(emb,3);
+	I = gel(emb,5);
+	Q = gel(emb,6);
+	m = degpol(T);
+	t = varn(T);
+	u = varn(U);
+	if(typ(a)==t_INT)
+		return scalarpol(a,t);
+	if(degpol(a)==0)
+		return gcopy(a);
+	c = cgetg(m+1,t_COL);
+	for(i=1;i<=m;i++)
+		gel(c,i) = polcoef(a,I[i]-1,u);
+	c = FpM_FpC_mul(Q,c,pe);
+	y = cgetg(m+2,t_POL);
+  y[1] = 0;
+  setsigne(y,1);
+  setvarn(y,t);
+  for(i=1;i<=m;i++) gel(y,i+1) = gel(c,i);
+  y = normalizepol(y);
+	if(check)
+	{
+		if(!gequal(a,Zq_embed(emb,y)))
+			pari_err(e_MISC,"Error in Zq_retract");
+	}
+	return gerepilecopy(av,y);
+}
+
+GEN
+ZqT_embed(GEN emb, GEN A)
+{
+	GEN B;
+	long t,n,i;
+	switch(t=typ(A))
+	{
+		case t_VEC:
+		case t_COL:
+		case t_MAT:
+			n = lg(A);
+			B = cgetg(n,t);
+			for(i=1;i<n;i++)
+				gel(B,i) = ZqT_embed(emb,gel(A,i));
+		break;
+		default:
+			B = Zq_embed(emb,A);
+	};
+	return B;
+}
+
+GEN
+ZqM_retract(GEN emb, GEN A, long check)
+{
+  GEN B;
+  long m,n,i,j;
+  RgM_dimensions(A,&m,&n);
+  B = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(B,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(B,i,j) = Zq_retract(emb,gcoeff(A,i,j),check);
+  }
+  return B;
+}
+
 /* Linear algebra */
 
 int
@@ -922,9 +1085,88 @@ Jgetgd0nZ(GEN J, ulong* g, ulong* d0, ulong* nZ)
 }
 
 GEN
+JacEmbed(GEN J, GEN U)
+{
+  GEN emb,JU,p,pe,T,Ui,Uei,MU,JX,JUX,U0,res;
+	long e;
+  ulong i,j,n,nJ;
+	JgetTpe(J,&T,&pe,&p,&e);
+	res = cgetg(3,t_VEC);
+	if(typ(U)==t_VEC)
+	{
+		emb = gcopy(U);
+		U = gel(emb,3);
+	}
+	else
+	{
+		emb = Zq_embed_init(T,U,p,e);
+	}
+	gel(res,2) = emb;
+  nJ = lg(J);
+  gel(res,1) = JU = cgetg(nJ,t_VEC);
+  gel(JU,1) = gcopy(Jgetf(J));
+  gel(JU,2) = stoi(Jgetg(J));
+  gel(JU,3) = stoi(Jgetd0(J));
+  gel(JU,4) = gcopy(JgetL(J));
+  gel(JU,5) = gcopy(U);
+  gel(JU,6) = gcopy(p);
+  gel(JU,7) = utoi(e);
+  gel(JU,8) = gcopy(pe);
+  gel(JU,9) = ZpXQ_FrobMat(U,p,e,pe);
+  gel(JU,10) = gcopy(gel(J,10));
+  gel(JU,11) = cgetg(6,t_VEC);
+  for(i=1;i<=4;i++) gmael(JU,11,i) = ZqT_embed(emb,gmael(J,11,i));
+  gmael(JU,11,5) = gcopy(gmael(J,11,5));
+  gel(JU,12) = cgetg(4,t_VEC);
+  for(i=1;i<=3;i++) gmael(JU,12,i) = ZqT_embed(emb,gmael(J,12,i));
+  gel(JU,13) = ZqT_embed(emb,JgetW0(J));
+  if(gequal0(gel(J,14)))
+  {
+    gel(JU,14) = gen_0;
+  }
+  else
+  {
+    gel(JU,14) = cgetg(4,t_VEC);
+    for(i=1;i<=2;i++)
+    {
+      Ui = gmael(J,14,i);
+      n = lg(Ui);
+      gmael(JU,14,i) = Uei = cgetg(n,t_VEC);
+      for(j=1;j<n;j++)
+        gel(Uei,j) = ZqT_embed(emb,gel(Ui,j));
+    }
+    MU = gmael(J,14,3);
+    gmael(JU,14,3) = typ(MU)==t_INT ? gen_0 : ZqT_embed(emb,MU);
+  }
+  gel(JU,15) = ZqT_embed(emb,JgetZ(J));
+  gel(JU,16) = gcopy(JgetFrobCyc(J));
+  gel(JU,17) = gcopy(JgetAutData(J));
+  if(nJ==19)
+  {
+    JX = gel(J,18);
+    JUX = gel(JU,18) = cgetg(7,t_VEC);
+    for(i=1;i<7;i++)
+    {
+      if(i==2) /* zNpows */
+      {
+        gel(JUX,i) = ZqT_embed(emb,gel(JX,i));
+        continue;
+      }
+      if(i==4) /* U0 */
+      {
+        U0 = gel(JX,4);
+        gel(JUX,4) = typ(U0)==t_MAT ? ZqT_embed(emb,U0) : gcopy(U0);
+        continue;
+      }
+      gel(JUX,i) = gcopy(gel(JX,i));
+    }
+  }
+  return res;
+}
+
+GEN
 JacRed(GEN J, ulong e)
 {
-  pari_sp av = avma;
   GEN Je,p,pe,Ui,Uei,MU,JX,JeX,U0;
   ulong i,j,n,nJ;
   if(Jgete(J)<e) pari_err(e_MISC,"Cannot perform this reduction");
@@ -948,7 +1190,7 @@ JacRed(GEN J, ulong e)
   gel(Je,13) = FpXM_red(JgetW0(J),pe);
   if(gequal0(gel(J,14)))
   {
-    gel(Je,14) = gen_0;
+    gel(Je,14) = gcopy(gen_0);
   }
   else
   {
@@ -987,7 +1229,7 @@ JacRed(GEN J, ulong e)
       gel(JeX,i) = gcopy(gel(JX,i));
     }
   }
-  return gerepileupto(av,Je);
+  return Je;
 }
 
 GEN
@@ -2958,6 +3200,17 @@ PicUnrigidify(GEN J, GEN S)
 	S = FqM_mul(V2,S,T,pe);
 	S = PicNeg(J,S,0);
 	return gerepileupto(av,S);
+}
+
+GEN
+PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U)
+{
+	pari_sp av = avma;
+	GEN S;
+	S = PicRigidify(J2,W,U,1);
+	S = ZqM_retract(emb,S,1); // TODO drop check
+	W = PicUnrigidify(J1,S);
+	return gerepileupto(av,W);
 }
 
 GEN
@@ -6624,16 +6877,6 @@ FqV_res_scalars(GEN V, GEN T)
       gel(W,(i-1)*d+j+1) = polcoef(Vi,j,t);
   }
   return W;
-}
-
-GEN
-ZpM_inv(GEN A, GEN p, long e)
-{
-  pari_sp av = avma;
-  GEN B;
-  B = FpM_inv(A,p);
-  B = ZpM_invlift(A,B,p,e);
-  return gerepileupto(av,B);
 }
 
 GEN
