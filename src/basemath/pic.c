@@ -694,6 +694,17 @@ Subspace_normalize(GEN V, GEN I, GEN T, GEN pe, GEN p, long e, long drop)
   else return gerepileupto(av,V);
 }
 
+GEN
+matechelonpadic(GEN A, GEN T, GEN pe, GEN p, long e)
+{ // TODO: could be faster! Here it is a lazy implementation relying on the code above.
+	pari_sp av = avma;
+	GEN I,B;
+	I = FqM_indexrank(A,T,p);
+	I = gel(I,1);
+	B = Subspace_normalize(A,I,T,pe,p,e,0);
+	return gerepileupto(av,B);
+}
+
 /* Add-flip chains */
 
 GEN
@@ -2898,6 +2909,58 @@ PicSetPrec(GEN J, long e2)
 }
 
 GEN
+PicRigidify(GEN J, GEN W, GEN U, long subspace)
+{ /* W = L(2D0-D), U=L(2D0-E), E>0 of deg d0-g -> L(2D0-E-F), where F>0 unique deg g: E+F+D~2D0. */
+  /* If subspace set: reduced echelon basis of L(2D0-E-F) on basis of V2. */
+	pari_sp av = avma;
+	GEN T,pe,p,X,V,M,I,KV,S,K;
+	long e;
+	ulong d0,g,m,n,i,j;
+	JgetTpe(J,&T,&pe,&p,&e);
+	X = JgetV_all(J);
+  V = gel(X,2);
+  KV = JgetKV(J,2);
+  d0 = Jgetd0(J);
+  g = Jgetg(J);
+	S = DivAdd(W,U,2*d0+1,T,pe,p,0,0); /* L(4D0-D-E) */
+  S = DivSub(V,S,KV,1,T,p,e,pe,2); /* L(2D0-D-E), generically 1-dimensional */
+	if(lg(S)!=2)
+		pari_err(e_MISC,"Genericity failed in rigidify");
+	S = gel(S,1);
+  S = DivMul(S,V,T,pe); /* L(4D0-D-E1-ED) */
+	n = d0+1-g;
+  S = DivSub(W,S,KV,n,T,p,e,pe,2); /* L(2D0-E1-ED) */
+	if(subspace)
+	{
+		M = gel(X,4); /* Matrix to identify elts of V from their I-rows */
+  	I = gel(X,5);
+  	m = lg(I);
+  	K = cgetg(n+1,t_MAT);
+    for(j=1;j<=n;j++)
+    {
+      gel(K,j) = cgetg(m,t_COL);
+      for(i=1;i<m;i++)
+        gcoeff(K,i,j) = gcoeff(S,I[i],j);
+    }
+    S = FqM_mul(M,K,T,pe);
+		S = matechelonpadic(S,T,pe,p,e);
+	}
+	return gerepileupto(av,S);
+}
+
+GEN
+PicUnrigidify(GEN J, GEN S)
+{
+	pari_sp av = avma;
+	GEN V2,T,pe;
+	T = JgetT(J); pe = Jgetpe(J);
+	V2 = JgetV(J,2);
+	S = FqM_mul(V2,S,T,pe);
+	S = PicNeg(J,S,0);
+	return gerepileupto(av,S);
+}
+
+GEN
 PicEval(GEN J, GEN W)
 {
   pari_sp av = avma, av1, av2;
@@ -2927,7 +2990,7 @@ PicEval(GEN J, GEN W)
 
   res = cgetg(n1,t_MAT);
   for(i1=1;i1<n1;i1++)
-  {
+  { /* TODO use PicRigidify? */
     av1 = avma;
     S1 = DivAdd(W,gel(U1,i1),2*d0+1,T,pe,p,0,0); /* L(4D0-D-E1) */
     S1 = DivSub(V,S1,KV,1,T,p,e,pe,2); /* L(2D0-D-E1), generically 1-dimensional */
@@ -6576,7 +6639,7 @@ ZpM_inv(GEN A, GEN p, long e)
 GEN
 PicTangent_init(GEN J)
 {
-  pari_sp av = avma;
+  pari_sp av = avma, av1;
   GEN T,pe,p,W0,W,c0,P1,TJB,C,ci,rC,P2,res,J2,Bh;
   ulong g,d0,d,n,m,nZ,i,j,k,h,h1;
   long e;
@@ -6584,6 +6647,7 @@ PicTangent_init(GEN J)
   GEN worker,args,done;
   long workid,pending;
 
+<<<<<<< HEAD
 	JgetTpe(J,&T,&pe,&p,&e);
 	if(e<=1)
 		pari_err(e_MISC,"p-adic precision too low");
@@ -6620,7 +6684,7 @@ PicTangent_init(GEN J)
     printf("Getting coords of gens\n");
     C = cgetg(m,t_MAT);
     for(i=1;i<=d*g;i++)
-    {
+    { // TODO parellel
       ci = PicChart(J2,gel(TJB,i),n,P1,1);
       ci = FqV_res_scalars(ci,T);
       ci = ZC_sub(ci,c0);
