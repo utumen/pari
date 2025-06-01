@@ -56,9 +56,7 @@ Zq_embed_init(GEN T, GEN U, GEN p, long e)
 		for(i=1;i<=n;i++)
       gel(cP,i) = polcoef(b1,i-1,u);
   }
-	pari_printf("P=%Ps\n",P);
 	I = gel(FpM_indexrank(P,p),1); /* Rows forming invertible block */
-	pari_printf("I=%Ps\n",I);
 	Q = cgetg(m+1,t_MAT);
 	for(j=1;j<=m;j++)
 	{
@@ -67,9 +65,7 @@ Zq_embed_init(GEN T, GEN U, GEN p, long e)
 		for(i=1;i<=m;i++)
 			gel(cQ,i) = gel(cP,I[i]);
 	}
-	pari_printf("PI=%Ps\n",Q);
 	Q = ZpM_inv(Q,p,e);
-	pari_printf("Q=%Ps\n",Q);
 	res = cgetg(7,t_VEC);
 	gel(res,1) = pe;
 	gel(res,2) = T;
@@ -3203,12 +3199,29 @@ PicUnrigidify(GEN J, GEN S)
 }
 
 GEN
-PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U)
+PicGetRetractU(GEN J, GEN emb)
+{
+	pari_sp av = avma;
+	GEN I,U,T,pe,p;
+	ulong d0,g,nZ;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	d0 = Jgetd0(J); g = Jgetg(J); nZ = JgetnZ(J);
+	I = rand_subset(nZ,d0-g);
+	U = PicSubspaceVanishAt(JgetV(J,2),I,T,pe,p,e);
+	U = ZqT_embed(emb,U);
+	return gerepileupto(av,U);
+}
+
+GEN
+PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U, long check)
 {
 	pari_sp av = avma;
 	GEN S;
+	if(U==NULL)
+		U = PicGetRetractU(J1,emb);
 	S = PicRigidify(J2,W,U,1);
-	S = ZqM_retract(emb,S,1); // TODO drop check
+	S = ZqM_retract(emb,S,check);
 	W = PicUnrigidify(J1,S);
 	return gerepileupto(av,W);
 }

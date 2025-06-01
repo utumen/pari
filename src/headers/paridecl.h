@@ -6916,6 +6916,9 @@ GEN PoincareInit(GEN J);
 GEN PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2);
 GEN PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2);
 GEN PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2);
+GEN JacEmbed(GEN J, GEN U);
+GEN PicGetRetractU(GEN J, GEN emb);
+GEN PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U, long check);
 /* picmodcrv.c */
 GEN LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
 GEN Ell_FillTors_worker(GEN Axes, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);
@@ -6926,6 +6929,8 @@ GEN M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe);
 GEN ModPicInit_gp(ulong N, GEN H, GEN p, GEN ATzN, long e, GEN Lp, long ExactDeg, long UseTp, ulong nbE, ulong qprec);
 GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec);
 GEN ModPicPushDiv(GEN J, GEN D);
+GEN ModPicParamInit(GEN J, GEN P);
+GEN ModPicParam(GEN J, GEN f, GEN P);
 
 /* plncrv */
 GEN ZetaFromPointCount(GEN N, ulong q);

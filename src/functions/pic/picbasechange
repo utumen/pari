@@ -1,0 +1,6 @@
+Function: picbasechange
+Section: modular_forms
+C-Name: JacEmbed
+Prototype: GG
+Help: picbasechange(J,S): Base change of J to S.
+Doc: TODO

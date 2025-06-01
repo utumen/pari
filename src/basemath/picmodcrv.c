@@ -2064,10 +2064,7 @@ M2mat(GEN M2gens, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe, GEN U0)
   }
   mt_queue_end(&pt);
   if(U0 && !gequal1(U0))
-  {
     M2 = FqM_mul(M2,U0,T,pe);
-    return gerepileupto(av,M2);
-  }
   return gerepilecopy(av,M2);
 }
 
@@ -2125,7 +2122,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   pari_sp av = avma, av1;
   int GammaH;
   GEN J,T,pe,Jextra;
-  GEN Gdata;//,Gbar,Gcosets,H,H1;
+  GEN Gdata;
   GEN Cusps,CuspsGal,CuspsQexp,CuspsMats,CuspsWidths,CuspsTags,CuspsGalDegs,CuspsGalDiamp,CuspsGalDiampDegs;
   GEN Pts,PtsFrob,PtsDiamp,PtsDiamp0,PtsFrob0;
   GEN list_j,E,Ml1,zN,zNpows,M2gens,geni,M2,B,M2qexps;
@@ -2137,7 +2134,6 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
 
   up = itou(p);
   zN = zNpows = NULL;
-  //J = cgetg(18,t_VEC);
   J = cgetg(19,t_VEC);
   gel(J,18) = Jextra = cgetg(7,t_VEC); /* Extra data: Gdata, zNpows, M2gens, U0, M4gens, list_j */
   gel(J,1) = gen_0; /* No plane equation for curve */
@@ -2352,7 +2348,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   gel(Jextra,4) = U0;
   d = d0+1-g;
   /* Reduce # pts at which we evaluate */
-   PtsFrob0 = PtsFrob;
+  PtsFrob0 = PtsFrob;
   PtsDiamp0 = PtsDiamp;
   av1 = avma;
   V1 = V2 = V2gens = V3 = NULL; /* Else gcc freaks out */
@@ -2640,7 +2636,7 @@ static GEN
 ModPicPtXEval1(GEN J, GEN P)
 {
   pari_sp av = avma;
-  GEN T,pe,p,Jextra,Gdata,Gbar,vw2,U0,E,a,b,D,Q,Ml1,MP2;
+  GEN T,pe,p,Jextra,Gdata,Gbar,vw2,U0,minj,E,a,b,D,Q,Ml1,MP2;
   ulong N;
   long e,m;
   JgetTpe(J,&T,&pe,&p,&e);
@@ -2660,15 +2656,23 @@ ModPicPtXEval1(GEN J, GEN P)
     m = 1;
     printf("PtX1: defaulting to m=1\n");
   }
-	E = Fqell_deform_minj(gel(P,1),gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
-	a = gel(E,1); b = gel(E,2);
+	minj = gel(P,1);
+	if(minj && !gequal0(minj))
+	{
+		E = Fqell_deform_minj(minj,gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
+		a = gel(E,1); b = gel(E,2);
+	}
+	else
+	{
+		a = gel(P,2); b = gel(P,3);
+	}
 	D = FpXQ_elldivpol(a,b,N,T,pe);
 	Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
 	P = ZqE_LiftTorsPt(a,b,gel(P,4),D,T,pe,p,e);
   Ml1 = EllMl1(a,N,P,Q,m,T,pe,p,e);
   MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe,U0);
-  if(!gequal1(U0))
-    MP2 = FqM_mul(MP2,U0,T,pe);
+  /*if(!gequal1(U0))
+    MP2 = FqM_mul(MP2,U0,T,pe);*/
   return gerepileupto(av,MP2);
 }
 
@@ -2723,6 +2727,65 @@ ModPicPushDiv(GEN J, GEN D)
   WD = PicLC(J,nD,WPD);
   return gerepileupto(av,WD);
 }
+
+GEN
+ModPicParamInit(GEN J, GEN P)
+{
+	pari_sp av = avma;
+	GEN T,pe,p,p2,MP,Q,MQ,fP,fQ,f;
+	ulong i,j,n;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	p2 = sqri(p);
+	MP = ModPicPtXEval1(J,P);
+	n = lg(MP)-1;
+	for(;;)
+	{
+		j = random_Fl(n)+1;
+		if(gequal0(FpX_red(gcoeff(MP,1,j),p)))
+			continue;
+		i = random_Fl(n)+1;
+		fP = ZpXQ_div(gcoeff(MP,1,i),gcoeff(MP,1,j),T,pe,p,e);
+		Q = cgetg(6,t_VEC);
+		gel(Q,1) = NULL;
+		gel(Q,2) = gadd(gel(P,2),ZX_Z_mul(random_Fq(T,p),p));
+		gel(Q,3) = gadd(gel(P,3),ZX_Z_mul(random_Fq(T,p),p));
+		gel(Q,4) = gel(P,4); gel(Q,5) = gel(P,5);
+		MQ = ModPicPtXEval1(J,Q);
+		fQ = ZpXQ_div(gcoeff(MQ,1,i),gcoeff(MQ,1,j),T,pe,p,e);
+		fQ = ZX_sub(fQ,fP);
+		if(!gequal0(FpX_red(fQ,p2)))
+		{
+			f = cgetg(3,t_VEC);
+			gel(f,1) = mkvecsmall2(i,j);
+			gel(f,2) = gcopy(fP);
+			return gerepileupto(av,f);
+		}
+	}
+	return NULL;
+}
+
+GEN
+ModPicParam(GEN J, GEN f, GEN P)
+{
+	pari_sp av = avma;
+	GEN T,pe,p,MP,d,n;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	MP = ModPicPtXEval1(J,P);
+	d = gcoeff(MP,1,gel(f,1)[2]);
+	if(gequal0(FpX_red(d,p)))
+	{
+		set_avma(av);
+		return mkoo();
+	}
+	n = gcoeff(MP,1,gel(f,1)[1]);
+	n = ZpXQ_div(n,d,T,pe,p,e);
+	n = FpX_sub(n,gel(f,2),pe);
+	return gerepileupto(av,n);
+}
+
+/* Hecke Tp */
 
 GEN
 PicTp(GEN J, GEN W, GEN l)

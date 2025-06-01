@@ -1,0 +1,6 @@
+Function: picretract
+Section: modular_forms
+C-Name: PicRetract
+Prototype: GGGGDGD0,L,
+Help: picretract(J1,J2,W2,emb,{U},{check=0}): Suppose [J2,emb] was obtained as picbasechange(J1), and that W2 is a point on J2 which is the image of a point W1 on J1. Computes W1. If present, U must be obtained as U = picbasechangeinit(J1,emb). If check is set, checks that W2 is indeed the image of a point of J1.
+Doc: TODO
