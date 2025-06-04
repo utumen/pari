@@ -13,6 +13,7 @@ BA  3- parforeach([1..1000],j,vector(10^5,i,i)) -> stack overflow         [F19]
        e.g., sumeulerrat(1/(p^2-5),1.1), prodeulerrat(1+1/(p^2-p-23),0.6) [F23]
     7- incgam(0,10^-50) -> GEN corruption                                 [F25]
 BA  8- 12*harmonic(1) -> 12/1                                             [F26]
+    9- hyperellratpoints(P, d) could miss points when P(-d) = 0           [F27]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
