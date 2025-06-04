@@ -2602,7 +2602,6 @@ Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 			return gerepilecopy(av,z);
 		}
 		v = gvaluation(z,p);
-		pari_printf("a=%Ps, b=%Ps -> v=%ld\n",a,b,v);
 		pv = powis(p,v);
 		ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
 		za = FqX_eval(minj,ja,T,pe);
@@ -2649,12 +2648,12 @@ ModPicPtXEval1(GEN J, GEN P)
   if(lg(P)==7)
   {
     m = itos(gel(P,6));
-    printf("PtX1: detected m=%ld\n",m);
+    if(DEBUGLEVEL>=3) printf("PtX1: detected m=%ld\n",m);
   }
   else
   {
     m = 1;
-    printf("PtX1: defaulting to m=1\n");
+    if(DEBUGLEVEL>=3) printf("PtX1: defaulting to m=1\n");
   }
 	minj = gel(P,1);
 	if(minj && !gequal0(minj))
@@ -2728,8 +2727,34 @@ ModPicPushDiv(GEN J, GEN D)
   return gerepileupto(av,WD);
 }
 
+long
+ModCrvPtEqVal(GEN J, GEN P, GEN Q)
+{
+	pari_sp av = avma;
+	GEN MP,MQ,u,T,pe,p;
+	long e,n,i,j;
+	JgetTpe(J,&T,&pe,&p,&e);
+	MP = ModPicPtXEval1(J,P);
+	MQ = ModPicPtXEval1(J,Q);
+	n = lg(MP)-1;
+  for(j=1;gequal0(FpX_red(gcoeff(MP,1,j),p));j++){}
+	if(gequal0(FpX_red(gcoeff(MQ,1,j),p)))
+		return gc_long(av,0);
+	u = gcoeff(MP,1,j);
+	u = ZpXQ_inv(u,T,p,e);
+	for(i=1;i<=n;i++)
+		gcoeff(MP,1,i) = i==j? NULL : Fq_mul(gcoeff(MP,1,i),u,T,pe);
+	u = gcoeff(MQ,1,j);
+  u = ZpXQ_inv(u,T,p,e);
+  for(i=1;i<=n;i++)
+    gcoeff(MQ,1,i) = i==j? gen_0 : FpX_sub(Fq_mul(gcoeff(MQ,1,i),u,T,pe),gcoeff(MP,1,i),pe);
+	if(gequal0(MQ))
+		return gc_long(av,e);
+	return gc_long(av,gvaluation(MQ,p));
+}
+
 GEN
-ModPicParamInit(GEN J, GEN P)
+ModCrvParamInit(GEN J, GEN P)
 {
 	pari_sp av = avma;
 	GEN T,pe,p,p2,MP,Q,MQ,fP,fQ,f;
@@ -2766,7 +2791,7 @@ ModPicParamInit(GEN J, GEN P)
 }
 
 GEN
-ModPicParam(GEN J, GEN f, GEN P)
+ModCrvParam(GEN J, GEN f, GEN P)
 {
 	pari_sp av = avma;
 	GEN T,pe,p,MP,d,n;

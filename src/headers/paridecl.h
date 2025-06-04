@@ -6929,8 +6929,9 @@ GEN M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe);
 GEN ModPicInit_gp(ulong N, GEN H, GEN p, GEN ATzN, long e, GEN Lp, long ExactDeg, long UseTp, ulong nbE, ulong qprec);
 GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec);
 GEN ModPicPushDiv(GEN J, GEN D);
-GEN ModPicParamInit(GEN J, GEN P);
-GEN ModPicParam(GEN J, GEN f, GEN P);
+long ModCrvPtEqVal(GEN J, GEN P, GEN Q);
+GEN ModCrvParamInit(GEN J, GEN P);
+GEN ModCrvParam(GEN J, GEN f, GEN P);
 
 /* plncrv */
 GEN ZetaFromPointCount(GEN N, ulong q);

@@ -1,0 +1,6 @@
+Function: modcrvparaminit
+Section: modular_forms
+C-Name: ModCrvParamInit
+Prototype: GG
+Help: modcrvparaminit(J,P): Constructs a local parameter at the point P on the modular curve whose Jacobian is J.
+Doc: TODO

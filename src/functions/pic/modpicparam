@@ -1,6 +1,0 @@
-Function: modpicparam
-Section: modular_forms
-C-Name: ModPicParam
-Prototype: GGG
-Help: modpicparam(J,f,P): Evaluates f(P),where f is a local parameter on the modular curve whose Jacobian is J.
-Doc: TODO
