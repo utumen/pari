@@ -6931,7 +6931,7 @@ GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qpr
 GEN ModPicPushDiv(GEN J, GEN D);
 long ModCrvPtEqVal(GEN J, GEN P, GEN Q);
 GEN ModCrvParamInit(GEN J, GEN P);
-GEN ModCrvParam(GEN J, GEN f, GEN P);
+GEN gpModCrvParam(GEN J, GEN f, GEN P);
 
 /* plncrv */
 GEN ZetaFromPointCount(GEN N, ulong q);
