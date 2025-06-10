@@ -4511,7 +4511,7 @@ PlaneZeta(GEN f, ulong p)
   }
   P = utoi(p);
 
-  N = cgetg(g+1,t_VECSMALL); /* Point counts */
+  N = cgetg(g+1,t_VEC); /* Point counts */
   x = cgetg(g+1,t_VEC);
   for(i=1;i<=g;i++) gel(x,i) = gen_0;
   Pa = gen_1;
@@ -4537,7 +4537,7 @@ PlaneZeta(GEN f, ulong p)
     }
     if(itou(gel(f00,df+2))%p == 0) n++;
     n += lg(polrootsmod(f00,mkvec2(T,P)))-1;
-    N[a] = n;
+    gel(N,a) = utoi(n);
   }
   L = ZetaFromPointCount(N,p);
   return gerepileupto(av,L);
