@@ -3504,7 +3504,7 @@ RgXk_var_lowest(GEN x)
 {
   long i, l = lg(x), c = varn(x);
   for (i = 2; i < l; i++)
-    if (typ(gel(x,i)) != t_INT)
+    if (typ(gel(x,i)) == t_POL)
       c = varnmin(c, RgXk_var_lowest(gel(x,i)));
   return c;
 }
@@ -3693,4 +3693,264 @@ FpXk_gcd(GEN A, GEN B, GEN p)
   pari_sp av = avma;
   long v = varnmin(RgXk_var_lowest(A), RgXk_var_lowest(B));
   return gc_upto(av, FpXXk_gcd_i(A, B, p, v));
+}
+
+
+/****************************************************************************
+ ***                                                                      ***
+ ***                    RgXk                                              ***
+ ***                                                                      ***
+ ****************************************************************************/
+
+/* RgXk: multivariate polynomials in RgX[X_1,...,X_k] */
+
+INLINE GEN
+RgXk_renormalize(GEN x, long lx)    { return RgX_renormalize_lg(x,lx); }
+
+static GEN RgXXk_gcd_i(GEN A, GEN B, long v);
+static GEN
+RgXXk_content(GEN x, long v)
+{
+  long i, l = lg(x);
+  GEN c;
+  if (typ(x)!=t_POL || varn(x)==v) return x;
+  if (!signe(x)) return gen_0;
+  c = gel(x,2);
+  if (gequal1(c)) return gen_1;
+  for (i = 3; i < l; i++)
+  {
+    c = simplify_shallow(RgXXk_gcd_i(c, gel(x,i), v));
+    if (gequal1(c)) return pol_1(v);
+  }
+  return c;
+}
+
+static GEN
+RgXXk_content_RgX(GEN x, long v)
+{
+  long i, l = lg(x);
+  GEN c;
+  if (typ(x)!=t_POL) return scalarpol(x, v);
+  if (varn(x)==v) return x;
+  if (!signe(x)) return pol_0(v);
+  c = RgXXk_content_RgX(gel(x,2), v);
+  if (signe(c) && degpol(c)==0) return pol_1(v);
+  for (i = 3; i < l; i++)
+  {
+    c = RgX_gcd(c, RgXXk_content_RgX(gel(x,i), v));
+    if (signe(c) && degpol(c)==0) return pol_1(v);
+  }
+  return c;
+}
+
+static GEN RgXXk_RgX_div(GEN A, GEN B);
+
+static GEN
+RgXXk_RgX_div_i(GEN x, GEN B)
+{ pari_APPLY_ZX(RgXXk_RgX_div(gel(x,i), B)); }
+
+static GEN
+RgXXk_RgX_div(GEN A, GEN B)
+{
+  long v = varn(B);
+  if (gequal0(A)) return gen_0;
+  if (typ(A)!=t_POL)
+    return RgX_div(scalarpol(A, v), B);
+  else if (varn(A)!=v)
+    return RgXXk_RgX_div_i(A, B);
+  else
+    return RgX_div(A, B);
+}
+
+static GEN
+RgXXk_primpart_RgX(GEN x, long v)
+{
+  GEN c = RgXXk_content_RgX(x, v);
+  return degpol(c) == 0 ? x : RgXXk_RgX_div(x, c);
+}
+
+static GEN RgXXk_divexact_s(GEN A, GEN B, long v);
+
+static GEN
+RgXXkX_RgXXk_divexact_s(GEN x, GEN B, long v)
+{ pari_APPLY_ZX(RgXXk_divexact_s(gel(x,i), B, v)); }
+
+static GEN
+RgXXkX_RgXXk_divexact(GEN A, GEN B, long v)
+{
+  pari_sp av = avma;
+  return gc_upto(av, RgXXkX_RgXXk_divexact_s(A, simplify_shallow(B), v));
+}
+
+static GEN
+RgXXk_divexact_i(GEN x, GEN y, long v)
+{
+  long dx = degpol(x), dy = degpol(y), dz, i, j;
+  GEN z, y_lead = gel(y,dy+2);
+  if (dx < dy)
+    return gen_0;
+  dz = dx-dy;
+  z = cgetg(dz+3,t_POL); z[1] = x[1];
+  gel(z,dz+2) = RgXXk_divexact_s(gel(x,dx+2), y_lead, v);
+  for (i=dx-1; i>=dy; i--)
+  {
+    pari_sp btop = avma;
+    GEN p1=gel(x,2+i);
+    for (j=i-dy+1; j<=i && j<=dz; j++)
+      p1 = gsub(p1, gmul(gel(z,2+j), gel(y,2+i-j)));
+    gel(z,2+i-dy) = gc_upto(btop, RgXXk_divexact_s(p1, y_lead, v));
+  }
+  return z;
+}
+
+static GEN
+RgXXk_divexact_s(GEN A, GEN B, long v)
+{
+  if (gequal0(A)) return gen_0;
+  if (typ(A)!=t_POL && typ(B)!=t_POL)
+    return gdiv(A, B);
+  else if (typ(B)!=t_POL || varn(A)!=varn(B))
+    return RgXXkX_RgXXk_divexact_s(A, B, v);
+  else if (varn(A)==v)
+    return RgX_div(A, B);
+  else
+    return RgXXk_divexact_i(A, B, v);
+}
+
+#if 0
+static GEN
+RgXXk_divexact(GEN A, GEN B, long v)
+{
+  pari_sp av = avma;
+  return gc_upto(av, RgXXk_divexact_s(A, simplify_shallow(B)));
+}
+#endif
+
+static GEN RgXXk_divides_s(GEN A, GEN B, long v);
+
+static GEN
+RgXXk_divides_i(pari_sp av, GEN x, GEN y, long v)
+{
+  pari_sp av2;
+  long dx = degpol(x), dy = degpol(y), dz, i, j, s;
+  GEN z, y_lead = gel(y,dy+2);
+  if (dx < dy)
+    return gen_0;
+  dz = dx-dy;
+  z = cgetg(dz+3,t_POL); z[1] = x[1];
+  gel(z,dz+2) = RgXXk_divides_s(gel(x,dx+2), y_lead, v);
+  if (!gel(z,dz+2)) return gc_NULL(av);
+  for (i=dx-1; i>=dy; i--)
+  {
+    pari_sp btop = avma;
+    GEN p1 = gel(x,2+i), c;
+    for (j=i-dy+1; j<=i && j<=dz; j++)
+      p1 = gsub(p1, gmul(gel(z,2+j), gel(y,2+i-j)));
+    c = RgXXk_divides_s(p1, y_lead, v);
+    if (!c) return gc_NULL(av);
+    gel(z,2+i-dy) = gc_upto(btop, c);
+  }
+  av2 = avma;
+  s = gc_long(av2,!gequal0(gsub(gmul(z,y),x)));
+  return s ? gc_NULL(av): z;
+}
+
+static GEN
+RgXXkX_RgXXk_divides_s(GEN x, GEN B, long v)
+{
+  pari_sp av = avma;
+  long i, l;
+  GEN y = cgetg_copy(x, &l); y[1] = x[1];
+  if (l == 2) return y;
+  for (i=2; i<l; i++)
+  {
+    GEN c = RgXXk_divides_s(gel(x,i), B, v);
+    if (!c) return gc_NULL(av);
+    gel(y, i) = c;
+  }
+  return RgXk_renormalize(y, l);
+}
+
+static GEN
+RgXXk_divides_s(GEN A, GEN B, long v)
+{
+  pari_sp av = avma;
+  if (gequal0(A)) return gen_0;
+  if (typ(B)!=t_POL)
+    return typ(A)!=t_POL ? gdiv(A, B)
+                         : RgXXkX_RgXXk_divides_s(A, B, v);
+  else if (typ(A)!=t_POL) return NULL;
+  else
+  {
+    long c = varncmp(varn(A),varn(B));
+    if (c < 0)
+      return RgXXkX_RgXXk_divides_s(A, B, v);
+    else if (c>0)
+      return NULL;
+    else
+      return RgXXk_divides_i(av, A, B, v);
+  }
+}
+
+static GEN
+RgXXk_divides(GEN A, GEN B, long v)
+{
+  pari_sp av = avma;
+  GEN z = RgXXk_divides_s(A, simplify_shallow(B), v);
+  return z ? gc_upto(av, z): z;
+}
+
+static GEN
+RgXXk_rec(GEN g, long e, long v, long w)
+{
+  pari_sp av = avma;
+  long i, d = (poldegree(g,w)+2*e-1)/e;
+  GEN s = cgetg(d+3,t_POL);
+  s[1] = evalvarn(v);
+  for (i = 0; i <= d; i++)
+  {
+    GEN c = RgXXk_modXn(g, e, w);
+    gel(s,i+2) = c;
+    g = RgXXk_shift(g,-e,w);
+    if (!signe(g)) break;
+  }
+  s = RgX_renormalize_lg(s,i+3);
+  return gc_GEN(av, s);
+}
+
+static GEN
+RgXXk_gcd_i(GEN A, GEN B, long v)
+{
+  pari_sp av;
+  long e, va, vc;
+  GEN c, cA, cB;
+  if (gequal0(A)) return gcopy(B);
+  if (gequal0(B)) return gcopy(A);
+  if (typ(A) != t_POL || typ(B) != t_POL) return ggcd(A,B);
+  va = varn(A); vc = varncmp(va, varn(B));
+  if (vc < 0) return RgXXk_gcd_i(RgXXk_content(A, v), B, v);
+  if (vc > 0) return RgXXk_gcd_i(A, RgXXk_content(B, v), v);
+  if (va == v) return RgX_normalize(RgX_gcd(A, B));
+  cA = RgXXk_content(A, v);
+  if (degpol(cA)) A = RgXXkX_RgXXk_divexact(A, cA, v);
+  cB = RgXXk_content(B, v);
+  if (degpol(cB)) B = RgXXkX_RgXXk_divexact(B, cB, v);
+  c = RgXXk_gcd_i(cA, cB, v); av = avma;
+  e = maxss(minss(poldegree(A,v), poldegree(B,v)) + 2, 3);
+  for ( ; ; e++, set_avma(av))
+  {
+    GEN N = monomial(gen_1,e,v), G = RgXXk_gcd_i(poleval(A,N), poleval(B,N), v);
+    GEN g = RgXXk_primpart_RgX(RgXXk_rec(G, e, va, v), v);
+    if (RgXXk_divides(A,g,v) &&  RgXXk_divides(B,g,v))
+      return gmul(c, g);
+    if (DEBUGLEVEL>=3) err_printf("RgXk_gcd: increasing interpolation degree to %ld\n",e+1);
+  }
+}
+
+GEN
+RgXk_gcd(GEN A, GEN B)
+{
+  pari_sp av = avma;
+  long v = varnmin(RgXk_var_lowest(A), RgXk_var_lowest(B));
+  return gc_upto(av, RgXXk_gcd_i(A, B, v));
 }

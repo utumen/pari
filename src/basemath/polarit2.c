@@ -3678,6 +3678,9 @@ RgX_gcd_QXQX(GEN x, GEN y, GEN T)
   return gc_GEN(av, QXQX_to_mod_shallow(r, T));
 }
 
+GEN
+RgXk_gcd(GEN A, GEN B);
+
 static GEN
 RgX_gcd_fast(GEN x, GEN y)
 {
@@ -3703,7 +3706,11 @@ RgX_gcd_fast(GEN x, GEN y)
                    return QXk_gcd(x,y);
     case  RgX_type_code(t_POL, t_INTMOD):
                    return RgX_gcd_FpXk(x,y,p);
-    default:       return NULL;
+    case t_POL:    return RgXk_gcd(x,y);
+    default:
+      if ((t>>6)==t_POL)
+                   return RgXk_gcd(x,y);
+      else         return NULL;
   }
 }
 
