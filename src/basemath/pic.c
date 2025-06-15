@@ -481,6 +481,7 @@ ZpXQM_det(GEN A, GEN T, GEN pe, GEN p, long e)
       if(w==-1) return gerepileupto(av,pol_0(varn(T))); /* Whole col is 0 */
       if(w)
       { /* p^w || C, so simplify by p^w. */
+				printf("ZpXQM_det: w=%ld\n",w);
         e -= w; /* Lower p-adic accuracy */
         pe = powis(p,e);
         v += w;
@@ -636,6 +637,20 @@ ZpXQM_lsect_data(GEN A, GEN T, GEN pe, GEN p, long e)
 	gel(res,1) = gcopy(I);
   gel(res,2) = ZpXQMinv(A1,T,pe,p,e);
 	return gerepileupto(av,res);
+}
+
+GEN
+FqC_lsect_apply(GEN S, GEN C, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  GEN I,CI;
+  long m,i;
+  I = gel(S,1); S = gel(S,2);
+  m = lg(I);
+  CI = cgetg(m,t_COL);
+  for(i=1;i<m;i++)
+    gel(CI,i) = gel(C,I[i]);
+  return gerepileupto(av,FqM_FqC_mul(S,CI,T,p));
 }
 
 GEN
@@ -814,11 +829,11 @@ ZqLinForm_randsol(GEN L, GEN T, GEN pe, GEN p, long e)
 	{
 		i = random_Fl(n)+1;
 		Li = gel(L,i);
-		if(ZX_is0mod(Li,p))
+		if(!ZX_is0mod(Li,p))
 			break;
 	}
 	u = ZpXQ_inv(gneg(Li),T,p,e);
-	S = cgetg(n+1,t_VEC);
+	S = cgetg(n+1,t_COL);
 	LS = NULL;
 	for(j=1;j<=n;j++)
 	{
@@ -827,7 +842,7 @@ ZqLinForm_randsol(GEN L, GEN T, GEN pe, GEN p, long e)
 		ls = Fq_mul(gel(L,j),s,T,pe);
 		LS = LS ? ZX_add(LS,ls) : ls;
 	}
-	gel(L,i) = Fq_mul(u,LS,T,pe);
+	gel(S,i) = Fq_mul(u,LS,T,pe);
 	return gerepilecopy(av,S);
 }
 
@@ -3334,7 +3349,7 @@ PicGetRetractU(GEN J, GEN emb)
 	long e,d0,g,nZ;
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0nZ(J,&g,&d0,&nZ);
-	I = rand_subset(nZ,d0-g);
+	I = rand_subset(nZ-1,d0-g);
 	U = PicSubspaceVanishAt(JgetV(J,2),I,T,pe,p,e);
 	U = ZqT_embed(emb,U);
 	return gerepileupto(av,U);
@@ -4602,8 +4617,6 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
   GEN V,Vn,T,p,pe;
   GEN WEVn,S,SS,M1,M2,M;
 
-  g = Jgetg(J);
-  d0 = Jgetd0(J);
   V = JgetV(J,2);
   JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0nZ(J,&g,&d0,&nZ);

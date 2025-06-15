@@ -1284,7 +1284,7 @@ EllSplitTors(ulong N, GEN p, GEN T, GEN Badj, long ExactDeg)
   d = degpol(T);
   if(Fl_powu(umodiu(p,N),d,N)!=1)
     pari_err(e_MISC,"Impossible by Weil pairing");
-  nBad = lg(Badj);
+  nBad = Badj? lg(Badj) : 1;
   q = powiu(p,d);
   q2 = subiu(q,1);
   q2 = shifti(q2,-1);
@@ -2581,6 +2581,32 @@ ModPicRand(GEN J, GEN randseed)
 /* Push points and divisors */
 
 GEN
+ModCrvRandPt(GEN J) //TODO for DEBUG
+{
+	pari_sp av = avma;
+	GEN T,p,Jextra,Gdata,zNpows,E,z,P;
+  long m;
+  JgetTp(J,&T,&p);
+  Jextra = JgetModData(J);
+  Gdata = gel(Jextra,1);
+  zNpows = gel(Jextra,2);
+	E = EllWithTorsBasis(CongGpData_N(Gdata),T,p,p,1,NULL,0);
+  if(E==NULL) /* Could not find E, and giving up? */
+    return gc_const(av,gen_0);
+	z = gel(E,4);
+	for(m=1;;m++)
+    if(ZX_is0mod(ZX_sub(z,gel(zNpows,m)),p)) break;
+	P = cgetg(7,t_VEC);
+	gel(P,1) = gen_0;
+	gel(P,2) = scalarpol(gmael(E,1,1),varn(T));
+	gel(P,3) = scalarpol(gmael(E,1,2),varn(T));
+	gel(P,4) = gel(E,2);
+	gel(P,5) = gel(E,3);
+	gel(P,6) = stoi(m);
+	return gerepilecopy(av,P);
+}
+
+GEN
 Zq_ellj(GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 {
 	pari_sp av = avma;
@@ -2710,11 +2736,11 @@ ModCrvPtEvalUpTo(GEN J, GEN P, ulong n)
 	GEN res,ev1,T,pe,inds;
 	ulong i;
 	if(n>4)
-		pari_err_IMPL("EvalUpTo: n>4");
+		pari_err_IMPL("n>4");
 	T = JgetT(J); pe = Jgetpe(J); inds = gel(JgetModData(J),5);
 	res = cgetg(n+1,t_VEC);
 	ev1 = gel(res,1) = ModCrvPtEval1(J,P);
-	for(i=1;i<=n;i++)
+	for(i=1;i<n;i++)
 		gel(res,i+1) = ModPic_MulForms(ev1,gel(res,i),gel(inds,i),T,pe);
 	return res;
 }
@@ -2843,7 +2869,7 @@ ModCrvParam(GEN J, GEN f, GEN P, long centre)
 	JgetTpe(J,&T,&pe,&p,&e);
 	MP = ModCrvPtEval1(J,P);
 	d = gel(MP,gel(f,1)[2]);
-	if(gequal0(FpX_red(d,p)))
+	if(ZX_is0mod(d,p))
 	{
 		set_avma(av);
 		return mkoo();
@@ -2861,15 +2887,16 @@ gpModCrvParam(GEN J, GEN f, GEN P)
 
 static GEN
 ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
-{
+{ /* Returns s1 in V2, s2 in V3, V2(-D2), where (s2/s1) = P2-P1+D2 */
 	GEN T,pe,p,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sV2,V3DD1,MV3DD1P2,s2,V5DD1D2,V2P2D2,V3P2D2,WD2;
 	long i,j,nV2,d0,g,e;
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0(J,&g,&d0);
-
 	V1 = JgetV(J,1);
 	V2 = JgetV(J,2); nV2 = lg(V2);
 	SV3 = JgetSV(J,3);
+	printf("Into Push_1\n");
+	pari_printf("ID=%Ps\n",ID);
 	K = cgetg(nV2,t_MAT);
   for(j=1;j<nV2;j++)
   {
@@ -2905,28 +2932,32 @@ ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
 	V5DD1D2 = DivMul(s2,V2,T,pe); /* V5(-P2-D-D1-D2) */
 	V2P2D2 = DivSub(V3DD1,V5DD1D2,JgetKV(J,2),d0-g,T,p,e,pe,2); /* V2(-P2-D2) */
 	V3P2D2 = DivAdd(V2P2D2,V1,2*d0-g,T,pe,p,0,0); /* V3(-P2-D2), TODO excess */
-	WD2 = DivSub(V1P2,V3P2D2,JgetKV(J,2),d0+1-g,T,p,e,pe,2); /* V2(-D2). D2 = (s2)-(s1)+P2-P1. */
+	WD2 = DivSub(V1P2,V3P2D2,JgetKV(J,2),d0+1-g,T,p,e,pe,2); /* V2(-D2). D2 = (s2)-(s1)+P1-P2. */
+	printf("Out of Push_1\n");
 	return mkvec3(s1,s2,WD2);
 }
 
 static GEN
 ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GEN MallP1, GEN MallP2, ulong nattempts)
 { /* Finds (x,y) in Ker (Vl*Vr -> V5, (x,y) |-> x*u+y*v) such that x,y do not vanish at P1,P2.
-	Returns y/x(P2-P1). */
+	Returns (y/x)(P1-P2). */
 	pari_sp av = avma;
 	ulong nl,nr,n,i,j;
 	long e;
-	GEN T,pe,p,K,x,y,xy,xP1,xP2,yP1,yP2;
+	GEN T,pe,p,K,x,y,xy,xP1,xP2,yP1,yP2,M;
 	JgetTpe(J,&T,&pe,&p,&e);
-	nl = lg(Vl)-1; nr = lg(Vr-1);
+	nl = lg(Vl)-1; nr = lg(Vr)-1;
 	n = nl+nr;
 	K = cgetg(n+1,t_MAT);
 	for(i=1;i<=nl;i++)
 		gel(K,i) = PicFnMul(gel(Vl,i),u,T,pe);
 	for(i=1;i<=nr;i++)
 		gel(K,nl+i) = PicFnMul(gel(Vr,i),v,T,pe);
+	M = K;
 	K = matkerpadic(K,T,pe,p,e);
 	printf("Dim ker: %ld\n",lg(K)-1);
+	if(!gequal0(FqM_mul(M,K,T,pe)))
+		pari_err(e_MISC,"Bad ker!!!");
 	x = cgetg(nl+1,t_COL);
 	y = cgetg(nr+1,t_COL);
 	for(j=1;j<=nattempts;j++)
@@ -2935,7 +2966,7 @@ ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GE
 		xy = RandVec_padic(K,T,p,pe);
 		for(i=1;i<=nl;i++)
 			gel(x,i) = gel(xy,i);
-		xP1 = FqM_FqC_mul(gel(MallP1,l),x,T,pe);
+		xP1 = FqV_FqC_mul(gel(MallP1,l),x,T,pe);
 		if(ZX_is0mod(xP1,p))
 		{
 			printf("x(P1)=0\n");
@@ -2963,9 +2994,9 @@ ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GE
     }
 		else
 		{
-			yP1 = Fq_mul(yP1,xP2,T,pe);
-			yP2 = Fq_mul(yP2,xP1,T,pe);
-			return gerepileupto(av,ZpXQ_div(yP1,yP2,T,pe,p,e));
+			yP1 = Fq_mul(yP1,xP2,T,pe); /* y(P1)*x(P2) */
+			yP2 = Fq_mul(yP2,xP1,T,pe); /* y(P2)*x(P1) */
+			return gerepileupto(av,ZpXQ_div(yP1,yP2,T,pe,p,e)); /* (y(P1)*x(P2))/(y(P2)*x(P1)) = y(P1-P2)*x(P2-P1) = (y/x)(P1-P2). */
 		}
 	}
 	printf("Run out of attempts\n");
@@ -2974,7 +3005,7 @@ ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GE
 
 static GEN
 ModPoincarePush_u0(GEN J, GEN MP1, GEN MP2)
-{
+{ /* Selects random u0 in V1. Returns [u0,u0(P1)/u0(P2)]. */
 	GEN V1,T,pe,p,c,uP1,uP2,res;
 	long n,i,e;
 	JgetTpe(J,&T,&pe,&p,&e);
@@ -3003,12 +3034,13 @@ ModPoincarePush_u0(GEN J, GEN MP1, GEN MP2)
 }
 
 GEN
-ModPicPush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2)
+ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2)
 {
 	pari_sp av = avma, av1;
 	GEN J,V,V1,V2,V3,V4,m0,T,pe,p,MallP1,MallP2,MallQ1,MallQ2,ID,X,s1,s2,Wl,u1,u2,Wr,u0,u0P,f,f1,f2,t,tQ1,tQ2,v,phi,psi;
-	long e;
+	long e,ti,tj;
 	ulong d0,nZ;
+	GEN u0C;
 
 	J = gel(PJ,1);
 	m0 = gmael(PJ,2,1);
@@ -3026,6 +3058,7 @@ ModPicPush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2)
 		printf("New attempt\n");
 		set_avma(av1);
 		ID = rand_subset(nZ,d0-1);
+
 		X = ModPoincarePush_1(J,MallP1,MallP2,ID);
 		if(X==NULL)
 		{
@@ -3033,6 +3066,7 @@ ModPicPush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2)
 			continue;
 		}
 		s1 = gel(X,1); s2 = gel(X,2); Wl = gel(X,3);
+
 		X = ModPoincarePush_1(J,MallQ1,MallQ2,ID);
 		if(X==NULL)
     {
@@ -3040,42 +3074,61 @@ ModPicPush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2)
       continue;
     }
     u1 = gel(X,1); u2 = gel(X,2); Wr = gel(X,3);
-		X = ModPoincarePush_u0(J,gel(MallP1,1),gel(MallP2,1));
+
+		/*X = ModPoincarePush_u0(J,gel(MallP1,1),gel(MallP2,1));
 		if(X==NULL)
 		{
 			printf("Unable to find u0\n");
 			continue;
 		}
 		u0 = gel(X,1); u0P = gel(X,2);
+		*/
+		u0 = gmael(PJ,2,2); // n0 TODO
+		u0C = FqC_lsect_apply(JgetSV(J,1),u0,T,pe);
+		printf("Check u0c: %d\n",gequal0(FpXC_sub(u0,FqM_FqC_mul(V1,u0C,T,pe),pe)));
+		//pari_printf("u0=%Ps\n",u0);
+		//pari_printf("u0C=%Ps\n",u0C);
+		//pari_printf("V1*u0C=%Ps\n",FqM_FqC_mul(V1,u0C,T,pe));
+		u0P = FqV_FqC_mul(gel(MallP1,1),u0C,T,pe);
+		u0P = ZpXQ_div(u0P,FqV_FqC_mul(gel(MallP2,1),u0C,T,pe),T,pe,p,e);
 		s1 = PicFnMul(s1,m0,T,pe);
-		f = PicNorm2(J,s1,s2,Wr,DivMul(u0,V1,T,pe),3);
+		f = PicNorm2(J,s1,s2,Wr,DivMul(u0,V1,T,pe),3); /* (s2/(s1*m0))(E2-E0) */
 		if(f==NULL)
 		{
 			printf("Unable to evaluate f(E2-u0)\n");
 			continue;
 		}
-		t = ModCrvParamInit(J,P1);
-		f1 = gel(V1,gel(t,1)[1]);
-		f2 = gel(V1,gel(t,1)[2]);
-		tQ1 = ModCrvParam(J,t,Q1,0);
-		tQ2 = ModCrvParam(J,t,Q2,0);
+		pari_printf("Check f: %Ps\n",Fq_mul(f,PicNorm2(J,s1,s2,Wr,DivMul(u0,V1,T,pe),3),T,pe));
+
+		t = ModCrvParamInit(J,P1); ti = gel(t,1)[1]; tj = gel(t,1)[2];
+		f1 = gel(V1,ti); f2 = gel(V1,tj);
+		tQ1 = ZpXQ_div(gmael(MallQ1,1,ti),gmael(MallQ1,1,tj),T,pe,p,e);
+		tQ2 = ZpXQ_div(gmael(MallQ2,1,ti),gmael(MallQ2,1,tj),T,pe,p,e);
+		pari_printf("Check t: %Ps\n",ZX_sub(tQ1,tQ2));
+
 		v = FqC_Fq_mul(f2,tQ1,T,pe);
-		v = FpXC_sub(f1,v,pe); /* f1 - t(Q)*f2 */
+		v = FpXC_sub(f1,v,pe); /* f1 - t(Q1)*f2 */
+		printf("phi\n");
 		phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MallP1,MallP2,10);
 		if(phi==NULL)
 		{
 			printf("phi failed\n");
 			continue;
 		}
+		//pari_printf("Check phi: %Ps\n",Fq_mul(phi,ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MallP2,MallP1,10),T,pe));
+
 		v = FqC_Fq_mul(f2,tQ2,T,pe);
     v = FpXC_sub(f1,v,pe); /* f1 - t(Q2)*f2 */
+		printf("psi\n");
 		psi = ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MallP1,MallP2,10);
 		if(psi==NULL)
     {
       printf("psi failed\n");
       continue;
     }
-		printf("Success!");
+		//pari_printf("Check psi: %Ps\n",Fq_mul(psi,ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MallP2,MallP1,10),T,pe));
+
+		printf("Success!\n");
 		f = Fq_mul(f,u0P,T,pe);
 		f = Fq_mul(f,phi,T,pe);
 		f = ZpXQ_div(f,psi,T,pe,p,e);
