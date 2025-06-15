@@ -1532,7 +1532,7 @@ GEN
 M2_worker(GEN vw, GEN Ml1, GEN TH, GEN Mpts, GEN T, GEN pe)
 {
   pari_sp avs;
-  ulong N, nZ, nTH;
+  ulong N,nZ,nTH;
   GEN v,w,C,Cs,M,vM,wM;
   ulong s,h;
 
@@ -2505,7 +2505,6 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     logp = logr_abs(itor(p,DEFAULTPREC));
     e = itos(gceil(divrr(addrr(log2,mulur(2*D,log10)),logp)));
     if(DEBUGLEVEL) pari_printf("mfgalrep: Constructing J_H(%lu) (H=%Ps, genus %ld) over Q_%Ps^%lu with accuracy O(%Ps^%ld)\n",N,H,degpol(Lp)/2,p,a,p,e);
-    printf("nbE=%lu qprec=%lu\n",nbE,qprec);
 		J = ModPicInit(N,H,p,a,e,Lp,UseTp,nbE,qprec);
     if(J==NULL)
     {

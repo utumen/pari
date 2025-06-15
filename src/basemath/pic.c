@@ -827,9 +827,9 @@ Note: if accuracy is increased, assume that in 13, the block formed by the I-row
 
 GEN
 Jgetf(GEN J) {return gel(J,1);}
-long
+ulong
 Jgetg(GEN J) {return itos(gel(J,2));}
-long
+ulong
 Jgetd0(GEN J) {return itos(gel(J,3));}
 GEN
 JgetL(GEN J) {return gel(J,4);}
@@ -853,8 +853,8 @@ GEN
 JgetV_all(GEN J) {return gel(J,11);}
 GEN
 JgetKV(GEN J, ulong n) {return gmael(J,12,n);}
-long
-JgetnZ(GEN J) {return lg(gmael(J,12,1));}
+ulong
+JgetnZ(GEN J) {return lg(gmael(J,12,1))-1;}
 GEN
 JgetKV_all(GEN J) {return gel(J,12);}
 GEN
@@ -895,18 +895,18 @@ JgetTp(GEN J, GEN* T, GEN* p)
 }
 
 void
-Jgetgd0(GEN J, long* g, long* d0)
+Jgetgd0(GEN J, ulong* g, ulong* d0)
 {
-  *g = itos(gel(J,2));
-  *d0 = itos(gel(J,3));
+  *g = itou(gel(J,2));
+  *d0 = itou(gel(J,3));
 }
 
 void
-Jgetgd0nZ(GEN J, long* g, long* d0, long* nZ)
+Jgetgd0nZ(GEN J, ulong* g, ulong* d0, ulong* nZ)
 {
-	*g = itos(gel(J,2));
-	*d0 = itos(gel(J,3));
-	*nZ = lg(gmael(J,12,1));
+	*g = itou(gel(J,2));
+	*d0 = itou(gel(J,3));
+	*nZ = (ulong)lg(gmael(J,12,1))-1;
 }
 
 GEN
@@ -3270,11 +3270,9 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed, GEN Worg)
   }
   e1 = eini;
 
-  g = Jgetg(J);
-  d0 = Jgetd0(J);
+  Jgetgd0nZ(J,&g,&d0,&nZ);
   V = JgetV(J,2);
   nV = lg(V)-1;
-  nZ = lg(gel(V,1))-1;
   nW = lg(W)-1;
 
   if(l && multiple_allowed==0)
@@ -4052,7 +4050,7 @@ FindSuppl(GEN W, ulong nS, GEN V, GEN Vbis, GEN T, GEN p, GEN pe)
   GEN S,v1,v2,col;
   ulong i,j,nW,nZ;
   nW = lg(W)-1;
-  nZ = lg(gel(V,1))-1;
+  nZ = lg(gel(V,1));
   S = cgetg(nS+nW+1,t_MAT);
   av1 = avma;
   do
@@ -4062,10 +4060,11 @@ FindSuppl(GEN W, ulong nS, GEN V, GEN Vbis, GEN T, GEN p, GEN pe)
     {
       for(j=1;j<=nS;j++)
       {
-        col = cgetg(nZ+1,t_COL);
+        col = cgetg(nZ,t_COL);
         v1 = RandVec_1(V,pe);
         v2 = RandVec_1(Vbis,pe);
-        for(i=1;i<=nZ;i++) gel(col,i) = Fq_mul(gel(v1,i),gel(v2,i),T,pe);
+        for(i=1;i<nZ;i++)
+					gel(col,i) = Fq_mul(gel(v1,i),gel(v2,i),T,pe);
         gel(S,j) = col;
       }
     }
@@ -4119,11 +4118,9 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
   d0 = Jgetd0(J);
   V = JgetV(J,2);
   JgetTpe(J,&T,&pe,&p,&e);
-  d0 = Jgetd0(J);
-  g = Jgetg(J);
+	Jgetgd0nZ(J,&g,&d0,&nZ);
   nVn2 = (n+2)*d0+1-g; /* dim V_{n+2} = L((n+2)*D0) */
   nS = lg(V)-lg(WE); /* codim WE in V = deg E */
-  nZ = lg(gel(V,1))-1;
   Vn = JgetV(J,n);
 
   WEVn = DivAdd(Vn,WE,nVn2-nS,T,pe,p,0,0); /* Vn*WE = V_{n+2}(-E) */
@@ -6258,7 +6255,8 @@ PicSpaceDisjoint(GEN J, GEN S1, ulong w1, GEN S2, ulong w2)
 	pari_sp av = avma;
 	long w12,n1,n2,i,n,d1,d2;
 	GEN pe,p,T,S;
-	long e,g,d0,d,r;
+	long e;
+	ulong g,d0,d,r;
 	w12 = w2-w1;
 	if(w12>3) pari_err(e_MISC,"excessive weight difference");
 	//printf("Weights %lu %lu\n",w1,w2);
@@ -6541,12 +6539,10 @@ PicTangent_init(GEN J)
 	if(e<=1)
 		pari_err(e_MISC,"p-adic precision too low");
 	d = degpol(T);
-	g = Jgetg(J);
-	d0 = Jgetd0(J);
-	nZ = JgetnZ(J);
+	Jgetgd0nZ(J,&g,&d0,&nZ);
 	W0 = JgetW0(J);
 	J2 = JacRed(J,2);
-	for(n=1;n<nZ+g-d0;n++)
+	for(n=1;n<=nZ+g-d0;n++)
 	{
 		/* Get coords of 0, and how to turn it to col */
 		printf("Getting coords of 0\n");
