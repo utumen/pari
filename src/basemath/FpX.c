@@ -3404,7 +3404,7 @@ Rg_to_FpXk(GEN x, GEN p)
 static GEN
 RgXXk_modXn(GEN z, long n, long v)
 {
-  if (typ(z) == t_INT)
+  if (typ(z) != t_POL)
     return z;
   else if (varn(z) == v)
     return RgXn_red_shallow(z, n);
@@ -3422,7 +3422,7 @@ RgXXk_modXn(GEN z, long n, long v)
 static GEN
 RgXXk_shift(GEN z, long n, long v)
 {
-  if (typ(z) == t_INT)
+  if (typ(z) != t_POL)
     return n < 0 ? gen_0: monomial(z, n, v);
   else if (varn(z) == v)
     return RgX_shift_shallow(z, n);
@@ -3766,7 +3766,7 @@ static GEN
 RgXXk_primpart_RgX(GEN x, long v)
 {
   GEN c = RgXXk_content_RgX(x, v);
-  return degpol(c) == 0 ? x : RgXXk_RgX_div(x, c);
+  return signe(c) && degpol(c) == 0 ? x : RgXXk_RgX_div(x, c);
 }
 
 static GEN RgXXk_divexact_s(GEN A, GEN B, long v);
@@ -3787,7 +3787,7 @@ RgXXk_divexact_i(GEN x, GEN y, long v)
 {
   long dx = degpol(x), dy = degpol(y), dz, i, j;
   GEN z, y_lead = gel(y,dy+2);
-  if (dx < dy)
+  if (signe(x)==0 || dx < dy)
     return gen_0;
   dz = dx-dy;
   z = cgetg(dz+3,t_POL); z[1] = x[1];
@@ -3834,12 +3834,12 @@ RgXXk_divides_i(pari_sp av, GEN x, GEN y, long v)
   pari_sp av2;
   long dx = degpol(x), dy = degpol(y), dz, i, j, s;
   GEN z, y_lead = gel(y,dy+2);
-  if (dx < dy)
+  if (signe(x)==0 || dx < dy)
     return gen_0;
   dz = dx-dy;
   z = cgetg(dz+3,t_POL); z[1] = x[1];
   gel(z,dz+2) = RgXXk_divides_s(gel(x,dx+2), y_lead, v);
-  if (!gel(z,dz+2)) return gc_NULL(av);
+  if (!gel(z,dz+2)) { output(gel(x,dx+2));  return gc_NULL(av);}
   for (i=dx-1; i>=dy; i--)
   {
     pari_sp btop = avma;
@@ -3847,11 +3847,12 @@ RgXXk_divides_i(pari_sp av, GEN x, GEN y, long v)
     for (j=i-dy+1; j<=i && j<=dz; j++)
       p1 = gsub(p1, gmul(gel(z,2+j), gel(y,2+i-j)));
     c = RgXXk_divides_s(p1, y_lead, v);
-    if (!c) return gc_NULL(av);
+    if (!c) { output(p1); return gc_NULL(av); }
     gel(z,2+i-dy) = gc_upto(btop, c);
   }
   av2 = avma;
   s = gc_long(av2,!gequal0(gsub(gmul(z,y),x)));
+  if (s) pari_err_BUG("divid");
   return s ? gc_NULL(av): z;
 }
 
@@ -3879,14 +3880,15 @@ RgXXk_divides_s(GEN A, GEN B, long v)
   if (typ(B)!=t_POL)
     return typ(A)!=t_POL ? gdiv(A, B)
                          : RgXXkX_RgXXk_divides_s(A, B, v);
-  else if (typ(A)!=t_POL) return NULL;
+  else if (typ(A)!=t_POL) { err_printf("A=%Ps B=%Ps\n");  return NULL; }
   else
   {
     long c = varncmp(varn(A),varn(B));
     if (c < 0)
       return RgXXkX_RgXXk_divides_s(A, B, v);
-    else if (c>0)
+    else if (c>0) { { err_printf("A=%Ps B=%Ps\n");  return NULL; }
       return NULL;
+}
     else
       return RgXXk_divides_i(av, A, B, v);
   }
@@ -3941,8 +3943,9 @@ RgXXk_gcd_i(GEN A, GEN B, long v)
   {
     GEN N = monomial(gen_1,e,v), G = RgXXk_gcd_i(poleval(A,N), poleval(B,N), v);
     GEN g = RgXXk_primpart_RgX(RgXXk_rec(G, e, va, v), v);
-    if (RgXXk_divides(A,g,v) &&  RgXXk_divides(B,g,v))
+ //   if (RgXXk_divides(A,g,v) &&  RgXXk_divides(B,g,v))
       return gmul(c, g);
+    pari_err_BUG("RgXXk_gcd_i");
     if (DEBUGLEVEL>=3) err_printf("RgXk_gcd: increasing interpolation degree to %ld\n",e+1);
   }
 }
