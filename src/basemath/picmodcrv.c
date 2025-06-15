@@ -2889,7 +2889,8 @@ static GEN
 ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
 { /* Returns s1 in V2, s2 in V3, V2(-D2), where (s2/s1) = P2-P1+D2 */
 	GEN T,pe,p,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sV2,V3DD1,MV3DD1P2,s2,V5DD1D2,V2P2D2,V3P2D2,WD2;
-	long i,j,nV2,d0,g,e;
+	ulong i,j,nV2,d0,g;
+	long e;
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0(J,&g,&d0);
 	V1 = JgetV(J,1);

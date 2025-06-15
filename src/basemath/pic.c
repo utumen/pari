@@ -3299,7 +3299,8 @@ PicRigidify(GEN J, GEN W, GEN U, long subspace)
   /* If subspace set: reduced echelon basis of L(2D0-E-F) on basis of V2. */
 	pari_sp av = avma;
 	GEN T,pe,p,V,IM,M,I,KV,S,K;
-	long e,d0,g,m,n,i,j;
+	long e;
+	ulong d0,g,m,n,i,j;
 	JgetTpe(J,&T,&pe,&p,&e);
   V = JgetV(J,2);
   KV = JgetKV(J,2);
@@ -3346,10 +3347,11 @@ PicGetRetractU(GEN J, GEN emb)
 {
 	pari_sp av = avma;
 	GEN I,U,T,pe,p;
-	long e,d0,g,nZ;
+	long e;
+	ulong d0,g,nZ;
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0nZ(J,&g,&d0,&nZ);
-	I = rand_subset(nZ-1,d0-g);
+	I = rand_subset(nZ,d0-g);
 	U = PicSubspaceVanishAt(JgetV(J,2),I,T,pe,p,e);
 	U = ZqT_embed(emb,U);
 	return gerepileupto(av,U);
@@ -3373,7 +3375,8 @@ PicEval(GEN J, GEN W)
 {
   pari_sp av = avma, av1, av2;
   GEN T,p,pe,V,KV,U,U1,U2,res,resi1;
-  long e,d0,g,nV,i,n1,n2,i1,i2;
+  long e;
+	ulong d0,g,nV,i,n1,n2,i1,i2;
   GEN S1,S2,IM,I,M,s2,s2I,K;
 
   U = JgetEvalData(J); /* L(2D0-Ei), deg Ei = d0-g (i=1,2), repeated for each embedding into Qq */
@@ -7026,7 +7029,6 @@ PicTangent_init(GEN J)
   GEN worker,args,done;
   long workid,pending;
 
-<<<<<<< HEAD
 	JgetTpe(J,&T,&pe,&p,&e);
 	if(e<=1)
 		pari_err(e_MISC,"p-adic precision too low");
@@ -7034,8 +7036,10 @@ PicTangent_init(GEN J)
 	Jgetgd0nZ(J,&g,&d0,&nZ);
 	W0 = JgetW0(J);
 	J2 = JacRed(J,2);
+	av1 = avma;
 	for(n=1;n<=nZ+g-d0;n++)
 	{
+		set_avma(av1);
 		/* Get coords of 0, and how to turn it to col */
 		printf("Getting coords of 0\n");
 		c0 = PicChart(J,W0,n,NULL,0);
