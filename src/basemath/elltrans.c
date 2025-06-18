@@ -2350,6 +2350,481 @@ theta11prime(GEN z, GEN tau, long prec)
   return gc_upto(av, gmul(S, gmul(ginv(mat) , S11all)));
 }
 
+
+/*****************************************************************************/
+/*****************************************************************************/
+/******                                                                 ******/
+/******                   Riemann-Theta                                 ******/
+/******                                                                 ******/
+/*****************************************************************************/
+/*****************************************************************************/
+
+/* Based on a GP script by Jean Kieffer */
+
+static GEN
+sum_radius(GEN tau, long prec)
+{
+  const long p = MEDDEFAULTPREC;
+  GEN im, cho, C, D;
+  long i, g = lg(tau)-1;
+  double R;
+  im = gimag(gprec_w(tau, p));
+  cho = qfcholesky(gmul(mppi(p), im), p);
+  C = addsr(1, sqrtr(invr(Pi2n(-3,p))));
+  D = sqrtr(Pi2n(1, p));
+  for (i = 1; i <= g; i++)
+    C = gmul(C, gaddsg(1,gdiv(D, gcoeff(cho,i,i))));
+  R = sqrt(((double)prec) * log(2) + log(rtodbl(C)));
+  R = maxdd(R, 2.);
+  R += (g - 1) * log(R) / R;
+  return dbltor(R);
+}
+
+static GEN
+ellipsoid(GEN z, GEN tau, GEN R, long prec)
+{
+  const long p = MEDDEFAULTPREC, pr = 10;
+
+  GEN im = imag_i(gprec_w(tau, p));
+  GEN y = imag_i(z);
+  GEN ctr = gneg(gmul(RgM_inv(im), y));
+  im = ground(gmul(Pi2n(pr,p),im));
+  return gtovec(gel(qfcvp0(im, ctr, gmul2n(gsqr(R),pr),NULL,0),3));
+}
+
+static GEN
+char_vector(ulong b, long g)
+{
+   long i;
+   GEN v = cgetg(g+1, t_COL);
+   for (i = 1; i <= g; i++)
+      gel(v,g+1-i) =( b&(1<<(i-1)) )? gen_1: gen_0;
+   return v;
+}
+
+static GEN
+Hadamard(GEN v)
+{
+  pari_sp av = avma;
+  long i, j, d, l = lg(v)-1;
+  v = shallowcopy(v);
+  for (d = 1; d < l; d *= 2)
+    for (j = 1; j < l; j+=2*d)
+      for (i = j; i < j+d; i++)
+      {
+        GEN a = gel(v, i), b = gel(v,i+d);
+        gel(v, i)   = gadd(a, b);
+        gel(v, i+d) = gsub(a, b);
+      }
+  return gc_GEN(av, v);
+}
+
+GEN
+agm_mul(GEN v0, GEN v, GEN d0, GEN d, long g, long prec)
+{
+  pari_sp av = avma;
+  GEN w0, w;
+  long hprec = prec, i, n = 1UL<<g;
+  for (i = 1; i <= n; i++)
+  {
+    hprec = maxss(hprec, prec + ceil(gtodouble(gel(d0,i))/log(2)));
+    hprec = maxss(hprec, prec + ceil(gtodouble(gel(d,i))/log(2)));
+  }
+  w0 = Hadamard(gprec_w(v0,hprec));
+  w  = Hadamard(gprec_w(v,hprec));
+  for (i = 1; i <= n; i++)
+    gel(w,i) = gmul(gel(w,i), gel(w0,i));
+  return gc_upto(av, gprec_w(gmul2n(Hadamard(w), -g), prec));
+}
+
+static GEN
+agm_mul_all(GEN v0, GEN v, GEN d0, GEN d, long g, long prec)
+{
+  pari_sp av = avma;
+  long b, j, n = 1UL<<g;
+  GEN res = cgetg((1UL<<(2*g))+1, t_VEC);
+  for (b = 0; b<n; b++)
+  {
+    GEN w = shallowcopy(v);
+    for (j = 0; j<n; j++)
+      if (thuemorseu(b&j))
+        gel(w,1 + j) = gneg(gel(w,1 + j));
+    w = agm_mul(v0, w, d0, d, g, prec);
+    for (j = 0; j<n; j++)
+      gel(res, 1 + (j<<g) + b) = gel(w,1 + j);
+  }
+  return gc_GEN(av, res);
+}
+
+static GEN
+agm_nearest_root(GEN v, GEN root, GEN er, long prec)
+{
+  long err = er ? gexpo(er): -20;
+  GEN x = gsqrt(v,prec), xr = gdiv(x, root);
+  if (gexpo(gsubgs(xr, 1)) < err)
+    return x;
+  if (gexpo(gaddgs(xr, 1)) < err)
+    return gneg(x);
+  pari_err_BUG("agm_nearest_root");
+  return NULL;/*LCOV_EXCL_LINE*/
+}
+
+static long
+nb_steps(GEN tau, long prec)
+{
+  pari_sp av = avma;
+  const long p = 33;
+  GEN tau_lp = gprec_w(tau, p);
+  double lambda = gtodouble(gmael(mateigen(gimag(tau_lp), 1, p),1,1));
+  return gc_long(av, (long) ceil(log(prec/lambda)/log(2)));
+}
+
+static GEN
+distances(GEN z, GEN tau, long prec)
+{
+  pari_sp av = avma;
+  const long p = 64;
+  GEN y, im, v, res, w, mat, pt;
+  long g = lg(tau)-1, a, n = (1UL<<g);
+  y =  gprec_w(imag_i(z), p);
+  im = gprec_w(imag_i(tau), p);
+  v =  gneg(gmul(RgM_inv(im), y));
+  res = cgetg(n+1, t_VEC);
+  for (a = 0; a < n; a++)
+  {
+    w = gmul2n(char_vector(a, g),-1);
+    w = gsub(v, w);
+    mat = ground(gmul2n(im, 10));
+    pt = gmael(qfcvp0(mat,w,NULL,NULL,0),3,1);
+    gel(res, a+1) = qfeval(RgM_Rg_mul(im, mppi(p)), gsub(w, pt));
+  }
+  return gc_GEN(av, res);
+}
+
+static GEN
+sum_theta_00(GEN z, GEN tau, GEN dist, long prec)
+{
+  pari_sp av = avma;
+  GEN R = sum_radius(tau, prec), th = gen_0;
+  GEN pts = ellipsoid(z, tau, dist ? gadd(R, gsqrt(dist, prec)): R, prec);
+  long j, l = lg(pts);
+  for (j = 1; j < l; j++)
+    th = gadd(th, expIPiC(gadd(qfeval(tau, gel(pts,j)),
+                               gmul2n(RgV_dotproduct(gel(pts,j),z),1)),prec));
+  return gc_upto(av, th);
+}
+
+static ulong
+char_dotproduct(GEN V, ulong b)
+{
+  ulong s = 0;
+  long i, l  = lg(V);
+  for (i = 1; i < l; i++)
+    if ((b&(1<<(i-1))) && mpodd(gel(V,l-i)))
+      s = 1-s;
+  return s;
+}
+
+static GEN
+sum_theta_0b(GEN z, GEN tau, GEN dist, long prec)
+{
+  GEN th, R, pts;
+  long g = lg(tau)-1, j, b, l, n = 1UL<<g;
+  R = sum_radius(tau, prec);
+  pts = ellipsoid(z, tau, dist ? gadd(R,gsqrt(dist, prec)): R, prec);
+  l = lg(pts);
+  th = zerovec(n);
+  for (j = 1; j < l; j++)
+  {
+    GEN x = expIPiC(gadd(qfeval(tau, gel(pts,j)),
+                         gmul2n(RgV_dotproduct(gel(pts,j),z),1)), prec);
+    for (b = 0; b < n; b++)
+    {
+      if (char_dotproduct(gel(pts,j),b)==0)
+        gel(th,1 + b) = gadd(gel(th,1 + b) , x);
+      else
+        gel(th,1 + b) = gsub(gel(th,1 + b) , x);
+    }
+  }
+  return th;
+}
+
+static GEN
+sum_theta_a0(GEN z, GEN tau, GEN dist, long prec)
+{
+  long g = lg(tau)-1, a, n = 1UL<<g;
+  GEN th = cgetg(n+1, t_VEC);
+  for (a = 0; a < n; a++)
+  {
+     pari_sp btop = avma;
+     GEN new_z2 = char_vector(a, g), new_z = gmul2n(new_z2,-1), t;
+     GEN c = expIPiC(gadd(qfeval(tau, new_z), RgV_dotproduct(z, new_z2)), prec);
+     new_z = gadd(z , gmul(tau, new_z));
+     t = gmul(c, sum_theta_00(new_z, tau, gel(dist,1+a), prec));
+     gel(th,1 + a) = gc_upto(btop, t);
+  }
+  return th;
+}
+
+static GEN
+sum_thetatilde_a0(GEN z, GEN tau, GEN dist, long prec)
+{
+   GEN y = imag_i(z), im = imag_i(tau);
+   GEN c = gexp(gmul(negr(mppi(prec)),qfeval(RgM_inv(im), y)), prec);
+   return RgV_Rg_mul(sum_theta_a0(z, tau, dist, prec), c);
+}
+
+static GEN
+sum_theta_all(GEN z, GEN tau, GEN dist, long prec)
+{
+  long g = lg(tau)-1, n = 1UL<<g, a, b;
+  GEN th = cgetg((n<<g)+1, t_VEC);
+  for (a = 0; a < n; a++)
+  {
+    pari_sp btop = avma;
+    GEN new_z2 = char_vector(a, g), new_z = gmul2n(new_z2,-1);
+    GEN c = expIPiC(gadd(qfeval(tau, new_z), RgV_dotproduct(z, new_z2)), prec);
+    GEN new_th = gmul(c, sum_theta_0b(gadd(z,gmul(tau, new_z)), tau, gel(dist,1 + a), prec));
+    new_th = gc_upto(btop, new_th);
+    for (b = 0; b < n; b++)
+      gel(th,1 + (a<<g) + b) = gmul(gel(new_th,1 + b), powIs(hammingl(a&b)&3UL));
+  }
+  return th;
+}
+
+static GEN
+sum_thetatilde_all(GEN z, GEN tau, GEN dist, long prec)
+{
+   GEN y = imag_i(z), im = imag_i(tau);
+   GEN c = gexp(gmul(negr(mppi(prec)),qfeval(RgM_inv(im), y)), prec);
+   return RgV_Rg_mul(sum_theta_all(z, tau, dist, prec), c);
+}
+
+static GEN
+setup_1(GEN z, GEN tau, long m, GEN dist, GEN epsilon, long prec)
+{
+  long g = lg(tau)-1, k, n = 1UL<<g, a, b;
+  GEN roots = cgetg(m+1, t_VEC);
+  for (k = 1; k<m; k++)
+  {
+    pari_sp btop = avma, av2;
+    GEN vec = sum_thetatilde_a0(gmul2n(z,k), gmul2n(tau,k), gmul2n(dist,k), prec);
+    av2 = avma;
+    for (a = 1; a <= n; a++)
+       if (gcmp(gabs(gel(vec,a),prec), gmul(epsilon, gexp(gneg(gmul2n(gel(dist,a),k)),prec))) < 0)
+         return NULL;
+    set_avma(av2);
+    gel(roots,1 + k) = gc_upto(btop, vec);
+  }
+  if (k==m && m > 0)
+  {
+    GEN vec = sum_thetatilde_all(z, tau, dist, prec);
+    for (a = 0; a < n; a++)
+      for (b = 0; b < n; b++)
+      {
+        if (gequal0(z) &&  thuemorseu(a&b) != 0)
+          continue;
+        if (gcmp(gabs(gel(vec,1 + (a<<g) + b),prec), gmul(epsilon, gexp(gneg(gel(dist,1 + a)),prec)))<0)
+         return NULL;
+      }
+    gel(roots,1) = vec;
+  }
+  return roots;
+}
+
+static GEN
+setup_2(GEN z, GEN t, GEN tau, long m, GEN dist, GEN epsilon, long prec)
+{
+  long g = lg(tau)-1, a, b, n = 1UL<<g, k;
+  GEN roots = cgetg(m+1, t_VEC);
+  for (k = 1; k < m; k++)
+  {
+    GEN vec1 = sum_thetatilde_a0(gmul2n(gadd(z, t), k), gmul2n(tau, k), gmul2n(dist,k), prec);
+    GEN vec2 = sum_thetatilde_a0(gmul2n(gadd(z,gmul2n(t,1)),k), gmul2n(tau, k), gmul2n(dist,k), prec);
+    GEN vec = shallowconcat(vec1, vec2);
+    for (a = 0; a<n; a++)
+      if (gcmp(gabs(gel(vec,1 + a),prec), gmul(epsilon, gexp(gneg(gmul2n(gel(dist,1 + (a& (n-1))),k)),prec))) < 0)
+        return NULL;
+    gel(roots,1 + k) = vec;
+  }
+  if (m > 0)
+  {
+    GEN vec = sum_thetatilde_all(gadd(z, gmul2n(t,1)), tau, dist, prec);
+    for (a = 0; a < n; a++)
+      for (b = 0; b < n; b++)
+        if (gcmp(gabs(gel(vec,1 + (a<<g) + b),prec), gmul(epsilon, gexp(gneg(gel(dist,1 + a)),prec))) < 0)
+          return NULL;
+    gel(roots,1) = vec;
+  }
+  return roots;
+}
+
+static GEN
+setup(GEN z, GEN tau, long m, GEN dist_0, GEN dist_z)
+{
+  long g = lg(tau)-1, s_0, s_z, k, i;
+  GEN roots_0, roots_z;
+  long prec = 20*g;
+  GEN epsilon = real2n(-10*g,prec);
+  GEN z1 = gprec_w(z, prec), tau1 = gprec_w(tau, prec);
+
+  roots_0 = setup_1(zerocol(g), tau1, m, dist_0, epsilon,prec);
+  s_0 = !!roots_0;
+  if (!gequal0(z) && s_0)
+  {
+    roots_z = setup_1(z1, tau1, m, dist_z, epsilon, prec);
+    s_z = !!roots_z;
+    s_0 = s_z && s_0;
+  } else
+    roots_z = cgetg(1,t_VEC);
+  if (s_0)
+    return(mkvec5(gen_1, zerocol(g), epsilon, roots_0, roots_z));
+
+  for (k = 0; k<= 10; k++)
+  {
+    GEN t = zerocol(g);
+    for (i = 1; i<= g;i++)
+      gel(t,i) = gmul2n(randomi(int2n(prec)),-prec);
+    z1 = gprec_w(z, prec);
+    tau1 = gprec_w(tau, prec);
+
+    roots_0 = setup_2(zerocol(g), t, tau1, m, dist_0, epsilon, prec);
+    s_0 = !!roots_0;
+    if (!gequal0(z) && s_0)
+    {
+      roots_z = setup_2(z1, t, tau1, m, dist_z, epsilon, prec);
+      s_z = !! roots_z;
+      s_0 = s_z && s_0;
+    } else
+      roots_z = cgetg(1,t_VEC);
+    if (s_0)
+      return mkvec5(gen_2, t, epsilon, roots_0, roots_z);
+    epsilon = gmul2n(epsilon, -20);
+    prec += 40;
+  }
+  pari_err_BUG("Could not find a valid setup");
+  return NULL;/*LCOV_EXCL_LINE*/
+}
+
+GEN
+Riemann_theta(GEN z, GEN tau, long prec)
+{
+  pari_sp av = avma;
+  GEN stp, t, epsilon, roots_0, roots_z, dist_0, dist_z, th_z = gen_0,
+     next_th_0, c, taup, zp;
+  long m, hprec, k, a, b, g = lg(tau)-1, n = 1UL<<g;
+  if (typ(z)!=t_COL) pari_err_TYPE("riemann_theta",z);
+  if (typ(tau)!=t_MAT) pari_err_TYPE("riemann_theta",tau);
+
+  m = nb_steps(tau,prec);
+  if (m == 0)
+    return sum_theta_all(z, tau, gen_0, prec);
+
+  dist_0 = distances(zerocol(g), tau, prec);
+  if (!gequal0(imag_i(z)))
+    dist_z = distances(z, tau, prec);
+  else if (!gequal0(z))
+    dist_z = dist_0;
+  else
+    dist_z = gen_0;
+  stp = setup(z, tau, m, dist_0, dist_z);
+  t = gel(stp,2);
+  epsilon = gel(stp,3);
+  roots_0 = gel(stp,4);
+  roots_z = gel(stp,5);
+  hprec = prec + m * ceil(g + 10 - log(rtodbl(epsilon))/log(2));
+  prec = hprec;
+  taup = gprec_w(tau, hprec);
+  zp = gprec_w(z, hprec);
+  if (gequal1(gel(stp,1)))
+  {
+    GEN roots_z_1;
+    GEN th_0 = sum_thetatilde_a0(zerocol(g), gmul2n(taup,m), gmul2n(dist_0,m), prec);
+    if (!gequal0(z))
+    {
+      th_z = sum_thetatilde_a0(gmul2n(zp,m), gmul2n(taup,m), gmul2n(dist_z,m),prec);
+      for (k = 1;  k < m; k++)
+      {
+        GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
+        GEN dist_z_mk1 = gmul2n(dist_z, m - k + 1);
+        GEN roots_0_mk1 = gel(roots_0,m - k + 1);
+        GEN roots_z_mk1 = gel(roots_z,m - k + 1);
+        th_z = agm_mul(th_0, th_z, dist_0_mk1, dist_z_mk1, g, prec);
+        th_0 = agm_mul(th_0, th_0, dist_0_mk1, dist_0_mk1, g, prec);
+        for (a = 1; a <= n; a++)
+        {
+          gel(th_0,a) = agm_nearest_root(gel(th_0,a), gel(roots_0_mk1,a), NULL, prec);
+          gel(th_z,a) = agm_nearest_root(gel(th_z,a), gel(roots_z_mk1,a), NULL, prec);
+        }
+      }
+    }
+    else
+      for (k = 1;  k < m; k++)
+      {
+        GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
+        GEN roots_0_mk1 = gel(roots_0,m - k + 1);
+        th_0 = agm_mul(th_0, th_0, dist_0_mk1, dist_0_mk1, g, prec);
+        for (a = 1; a <= n; a++)
+          gel(th_0,a) = agm_nearest_root(gel(th_0,a), gel(roots_0_mk1,a), NULL, prec);
+      }
+    th_z = agm_mul_all(th_0, th_z, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
+    roots_z_1 = gel(roots_z,1);
+    for (a = 0; a < n; a++)
+      for (b = 0; b < n; b++)
+        if (gequal0(z) && thuemorseu(a&b))
+          gel(th_z,1 + (a<<g) + b) = gen_0;
+        else
+          gel(th_z,1 + (a<<g) + b) = agm_nearest_root(gel(th_z,1 + (a<<g) + b), gel(roots_z_1,1 + (a<<g) + b), NULL, prec);
+  } else
+  {
+    GEN th_0, th_0_t, th_0_2t, th_z_t = gen_0, th_z_2t = gen_0;
+    th_0 = sum_thetatilde_a0(zerocol(g), gmul2n(taup, m), gmul2n(dist_0,m), prec);
+    th_0_t = sum_thetatilde_a0(gmul2n(t,m), gmul2n(taup, m), gmul2n(dist_0,m), prec);
+    th_0_2t = sum_thetatilde_a0(gmul2n(t,m+1), gmul2n(taup, m), gmul2n(dist_0,m), prec);
+    if (!gequal0(z))
+    {
+      th_z_t = sum_thetatilde_a0(gmul2n(gadd(zp, t), m),gmul2n(taup, m), gmul2n(dist_z,m), prec);
+      th_z_2t = sum_thetatilde_a0(gmul2n(gadd(zp, gmul2n(t,1)), m), gmul2n(taup, m), gmul2n(dist_z,m), prec);
+    }
+    for (k = 1; k < m; k++)
+    {
+      GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
+      GEN dist_z_mk1 = gmul2n(dist_z, m - k + 1);
+      GEN roots_0mk1 = gel(roots_0,m - k + 1);
+      GEN roots_zmk1 = gel(roots_z,m - k + 1);
+      if (!gequal0(z))
+      {
+        th_z_t  = agm_mul(th_0, th_z_t,  dist_0_mk1, dist_z_mk1, g, prec);
+        th_z_2t = agm_mul(th_0, th_z_2t, dist_0_mk1, dist_z_mk1, g, prec);
+      }
+      next_th_0 = agm_mul(th_0_t, th_0_t,  dist_0_mk1, dist_0_mk1, g, prec);
+      th_0_t    = agm_mul(th_0,   th_0_t,  dist_0_mk1, dist_0_mk1, g, prec);
+      th_0_2t   = agm_mul(th_0,   th_0_2t, dist_0_mk1, dist_0_mk1, g, prec);
+      th_0 = next_th_0;
+      for (a = 1; a <= n; a++)
+      {
+        gel(th_0_t,a)  = agm_nearest_root(gel(th_0_t,a),  gel(roots_0mk1,a), NULL, prec);
+        gel(th_0_2t,a) = agm_nearest_root(gel(th_0_2t,a), gel(roots_0mk1,n + a), NULL, prec);
+        if (!gequal0(z))
+        {
+          gel(th_z_t,a)  = agm_nearest_root(gel(th_z_t,a), gel(roots_zmk1,a), NULL, prec);
+          gel(th_z_2t,a) = agm_nearest_root(gel(th_z_2t,a),gel(roots_zmk1,n + a), NULL, prec);
+        }
+        gel(th_0,a) = gdiv(gel(th_0,a), gel(th_0_2t,a));
+      }
+    }
+    th_z    = agm_mul_all(th_0_t, th_z_t, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
+    th_z_2t = agm_mul_all(th_0, th_z_2t, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
+    for (a = 1; a <= (n<<g); a++)
+    {
+      gel(th_z_2t,a) = agm_nearest_root(gel(th_z_2t,a), gmael(roots_z,1,a), NULL, prec);
+      gel(th_z,a) = gdiv(gel(th_z,a), gel(th_z_2t,a));
+    }
+  }
+  c  = gexp(gmul(mppi(prec), qfeval(RgM_inv(imag_i(tau)), imag_i(z))), prec);
+  return gc_upto(av, gmul(th_z, c));
+}
+
 /********************************************************************/
 /**                     Jacobi sn, cn, dn                          **/
 /********************************************************************/
