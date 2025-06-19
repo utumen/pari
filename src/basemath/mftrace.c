@@ -12381,6 +12381,9 @@ normal(GEN v, GEN polabs, GEN roabs, GEN rnfeq, GEN *w, long prec)
   for (i = 1; i < l; i++)
     gel(v,i) = bestapprnfrel(gel(v,i), polabs,roabs,rnfeq,prec);
   v = Q_primitive_part(v,&dv);
+  if ((is_real_t(typ(*w)) && gsigne(*w) < 0) ||
+      (typ(*w) == t_COMPLEX && gsigne(imag_i(*w)) < 0))
+  { *w = gneg(*w); v = gneg(v); }
   if (dv) *w = gmul(*w,dv);
   return v;
 }
@@ -13068,15 +13071,12 @@ formmaxord(long N)
   long ind = lg(mfcosets(utoi(N))) - 1, wstep = 12 / ugcd(ind, 12), wt;
   for (wt = wstep; ; wt += wstep)
   {
-    GEN mf = mfinit(mkvec2s(N, wt), 4), coefs, kern, scal;
-    GEN coefsmin, lkern, tmp, form, etaq;
-    long vanord = (wt * ind) / 12, i, dim = MF_get_dim(mf);
+    GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
+    GEN lkern, tmp, form, etaq;
+    long vanord = (wt * ind) / 12, dim = MF_get_dim(mf);
     if (!dim || mfsturm_mf(mf) < vanord) continue;
-    coefs = mfcoefs(mf, vanord, 1);
-    tmp = shallowtrans(coefs);
-    coefsmin = cgetg(vanord + 1, t_MAT);
-    for (i = 1; i <= vanord; i++) gel(coefsmin, i) = gel(tmp, i);
-    kern = ker(shallowtrans(coefsmin)); lkern = gel(kern, 1);
+    tmp = shallowtrans(mfcoefs(mf, vanord, 1));
+    lkern = gel(ker(shallowtrans(vecsplice(tmp, vanord + 1))), 1);
     scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
     form = mflinear(mf, gdiv(lkern, scal));
     etaq = mfisetaquo(form, 0);
@@ -13159,7 +13159,7 @@ linex(GEN M, long i)
   return V;
 }
 
-/* Returns triple [h, n, forms_numerator] so that forms_numerator[i] / h^n 
+/* Returns triple [h, n, forms_numerator] so that forms_numerator[i] / h^n
 gives representatives of a basis of modular forms with vanishing residues
 modulo derivatives. */
 
