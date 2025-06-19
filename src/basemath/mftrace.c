@@ -13054,3 +13054,337 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   }
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
+
+/************************************************************************/
+/*                Quasi-periods: scripts of Kilian Boenisch             */
+/************************************************************************/
+
+/* form with maximal vanishing order */
+
+GEN
+formmaxord(long N)
+{
+  pari_sp ltop = avma;
+  long ind = lg(mfcosets(utoi(N))) - 1, wstep = 12 / ugcd(ind, 12), wt;
+  for (wt = wstep; ; wt += wstep)
+  {
+    GEN mf = mfinit(mkvec2s(N, wt), 4), coefs, kern, scal;
+    GEN coefsmin, lkern, tmp, form, etaq;
+    long vanord = (wt * ind) / 12, i, dim = MF_get_dim(mf);
+    if (!dim || mfsturm_mf(mf) < vanord) continue;
+    coefs = mfcoefs(mf, vanord, 1);
+    tmp = shallowtrans(coefs);
+    coefsmin = cgetg(vanord + 1, t_MAT);
+    for (i = 1; i <= vanord; i++) gel(coefsmin, i) = gel(tmp, i);
+    kern = ker(shallowtrans(coefsmin)); lkern = gel(kern, 1);
+    scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
+    form = mflinear(mf, gdiv(lkern, scal));
+    etaq = mfisetaquo(form, 0);
+    if (gequal0(etaq)) pari_err(e_MISC, "not an eta quotient in formmaxord");
+    return gerepileupto(ltop, mffrometaquo(etaq, 0));
+  }
+}
+
+/* Standard row reduction (translated from Wikipedia pseudo code).
+   Returns row reduced matrix and list of pivot columns.         */
+
+GEN
+matechelon(GEN M)
+{
+  pari_sp ltop = avma;
+  GEN pivotcols = cgetg(1, t_VEC);
+  long cols = lg(M) - 1, rows, row, pivotcol;
+  if (!cols) return gcopy(mkvec2(M, pivotcols));
+  rows = lg(gel(M, 1)) - 1;
+  if (!rows) return gcopy(mkvec2(M, pivotcols));
+  M = gcopy(M); pivotcol = 1;
+  for (row = 1; row <= rows; row++)
+  {
+    GEN scal;
+    long i, col;
+    if (pivotcol > cols)
+      return gerepilecopy(ltop, mkvec2(M, pivotcols));
+    i = row;
+    while (gequal0(gcoeff(M, i, pivotcol)))
+    {
+      i++;
+      if (i > rows)
+      {
+        i = row; pivotcol++;
+        if (pivotcol > cols) return gerepilecopy(ltop, mkvec2(M, pivotcols));
+      }
+    }
+    for (col = 1; col <= cols; col++)
+    {
+      GEN tmp = gcoeff(M, i, col);
+      gcoeff(M, i, col) = gcoeff(M, row, col);
+      gcoeff(M, row, col) = tmp;
+    }
+    scal = gcoeff(M, row, pivotcol);
+    if (!gequal0(scal))
+    {
+      pivotcols = gconcat(pivotcols, utoi(pivotcol));
+      for (col = 1; col <= cols; col++)
+        gcoeff(M, row, col) = gdiv(gcoeff(M, row, col), scal);
+    }
+    for (i = 1; i <= rows; i++)
+    {
+      if (i != row)
+      {
+        scal = gcoeff(M, i, pivotcol);
+        for (col = 1; col <= cols; col++)
+          gcoeff(M, i, col) = gsub(gcoeff(M, i, col), gmul(scal, gcoeff(M, row, col)));
+      }
+    }
+    pivotcol++;
+  }
+  return gerepilecopy(ltop, mkvec2(M, pivotcols));
+}
+
+/* extract single line from matrix as a matrix
+   assuming nonempty */
+
+static GEN
+linex(GEN M, long i)
+{
+  GEN V;
+  long lins = lg(M), j;
+  V = cgetg(lins, t_MAT);
+  for (j = 1; j < lins; j++)
+  {
+    GEN col = cgetg(2, t_COL);
+    gel(col, 1) = gcoeff(M, i, j);
+    gel(V, j) = col;
+  }
+  return V;
+}
+
+/* Returns triple [h, n, forms_numerator] so that forms_numerator[i] / h^n 
+gives representatives of a basis of modular forms with vanishing residues
+modulo derivatives. */
+
+GEN
+forms_without_residues(long N, long k)
+{
+  pari_sp ltop = avma;
+  GEN h;
+  long dim = itou(mfdim(mkvec2s(N, k), 1)), expected_dim = dim << 1;
+  long wth, vanordh, n;
+  if (!dim) return gen_0;
+  expected_dim = dim << 1;
+  h = formmaxord(N);
+  wth = itou(gel(mfparams(h), 2));
+  vanordh = (wth * (lg(mfcosets(utoi(N))) - 1)) / 12;
+  for (n = 1; ; n++)
+  {
+    GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
+    GEN ker1, ker2, coefs1, coefs1_ech, coefs2, pivcols;
+    GEN coefsnum, lcombs, formsnum;
+    long sturm_bd, lM1, lM2, i, j, lcols, ct, requiredord, lker2, llc;
+    if (gequal0(mfdim(mkvec2s(N, k + n*wth), 1))) continue;
+    space1 = mfinit(mkvec2s(N, k + n*wth), 1);
+    space2 = mfinit(mkvec2s(N, 2 - k + n*wth), 4);
+    sturm_bd = mfsturm(space1);
+    requiredord = maxss(sturm_bd, n*vanordh);
+    den_sers = gpowgs(gtoser(mfcoefs(h, requiredord + vanordh, 1), 0, 0), n);
+    M1 = mfcoefs(space1, requiredord, 1); lM1 = lg(M1);
+    space1_sers = cgetg(lM1, t_VEC);
+    for (j = 1; j < lM1; j++)
+      gel(space1_sers, j) = gdiv(gtoser(gel(M1, j), 0, 0), den_sers);
+    M2 = mfcoefs(space2, requiredord, 1); lM2 = lg(M2);
+    space2_sers = cgetg(lM2, t_VEC);
+    for (j = 1; j < lM2; j++)
+      gel(space2_sers, j) = gdiv(gtoser(gel(M2, j), 0, 0), den_sers);
+    coefs1 = cgetg(requiredord + 2, t_COL);
+    for (i = 0; i <= requiredord; i++)
+    {
+      GEN lin = cgetg(lM1, t_VEC);
+      long d = i - n*vanordh;
+      for (j = 1; j < lM1; j++)
+        gel(lin, j) = polcoef(gel(space1_sers, j), d, 0);
+      gel(coefs1, i + 1) = lin;
+    }
+    coefs1 = matconcat(coefs1);
+    coefs2 = cgetg(requiredord + 2, t_COL);
+    for (i = 0; i <= requiredord; i++)
+    {
+      long d = i - n*vanordh;
+      GEN lin = cgetg(lM2, t_VEC), po = powiu(stoi(d), k - 1);
+      for (j = 1; j < lM2; j++)
+        gel(lin, j) = gmul(po, polcoef(gel(space2_sers, j), d, 0));
+      gel(coefs2, i + 1) = lin;
+    }
+    coefs2 = matconcat(coefs2);
+    if (k == 2) coefs2 = image(coefs2);
+    ker1 = ker(linex(coefs1, n*vanordh + 1));
+    ker2 = lg(coefs2) == 1 ? matid(0) : ker(linex(coefs2, 1));
+    if (lg(ker1) - lg(ker2) < expected_dim) continue;
+    coefs1 = gmul(coefs1, ker1);
+    coefs2 = gmul(coefs2, ker2);
+    coefs1_ech = gtomat(gtovecrev(shallowtrans(gel(matechelon(shallowtrans(coefs1)), 1))));
+    pivcols = gel(matechelon(matconcat(mkvec2(coefs2, coefs1_ech))), 2);
+    lcols = lg(pivcols); lker2 = lg(ker2); ct = 0;
+    for (j = 1; j < lcols; j++) if (gcmpgs(gel(pivcols, j), lker2) >= 0) ct++;
+    coefsnum = cgetg(ct + 1, t_MAT); ct = 0;
+    for (j = 1; j < lcols; j++)
+    {
+      long pivcol = itou(gel(pivcols, j));
+      if (pivcol >= lker2)
+      { ct++; gel(coefsnum, ct) = gel(coefs1_ech, pivcol + 1 - lker2); }
+    }
+    lcombs = gmul(ker1, inverseimage(coefs1, coefsnum));
+    llc = lg(lcombs);
+    formsnum = cgetg(llc, t_VEC);
+    for (i = 1; i < llc; i++)
+      gel(formsnum, i) = mflinear(space1, gel(lcombs, i));
+    return gerepilecopy(ltop, mkvec3(h, utoi(n), formsnum));
+  }
+}
+
+static GEN
+matfromser(GEN series, long nbrows, long shift)
+{
+  GEN M;
+  long lser = lg(series), i, j;
+  M = cgetg(lser, t_MAT);
+  for (j = 1; j < lser; j++)
+  {
+    GEN Mcol = cgetg(nbrows + 1, t_COL);
+    for (i = 1; i <= nbrows; i++)
+      gel(Mcol, i) = polcoef(gel(series, j), i - shift, 0);
+    gel(M, j) = Mcol;
+  }
+  return M;
+}
+
+/* Returns matrix giving action of hecke operator T_m on
+   basis = [h, n, forms_numerator] obtained from forms_without_residues.
+   It is assumed that m is coprime to the level. */
+
+GEN
+hecke_matrix(GEN basis, long m)
+{
+  pari_sp ltop = avma;
+  GEN h = gel(basis, 1), formsnum = gel(basis, 3), params = mfparams(h);
+  GEN hser, hser2, series, hecke_series, bnd_series, bas2mk;
+  GEN B, M1, M2, res, vpro;
+  long n = itou(gel(basis, 2)), N = itou(gel(params, 1)), wt;
+  long wth = itou(gel(params, 2)), l, sturm;
+  long lforms = lg(formsnum), i, j, nbco0, nbco1, nbco2, lbas2mk;
+  if (lforms == 1) return matid(0);
+  l = itos(mfcuspval(mfinit(h, 4), h, mkoo(), LOWDEFAULTPREC));
+  wt = itou(gel(mfparams(gel(formsnum, 1)), 2)) - n*wth;
+  sturm = mfsturm(mfinit(mkvec2s(N, wt + n*m*wth), 4));
+  series = cgetg(lforms, t_VEC);
+  hecke_series = cgetg(lforms, t_VEC);
+  nbco0 = sturm - l*n*m;
+  nbco1 = m*nbco0 + l*n;
+  nbco2 = nbco1 + l*n - 1 + l;
+  hser = gpowgs(gtoser(mfcoefs(h, nbco2, 1), 0, 0), n);
+  for (j = 1; j < lforms; j++)
+  {
+    GEN tmp = gdiv(gtoser(mfcoefs(gel(formsnum, j), nbco1, 1), 0, 0), hser);
+    GEN S = zeroser(0, nbco0 + 1), X = pol_x(0);
+    gel(series, j) = tmp;
+    for(i = -l*n*m; i <= nbco0; i++)
+    {
+      GEN D = divisorsu(cgcd(i, m)), C = gen_0;
+      long k;
+      for (k = 1; k < lg(D); k++)
+      {
+        long d = D[k];
+        C = gadd(C, gmul(powiu(utoi(d), wt - 1), polcoef(tmp, i*m/(d*d), 0)));
+      }
+      S = gadd(S, gmul(C, gpowgs(X, i)));
+    }
+    gel(hecke_series, j) = S;
+  }
+  bas2mk = mfbasis(mkvec2s(N, 2 - wt + n*m*wth), 4);
+  lbas2mk = lg(bas2mk);
+  hser2 = gpowgs(gtoser(mfcoefs(h, sturm + l + l*n*m, 1), 0, 0), n*m);
+  bnd_series = cgetg(lbas2mk, t_VEC);
+  for (j = 1; j < lbas2mk; j++)
+    gel(bnd_series, j) = gdiv(gtoser(mfcoefs(gel(bas2mk, j), sturm, 1), 0, 0), hser2);
+  for (i = 1; i <= wt - 1; i++)
+    bnd_series = gmul(pol_x(0), deriv(bnd_series, 0));
+  B = matfromser(hecke_series, sturm + 1, l*n*m + 1);
+  M1 = matfromser(series, sturm + 1, l*n*m + 1);
+  M2 = matfromser(bnd_series, sturm + 1, l*n*m + 1);
+  res = gauss(matconcat(mkvec2(M1, M2)), B);
+  vpro = cgetg(lforms, t_VECSMALL); for(i = 1; i < lforms; i++) vpro[i] = i;
+  return gerepilecopy(ltop, extract0(res, vpro, vpro));
+}
+
+static GEN jdenact(GEN g, GEN t)
+{ return gadd(gmul(gcoeff(g, 2, 1), t), gcoeff(g, 2, 2)); }
+
+static GEN jnumact(GEN g, GEN t)
+{ return gadd(gmul(gcoeff(g, 1, 1), t), gcoeff(g, 1, 2)); }
+
+static GEN sl2act(GEN g, GEN t)
+{ return gdiv(jnumact(g, t), jdenact(g, t)); }
+
+static
+GEN polbnd(GEN P, GEN g, long d, long vt)
+{
+  GEN t = pol_x(vt);
+  return gsub(gmul(gpowgs(jdenact(g, t), d), gsubst(P, vt, sl2act(g, t))), P);
+}
+
+static void
+checksl2(GEN g)
+{
+  long i, j;
+  if (typ(g) != t_MAT || lg(g) != 3 || lg(gel(g, 1)) != 3)
+    pari_err(e_MISC, "incorrect SL2 matrix");
+  for (i = 1; i <= 2; i++)
+    for (j = 1; j <= 2; j++)
+      if (typ(gcoeff(g, i, j)) != t_INT)
+        pari_err(e_MISC, "not in SL2(Z)");
+  if (!gequal1(ZM_det(g))) pari_err(e_MISC, "not in SL2(Z)");
+  return;
+}
+
+GEN
+period_pol(GEN fserints, GEN g, long prec)
+{
+  pari_sp ltop = avma;
+  GEN tau0, tau1, scal, intmat, cg, tmp;
+  GEN tmp1, tmp2, main_term, bnd_term, pi2i = PiI2(prec);
+  long wt, i, j, vz = fetch_user_var("z"), vt = fetch_user_var("tau");
+  GEN Z = pol_x(vz), T = pol_x(vt);
+  checksl2(g); cg = gcoeff(g, 2, 1);
+  if (gequal0(cg)) return gen_0;
+  wt = lg(fserints);
+  tau0 = gdiv(mkcomplex(gmulsg(signe(cg), gcoeff(g, 1, 1)), gen_1), absi(cg));
+  tau1 = sl2act(ginv(g), tau0);
+  tmp = cgetg(wt, t_COL);
+  for (i = 1; i < wt; i++)
+    gel(tmp, i) = gdiv(gtrunc(gel(fserints, i)), gpowgs(pi2i, i));
+  fserints = tmp;
+  scal = gdiv(gpowgs(pi2i, wt - 1), mpfact(wt - 2));
+  intmat = cgetg(wt, t_MAT);
+  for (j = 1; j < wt; j++)
+  {
+    GEN intcol = cgetg(wt + 1, t_COL);
+    for (i = 1; i <= wt; i++)
+      gel(intcol, i) = derivn(gpowgs(Z, i - 1), j - 1, -1);
+    gel (intmat, j) = odd(j) ? intcol : gneg(intcol);
+  }
+  main_term = gpowgs(gsub(T, Z), wt - 2);
+  tmp = cgetg(wt + 1, t_VEC);
+  for (i = 0; i < wt; i++)
+    gel(tmp, i + 1) = polcoef(main_term, i, vz);
+  tmp1 = gmul(gmul(tmp, gsubst(intmat, vz, tau0)), gsubst(fserints, 0, gexp(gmul(pi2i, tau0), prec)));
+  tmp2 = gmul(gmul(tmp, gsubst(intmat, vz, tau1)), gsubst(fserints, 0, gexp(gmul(pi2i, tau1), prec)));
+  main_term = gsub(tmp1, tmp2);
+  bnd_term = gdivgs(bernpol_eval(wt - 1, gsub(T, Z)), wt - 1);
+  bnd_term = gsub(bnd_term, gsubst(bnd_term, vz, gen_0));
+  bnd_term = polbnd(bnd_term, g, wt - 2, vt);
+  for (i = 0; i < wt; i++)
+    gel(tmp, i + 1) = polcoef(bnd_term, i, vz);
+  tmp1 = gmul(gmul(tmp, gsubst(intmat, vz, gsubgs(tau0, 1))), gsubst(fserints, 0, gexp(gmul(pi2i, gsubgs(tau0, 1)), prec)));
+  tmp2 = gmul(gmul(tmp, gsubst(intmat, vz, tau0)), gsubst(fserints, 0, gexp(gmul(pi2i, tau0), prec)));
+  bnd_term = gsub(tmp1, tmp2);
+  return gerepileupto(ltop, gmul(scal, gadd(main_term, bnd_term)));
+}
