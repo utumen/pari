@@ -1,0 +1,9 @@
+install(mfperiodsgamma,GGGp);
+install(mffricke,GLp);
+install(mfveccoefs,GL);
+install(formmaxord,L);
+install(formmaxordstar,"LLD0,L,");
+install(matechelon,G);
+install(forms_without_residues,LL);
+install(hecke_matrix,GL);
+install(period_pol,GGp);

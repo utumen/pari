@@ -13058,6 +13058,82 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
 
+/* Computation of $r_f(ga) */
+
+static GEN
+normalizevec(GEN P, long prec)
+{
+  long lx, i, ik = 0, e = -1000;
+  GEN Q = cgetg_copy(P, &lx), r = NULL, E = gneg(gexp(gen_1, prec)), s;
+  setvarn(Q, 0);
+  for (i = 2; i < lx; i++)
+  {
+    long ez = gexpo(gel(P, i));
+    if (ez > e) { e = ez; ik = i; }
+  }
+  r = gabs(gel(P, ik), prec);
+  if (gequal0(r)) return mkvec2(gen_0, gen_0);
+  for (i = 2; i < lx; i++)
+  {
+    GEN v = lindep0(mkvec3(E, gen_m1, gdiv(gel(P, i), r)), 0);
+    if (!gequal0(gel(v, 1)))
+      pari_err(e_MISC, "cannot rationalize in nomalizevec");
+    gel(Q, i) = gdiv(gel(v, 2), gel(v, 3));
+  }
+  s = content(Q); Q = gdiv(Q, s); r = gmul(r, s);
+  if (gsigne(r) < 0) { Q = gneg(Q); r = gneg(r); }
+  return mkvec2(Q, r);
+}
+
+GEN
+mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
+{
+  pari_sp av = avma;
+  GEN Nk = mfparams(f), N = gel(Nk, 1), c, d;
+  GEN FS, R, RR, RI;
+  long k = itos(gel(Nk, 2));
+  if (typ(ga) == t_MAT) { c = gcoeff(ga, 2, 1); d = gcoeff(ga, 2, 2); }
+  else { c = N; d = gneg(gmul(c, ga)); }
+  if (typ(c) != t_INT || typ(d) != t_INT)
+    pari_err_TYPE("mfperiodgamma", mkvec2(c, d));
+  if (signe(modii(c, N)))
+    pari_err(e_MISC,"ga not in gamma0(N) in mfperiodsgamma");
+  if(!signe(c)) return gc_GEN(av, mkvec2(mkvec2(gen_0, gen_0), mkvec2(gen_0, gen_0)));
+  FS = mfsymbol(mf, f, prec);
+  R = mfsymboleval(FS, mkvec2(gneg(gdiv(d, c)), mkoo()), NULL, prec);
+  R = gmul(gdiv(gpowgs(PiI2(prec), k - 1), mpfact(k - 2)), R);
+  RI = normalizevec(gimag(R), prec); RR = normalizevec(greal(R), prec);
+  return gc_GEN(av, mkvec2(RI, RR));
+}
+
+GEN
+mffricke(GEN mf, long eps, long prec)
+{
+  pari_sp av = avma;
+  GEN M, Nk, cM, Z, B;
+  long N, lm, lz, i;
+  mf = checkMF(mf); Nk = mfparams(mf); N = itos(gel(Nk, 1));
+  M = gel(mfatkininit_i(mf, N, 1, prec), 2);
+  cM = content(M); lm = lg(M);
+  M = gdiv(M, content(M));
+  Z = ZM_ker(gsub(M, gmul(gdivsg(eps, cM), matid(lm - 1))));
+  lz = lg(Z); B = cgetg(lz, t_VEC);
+  for (i = 1; i < lz; i++) gel(B, i) = mflinear(mfbasis(mf, 4), gel(Z, i));
+  return gc_upto(av, B);
+}
+
+GEN
+mfveccoefs(GEN B, long m)
+{
+  pari_sp av = avma;
+  GEN M;
+  long lB = lg(B), j;
+  M = cgetg(lB, t_MAT);
+  for (j = 1; j < lB; j++)
+    gel(M, j) = shallowtrans(mfcoefs_i(gel(B, j), m, 1));
+  return gc_upto(av, M);
+}
+  
 /************************************************************************/
 /*                Quasi-periods: scripts of Kilian Boenisch             */
 /************************************************************************/
@@ -13081,7 +13157,30 @@ formmaxord(long N)
     form = mflinear(mf, gdiv(lkern, scal));
     etaq = mfisetaquo(form, 0);
     if (gequal0(etaq)) pari_err(e_MISC, "not an eta quotient in formmaxord");
-    return gerepileupto(ltop, mffrometaquo(etaq, 0));
+    return gc_upto(ltop, mffrometaquo(etaq, 0));
+  }
+}
+
+GEN
+formmaxordstar(long N, long vanord, long fl)
+{
+  pari_sp ltop = avma;
+  long wt;
+  for (wt = 4; ; wt += 4)
+  {
+    GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
+    GEN lkern, tmp, form, etaq, B;
+    long dim = MF_get_dim(mf);
+    if (!dim || mfsturm_mf(mf) < vanord) continue;
+    B = mffricke(mf, 1, MEDDEFAULTPREC);
+    tmp = shallowtrans(mfveccoefs(B, vanord));
+    lkern = gel(ker(shallowtrans(vecsplice(tmp, vanord + 1))), 1);
+    scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
+    form = mflinear(B, gdiv(lkern, scal));
+    if (fl) return gc_upto(ltop, form);
+    etaq = mfisetaquo(form, 0);
+    if (gequal0(etaq)) pari_err(e_MISC, "not an eta quotient in formmaxord");
+    return gc_upto(ltop, mffrometaquo(etaq, 0));
   }
 }
 
@@ -13103,7 +13202,7 @@ matechelon(GEN M)
     GEN scal;
     long i, col;
     if (pivotcol > cols)
-      return gerepilecopy(ltop, mkvec2(M, pivotcols));
+      return gc_GEN(ltop, mkvec2(M, pivotcols));
     i = row;
     while (gequal0(gcoeff(M, i, pivotcol)))
     {
@@ -13111,7 +13210,7 @@ matechelon(GEN M)
       if (i > rows)
       {
         i = row; pivotcol++;
-        if (pivotcol > cols) return gerepilecopy(ltop, mkvec2(M, pivotcols));
+        if (pivotcol > cols) return gc_GEN(ltop, mkvec2(M, pivotcols));
       }
     }
     for (col = 1; col <= cols; col++)
@@ -13138,7 +13237,7 @@ matechelon(GEN M)
     }
     pivotcol++;
   }
-  return gerepilecopy(ltop, mkvec2(M, pivotcols));
+  return gc_GEN(ltop, mkvec2(M, pivotcols));
 }
 
 /* extract single line from matrix as a matrix
@@ -13237,7 +13336,7 @@ forms_without_residues(long N, long k)
     formsnum = cgetg(llc, t_VEC);
     for (i = 1; i < llc; i++)
       gel(formsnum, i) = mflinear(space1, gel(lcombs, i));
-    return gerepilecopy(ltop, mkvec3(h, utoi(n), formsnum));
+    return gc_GEN(ltop, mkvec3(h, utoi(n), formsnum));
   }
 }
 
@@ -13312,7 +13411,7 @@ hecke_matrix(GEN basis, long m)
   M2 = matfromser(bnd_series, sturm + 1, l*n*m + 1);
   res = gauss(matconcat(mkvec2(M1, M2)), B);
   vpro = cgetg(lforms, t_VECSMALL); for(i = 1; i < lforms; i++) vpro[i] = i;
-  return gerepilecopy(ltop, extract0(res, vpro, vpro));
+  return gc_GEN(ltop, extract0(res, vpro, vpro));
 }
 
 static GEN jdenact(GEN g, GEN t)
@@ -13386,5 +13485,5 @@ period_pol(GEN fserints, GEN g, long prec)
   tmp1 = gmul(gmul(tmp, gsubst(intmat, vz, gsubgs(tau0, 1))), gsubst(fserints, 0, gexp(gmul(pi2i, gsubgs(tau0, 1)), prec)));
   tmp2 = gmul(gmul(tmp, gsubst(intmat, vz, tau0)), gsubst(fserints, 0, gexp(gmul(pi2i, tau0), prec)));
   bnd_term = gsub(tmp1, tmp2);
-  return gerepileupto(ltop, gmul(scal, gadd(main_term, bnd_term)));
+  return gc_upto(ltop, gmul(scal, gadd(main_term, bnd_term)));
 }
