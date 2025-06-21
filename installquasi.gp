@@ -1,10 +1,10 @@
 install(mfperiodsgamma,GGGp);
-install(mfatkinker,GLLp);
-install(mfbasisstar,LL);
+install(mfatkinker,"GLLD0,L,p");
+install(mfbasisstar,G);
 install(mfveccoefs,GL);
 install(formmaxord,L);
 install(formmaxordstar,"LLD0,L,");
 install(matechelon,G);
-install(forms_without_residues,LL);
+install(forms_without_residues,"LLD0,L,");
 install(hecke_matrix,GL);
 install(period_pol,GGp);

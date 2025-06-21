@@ -13107,7 +13107,7 @@ mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
 }
 
 GEN
-mfatkinker(GEN mf, long Q, long eps, long prec)
+mfatkinker(GEN mf, long Q, long eps, long fl, long prec)
 {
   pari_sp av = avma;
   GEN M, Nk, cM, Z, B;
@@ -13118,8 +13118,12 @@ mfatkinker(GEN mf, long Q, long eps, long prec)
   cM = content(M); lm = lg(M);
   M = gdiv(M, content(M));
   Z = ZM_ker(gsub(M, gmul(gdivsg(eps, cM), matid(lm - 1))));
-  lz = lg(Z); B = cgetg(lz, t_VEC);
-  for (i = 1; i < lz; i++) gel(B, i) = mflinear(mfbasis(mf, 4), gel(Z, i));
+  if (fl)
+  {
+    lz = lg(Z); B = cgetg(lz, t_VEC);
+    for (i = 1; i < lz; i++) gel(B, i) = mflinear(mfbasis(mf, 4), gel(Z, i));
+  }
+  else B = Z;
   return gc_upto(av, B);
 }
 
@@ -13136,21 +13140,25 @@ mfveccoefs(GEN B, long m)
 }
 
 GEN
-mfbasisstar(long N, long k)
+mfbasisstar(GEN mf)
 {
   pari_sp av = avma;
-  long prec = MEDDEFAULTPREC, i;
-  GEN mf = mfinit(mkvec2s(N, k), 4), D = divisorsu(N);
-  GEN B = mfatkinker(mf, N, 1, prec);
+  long prec = MEDDEFAULTPREC, i, lz, N;
+  GEN D, Z, B, BR;
+  mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
+  D = divisorsu(N); B = mfbasis(mf, 4);
+  Z = mfatkinker(mf, N, 1, 0, prec);
   for (i = 1; i < lg(D); i++)
   {
-    GEN BQ;
+    GEN ZQ;
     long Q = D[i];
     if (Q == 1 || Q == N || ugcd(Q, N/Q) > 1) continue;
-    BQ = mfatkinker(mf, Q, 1, prec);
-    B = intersect(B, BQ);
+    ZQ = mfatkinker(mf, Q, 1, 0, prec);
+    Z = intersect(Z, ZQ);
   }
-  return gc_upto(av, B);
+  lz = lg(Z); BR = cgetg(lz, t_VEC);
+  for (i = 1; i < lz; i++) gel(BR, i) = mflinear(B, gel(Z, i));
+  return gc_upto(av, BR);
 }
 
 /************************************************************************/
@@ -13188,12 +13196,14 @@ formmaxordstar(long N, long vanord, long fl)
   for (wt = 4; ; wt += 4)
   {
     GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
-    GEN lkern, tmp, form, etaq, B;
+    GEN lkern, tmp, form, etaq, B, K;
     long dim = MF_get_dim(mf);
     if (!dim || mfsturm_mf(mf) < vanord) continue;
-    B = mfatkinker(mf, N, 1, MEDDEFAULTPREC);
+    B = mfbasisstar(mf);
     tmp = shallowtrans(mfveccoefs(B, vanord));
-    lkern = gel(ker(shallowtrans(vecsplice(tmp, vanord + 1))), 1);
+    K = ker(shallowtrans(vecsplice(tmp, vanord + 1)));
+    if (lg(K) == 1) continue;
+    lkern = gel(K, 1);
     scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
     form = mflinear(B, gdiv(lkern, scal));
     if (fl) return gc_upto(ltop, form);
@@ -13282,7 +13292,7 @@ gives representatives of a basis of modular forms with vanishing residues
 modulo derivatives. */
 
 GEN
-forms_without_residues(long N, long k)
+forms_without_residues(long N, long k, long vanord)
 {
   pari_sp ltop = avma;
   GEN h;
@@ -13290,9 +13300,9 @@ forms_without_residues(long N, long k)
   long wth, vanordh, n;
   if (!dim) return gen_0;
   expected_dim = dim << 1;
-  h = formmaxord(N);
+  h = formmaxordstar(N, vanord, 0);
   wth = itou(gel(mfparams(h), 2));
-  vanordh = (wth * (lg(mfcosets(utoi(N))) - 1)) / 12;
+  vanordh = /* (wth * (lg(mfcosets(utoi(N))) - 1)) / 12; */vanord;
   for (n = 1; ; n++)
   {
     GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
@@ -13506,3 +13516,10 @@ period_pol(GEN fserints, GEN g, long prec)
   bnd_term = gsub(tmp1, tmp2);
   return gc_upto(ltop, gmul(scal, gadd(main_term, bnd_term)));
 }
+
+/*
+GEN
+mfquasi(long N, long k)
+{
+  mf = mfinit(mkvec2s(N, k), 4);
+*/
