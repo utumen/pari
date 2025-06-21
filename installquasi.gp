@@ -1,5 +1,6 @@
 install(mfperiodsgamma,GGGp);
-install(mffricke,GLp);
+install(mfatkinker,GLLp);
+install(mfbasisstar,LL);
 install(mfveccoefs,GL);
 install(formmaxord,L);
 install(formmaxordstar,"LLD0,L,");

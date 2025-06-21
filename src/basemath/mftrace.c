@@ -13107,13 +13107,14 @@ mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
 }
 
 GEN
-mffricke(GEN mf, long eps, long prec)
+mfatkinker(GEN mf, long Q, long eps, long prec)
 {
   pari_sp av = avma;
   GEN M, Nk, cM, Z, B;
   long N, lm, lz, i;
   mf = checkMF(mf); Nk = mfparams(mf); N = itos(gel(Nk, 1));
-  M = gel(mfatkininit_i(mf, N, 1, prec), 2);
+  (void)atkin_get_NQ(N, Q, "mfatkinker");
+  M = gel(mfatkininit_i(mf, Q, 1, prec), 2);
   cM = content(M); lm = lg(M);
   M = gdiv(M, content(M));
   Z = ZM_ker(gsub(M, gmul(gdivsg(eps, cM), matid(lm - 1))));
@@ -13133,7 +13134,25 @@ mfveccoefs(GEN B, long m)
     gel(M, j) = shallowtrans(mfcoefs_i(gel(B, j), m, 1));
   return gc_upto(av, M);
 }
-  
+
+GEN
+mfbasisstar(long N, long k)
+{
+  pari_sp av = avma;
+  long prec = MEDDEFAULTPREC, i;
+  GEN mf = mfinit(mkvec2s(N, k), 4), D = divisorsu(N);
+  GEN B = mfatkinker(mf, N, 1, prec);
+  for (i = 1; i < lg(D); i++)
+  {
+    GEN BQ;
+    long Q = D[i];
+    if (Q == 1 || Q == N || ugcd(Q, N/Q) > 1) continue;
+    BQ = mfatkinker(mf, Q, 1, prec);
+    B = intersect(B, BQ);
+  }
+  return gc_upto(av, B);
+}
+
 /************************************************************************/
 /*                Quasi-periods: scripts of Kilian Boenisch             */
 /************************************************************************/
@@ -13172,7 +13191,7 @@ formmaxordstar(long N, long vanord, long fl)
     GEN lkern, tmp, form, etaq, B;
     long dim = MF_get_dim(mf);
     if (!dim || mfsturm_mf(mf) < vanord) continue;
-    B = mffricke(mf, 1, MEDDEFAULTPREC);
+    B = mfatkinker(mf, N, 1, MEDDEFAULTPREC);
     tmp = shallowtrans(mfveccoefs(B, vanord));
     lkern = gel(ker(shallowtrans(vecsplice(tmp, vanord + 1))), 1);
     scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
