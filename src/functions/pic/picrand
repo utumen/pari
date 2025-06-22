@@ -1,6 +1,6 @@
 Function: picrand
 Section: modular_forms
-C-Name: PicRand
+C-Name: PicRand1
 Prototype: GDG
 Help: picrand(J,{randseed=0}): Random point on the Jacobian J. TODO randseed
 Doc: TODO
