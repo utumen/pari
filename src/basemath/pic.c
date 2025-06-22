@@ -6954,7 +6954,13 @@ PoincareLAdd(GEN PJ, GEN X1, GEN X2)
 	{
 		fnE = PicEq_fn(J,WE1,WE2,0);
 		if(fnE==NULL) return gc_const(av,gen_0);
-		t = Fq_mul(t,PicNorm2(J,gel(fnE,2),gel(fnE,1),M0,WD2,2),T,pe);
+		for(;;)
+		{
+			X = PicNorm2(J,gel(fnE,2),gel(fnE,1),M0,WD2,2);
+			if(X) break;
+			fnE = PicEq_fn(J,WE1,WE2,1);
+		}
+		t = Fq_mul(t,X,T,pe);
 	}
 
   printf("D3\n");
@@ -7029,7 +7035,13 @@ PoincareRAdd(GEN PJ, GEN X1, GEN X2)
   {
     fnD = PicEq_fn(J,WD1,WD2,0);
     if(fnD==NULL) return gc_const(av,gen_0);
-    t = Fq_mul(t,PicNorm2(J,gel(fnD,2),gel(fnD,1),N0,WE1,2),T,pe);
+		for(;;)
+		{
+			X = PicNorm2(J,gel(fnD,2),gel(fnD,1),N0,WE1,2);
+			if(X) break;
+			fnD = PicEq_fn(J,WD1,WD2,1);
+		}
+    t = Fq_mul(t,X,T,pe);
   }
 
   printf("E3\n");
