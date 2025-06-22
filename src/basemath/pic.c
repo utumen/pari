@@ -515,6 +515,11 @@ ZpXQM_det(GEN A, GEN T, GEN pe, GEN p, long e)
   }
   if(s%2) d = FpX_neg(d,pe);
   if(v) d = ZX_Z_mul(d,powis(p,v));
+	// TODO DEBUG
+	/*if(gequal(d,Fq_red(det(A),T,pe)))
+		printf("det mod p^%ld OK\n",e);
+	else
+		pari_err(e_MISC,"det");*/
   return gerepilecopy(av,d);
 }
 
@@ -751,6 +756,11 @@ matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e)
     for(i=r+1;i<=n;i++)
       gcoeff(K,P[i],j) = j+r==i?Fqm1:Fq0;
   }
+	//TODO DBG
+	/*if(gequal0(FqM_mul(A,K,T,pe)))
+		printf("Ker mod p^%ld OK.\n",e);
+	else
+		pari_err(e_MISC,"Bad ker");*/
   return gerepilecopy(av,K);
 }
 
@@ -798,6 +808,11 @@ mateqnpadic(GEN A, GEN T, GEN pe, GEN p, long e)
     gel(E,P[j]) = cgetg(n-r+1,t_COL);
     for(i=1;i<=n-r;i++) gcoeff(E,i,P[j]) = i+r==j?Fqm1:Fq0;
   }
+	  //TODO DBG
+  /*if(gequal0(FqM_mul(E,A,T,pe)))
+    printf("Eqn mod p^%ld OK.\n",e);
+  else
+    pari_err(e_MISC,"Bad eqn");*/
   return gerepilecopy(av,E);
 }
 
@@ -815,6 +830,11 @@ ZqLinForm_ker(GEN L, GEN T, GEN pe, GEN p, long e)
 		gel(C,1) = gel(L,i);
 	}
 	M = matkerpadic(M,T,pe,p,e);
+	  //TODO DBG
+  /*if(gequal0(FqV_FqM_mul(L,M,T,pe)))
+    printf("LinKer mod p^%ld OK.\n",e);
+  else
+    pari_err(e_MISC,"Bad LinKer");*/
 	return gerepileupto(av,M);
 }
 
@@ -843,6 +863,11 @@ ZqLinForm_randsol(GEN L, GEN T, GEN pe, GEN p, long e)
 		LS = LS ? ZX_add(LS,ls) : ls;
 	}
 	gel(S,i) = Fq_mul(u,LS,T,pe);
+	  //TODO DBG
+  /*if(gequal0(FqV_FqC_mul(L,S,T,pe)))
+    printf("Lin1 mod p^%ld OK.\n",e);
+  else
+    pari_err(e_MISC,"Bad Lin1");*/
 	return gerepilecopy(av,S);
 }
 
@@ -6816,6 +6841,12 @@ Picm0n0(GEN J, ulong w)
   return res;
 }
 
+/* Define D0=(m0), E0=(n0), s(D,E) = Norm_{D-D0}(O(E-E0)).
+ * Always asssume, and maintain, that the D's are disjoint from the E's. */
+
+/* If D1+(d1)=D2+(d2) and E1+(e1)=E2+(e2),
+ * then s(D2,E2) = (e2/e1)(D0-D2) (d2/d1)(E0-E1) s(D1,E1). */
+
 GEN
 PoincareInit(GEN J)
 {
@@ -6825,29 +6856,42 @@ PoincareInit(GEN J)
   return PJ;
 }
 
+static void
+Poincare_load_pt(GEN X, GEN* WD, GEN* WE, GEN* t)
+{
+	*WD = gel(X,1);
+	*WE = gel(X,2);
+	if(lg(X)==4)
+	{
+		*t = gel(X,3);
+		if(typ(*t)!=t_POL) *t = scalarpol(*t,gvar(*WD));
+	}
+	else *t = scalarpol(gen_1,gvar(*WD));
+}
+
 GEN
-PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2)
+PoincareEq(GEN PJ, GEN X1, GEN X2)
 { /* If D1~D2 and E1~E2, returns scalar t : (D2,E2,t2) = t * (D1,E1,t1).
      Otherwise, returns 0. */
   pari_sp av = avma;
-  GEN J,MN0;
+  GEN J,MN0,WD1,WD2,WE1,WE2,t1,t2;
   GEN T,pe,p;
   long e;
   GEN fnD,fnE,d1,d2,e1,e2,WD0,WE0,t,x,y;
   J = gel(PJ,1); MN0 = gel(PJ,2);
   JgetTpe(J,&T,&pe,&p,&e);
-  if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
-  if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
+	Poincare_load_pt(X1,&WD1,&WE1,&t1);
+	Poincare_load_pt(X2,&WD2,&WE2,&t2);
 
   fnD = PicEq_fn(J,WD1,WD2,0);
-  if(fnD==NULL) return gen_0;
+  if(fnD==NULL) return gc_const(av,gen_0);
   fnE = PicEq_fn(J,WE1,WE2,0);
   if(fnE==NULL) return gc_const(av,gen_0);
   d1 = gel(fnD,1); d2 = gel(fnD,2); e1= gel(fnE,1); e2 = gel(fnE,2);
   /* D1+(d1)=D2+(d2), E1+(e1)=E2+(e2) */
 
   /* s(D2,E2) = (e2/e1)(D0-D2) (d2/d1)(E0-E1) s(D1,E1) */
-  /* May not be well-defined -> changed d1,d2,e1,e2. */
+  /* May not be well-defined -> change d1,d2,e1,e2. */
   WD0 = gel(MN0,3); WE0 = gel(MN0,4);
   t = ZpXQ_div(t2,t1,T,pe,p,e);
   while(1)
@@ -6873,42 +6917,52 @@ PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2)
   t = Fq_mul(t,x,T,pe);
   t = Fq_mul(t,y,T,pe);
 
-  /*t = Fq_mul(t,PicNorm(J,e2,e1,WD0,2),T,pe);
-  t = Fq_mul(t,PicNorm(J,e1,e2,WD2,2),T,pe);
-  t = Fq_mul(t,PicNorm(J,d2,d1,WE0,2),T,pe);
-  t = Fq_mul(t,PicNorm(J,d1,d2,WE1,2),T,pe);*/
   return gerepileupto(av,t);
 }
 
 GEN
-PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
+PoincareLAdd(GEN PJ, GEN X1, GEN X2)
 {
   pari_sp av = avma;
   ulong nZ,P;
-  GEN J,MN0;
-  GEN T,pe,m0,N0,X,WD3,u,WD4,v,vm0,t,uvm0E,vm0uE0;
-  
+  GEN J,MN0,WD1,WD2,WE1,WE2,t1,t2;
+  GEN T,pe,m0,M0,N0,fnE,X,WD3,u,WD4,v,vm0,t,uvm0E,vm0uE0,res;
+
   J = gel(PJ,1); MN0 = gel(PJ,2);
   T = JgetT(J);
   pe = Jgetpe(J);
   m0 = gel(MN0,1);
+  M0 = gel(MN0,3);
   N0 = gel(MN0,4);
   nZ = lg(m0);
 
-  printf("Tests input\n");
-  if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
-  if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
-  if(PicSpaceDisjoint(J,WD1,2,WE,2)==0) pari_err(e_MISC,"D1 intersects E");
-  if(PicSpaceDisjoint(J,WD2,2,WE,2)==0) pari_err(e_MISC,"D2 intersects E");
+	Poincare_load_pt(X1,&WD1,&WE1,&t1);
+  Poincare_load_pt(X2,&WD2,&WE2,&t2);
+	printf("Tests input\n"); // TODO faster with m0,n0?
+  if(PicSpaceDisjoint(J,WD1,2,WE1,2)==0) pari_err(e_MISC,"D1 intersects E1");
+  if(PicSpaceDisjoint(J,WD2,2,WE1,2)==0) pari_err(e_MISC,"D2 intersects E1");
+	if(PicSpaceDisjoint(J,WD1,2,WE2,2)==0) pari_err(e_MISC,"D1 intersects E2");
+  if(PicSpaceDisjoint(J,WD2,2,WE2,2)==0) pari_err(e_MISC,"D2 intersects E2");
+	if(PicSpaceDisjoint(J,M0,2,WE1,2)==0) pari_err(e_MISC,"D0 intersects E1");
+  if(PicSpaceDisjoint(J,M0,2,WE2,2)==0) pari_err(e_MISC,"D0 intersects E2");
   if(PicSpaceDisjoint(J,WD1,2,N0,2)==0) pari_err(e_MISC,"D1 intersects E0");
   if(PicSpaceDisjoint(J,WD2,2,N0,2)==0) pari_err(e_MISC,"D2 intersects E0");
+
+	t = Fq_mul(t1,t2,T,pe);
+	printf("Equiv E\n");
+	if(!gequal(WE1,WE2))
+	{
+		fnE = PicEq_fn(J,WE1,WE2,0);
+		if(fnE==NULL) return gc_const(av,gen_0);
+		t = Fq_mul(t,PicNorm2(J,gel(fnE,2),gel(fnE,1),M0,WD2,2),T,pe);
+	}
 
   printf("D3\n");
   while(1)
   {
     X = PicChord(J,WD1,WD2,3);
     WD3 = gel(X,1);
-    if(PicSpaceDisjoint(J,WD3,2,WE,2) && PicSpaceDisjoint(J,WD3,2,N0,2)) break;
+    if(PicSpaceDisjoint(J,WD3,2,WE1,2) && PicSpaceDisjoint(J,WD3,2,N0,2)) break;
     printf("D3 intersects E or E0, retrying\n");
   }
   u = gel(X,2);
@@ -6918,7 +6972,7 @@ PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
   {
     X = PicNeg(J,WD3,3);
     WD4 = gel(X,1);
-    if(PicSpaceDisjoint(J,WD4,2,WE,2) && PicSpaceDisjoint(J,WD4,2,N0,2)) break;
+    if(PicSpaceDisjoint(J,WD4,2,WE1,2) && PicSpaceDisjoint(J,WD4,2,N0,2)) break;
     printf("D4 intersects E or E0, retrying\n");
   }
   v = gel(X,2);
@@ -6926,48 +6980,64 @@ PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
   printf("mul\n");
   vm0 = cgetg(nZ,t_COL);
   for(P=1;P<nZ;P++) gel(vm0,P) = Fq_mul(gel(v,P),gel(m0,P),T,pe);
-  
-  t = Fq_mul(t1,t2,T,pe);
-  
-  printf("Norms\n");
-  uvm0E = PicNorm(J,u,vm0,WE,3);
+
+	printf("Norms\n");
+  uvm0E = PicNorm(J,u,vm0,WE1,3);
   vm0uE0 = PicNorm(J,vm0,u,N0,3);
 
   printf("Final\n");
   t = Fq_mul(t,uvm0E,T,pe);
   t = Fq_mul(t,vm0uE0,T,pe);
-  return gerepilecopy(av,mkvec2(WD4,t));
+	res = cgetg(4,t_VEC);
+	gel(res,1) = WD4;
+  gel(res,2) = WE1;
+  gel(res,3) = t;
+  return gerepilecopy(av,res);
 }
 
 GEN
-PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
+PoincareRAdd(GEN PJ, GEN X1, GEN X2)
 {
   pari_sp av = avma;
   ulong nZ,P;
-  GEN J,MN0;
-  GEN T,pe,n0,WD0,X,WE3,u,WE4,v,vn0,t,uvn0D,vn0uD0;
+  GEN J,MN0,WD1,WD2,WE1,WE2,t1,t2;
+  GEN T,pe,n0,M0,N0,fnD,X,WE3,u,WE4,v,vn0,t,uvn0D,vn0uD0,res;
 
   J = gel(PJ,1); MN0 = gel(PJ,2);
   T = JgetT(J);
   pe = Jgetpe(J);
   n0 = gel(MN0,2);
-  WD0 = gel(MN0,3);
+  M0 = gel(MN0,3);
+  N0 = gel(MN0,4);
   nZ = lg(n0);
 
-  printf("Tests input\n");
-  if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
-  if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
-  if(PicSpaceDisjoint(J,WE1,2,WD,2)==0) pari_err(e_MISC,"D intersects E1");
-  if(PicSpaceDisjoint(J,WE2,2,WD,2)==0) pari_err(e_MISC,"D intersects E2");
-  if(PicSpaceDisjoint(J,WE1,2,WD0,2)==0) pari_err(e_MISC,"E1 intersects D0");
-  if(PicSpaceDisjoint(J,WE2,2,WD0,2)==0) pari_err(e_MISC,"E2 intersects D0");
+	Poincare_load_pt(X1,&WD1,&WE1,&t1);
+  Poincare_load_pt(X2,&WD2,&WE2,&t2);
+	printf("Tests input\n"); // TODO faster with m0,n0?
+  if(PicSpaceDisjoint(J,WD1,2,WE1,2)==0) pari_err(e_MISC,"D1 intersects E1");
+  if(PicSpaceDisjoint(J,WD2,2,WE1,2)==0) pari_err(e_MISC,"D2 intersects E1");
+  if(PicSpaceDisjoint(J,WD1,2,WE2,2)==0) pari_err(e_MISC,"D1 intersects E2");
+  if(PicSpaceDisjoint(J,WD2,2,WE2,2)==0) pari_err(e_MISC,"D2 intersects E2");
+  if(PicSpaceDisjoint(J,M0,2,WE1,2)==0) pari_err(e_MISC,"D0 intersects E1");
+  if(PicSpaceDisjoint(J,M0,2,WE2,2)==0) pari_err(e_MISC,"D0 intersects E2");
+  if(PicSpaceDisjoint(J,WD1,2,N0,2)==0) pari_err(e_MISC,"D1 intersects E0");
+  if(PicSpaceDisjoint(J,WD2,2,N0,2)==0) pari_err(e_MISC,"D2 intersects E0");
+
+  t = Fq_mul(t1,t2,T,pe);
+  printf("Equiv D\n");
+  if(!gequal(WD1,WD2))
+  {
+    fnD = PicEq_fn(J,WD1,WD2,0);
+    if(fnD==NULL) return gc_const(av,gen_0);
+    t = Fq_mul(t,PicNorm2(J,gel(fnD,2),gel(fnD,1),N0,WE1,2),T,pe);
+  }
 
   printf("E3\n");
   while(1)
   {
     X = PicChord(J,WE1,WE2,3);
     WE3 = gel(X,1);
-    if(PicSpaceDisjoint(J,WE3,2,WD,2) && PicSpaceDisjoint(J,WE3,2,WD0,2)) break;
+    if(PicSpaceDisjoint(J,WE3,2,WD1,2) && PicSpaceDisjoint(J,WE3,2,M0,2)) break;
     printf("E3 intersects D or D0, retrying\n");
   }
   u = gel(X,2);
@@ -6977,7 +7047,7 @@ PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
   {
     X = PicNeg(J,WE3,3);
     WE4 = gel(X,1);
-    if(PicSpaceDisjoint(J,WE4,2,WD,2) && PicSpaceDisjoint(J,WE4,2,WD0,2)) break;
+    if(PicSpaceDisjoint(J,WE4,2,WD1,2) && PicSpaceDisjoint(J,WE4,2,M0,2)) break;
     printf("E4 intersects D or D0, retrying\n");
   }
   v = gel(X,2);
@@ -6986,16 +7056,18 @@ PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
   vn0 = cgetg(nZ,t_COL);
   for(P=1;P<nZ;P++) gel(vn0,P) = Fq_mul(gel(v,P),gel(n0,P),T,pe);
 
-  t = Fq_mul(t1,t2,T,pe);
-
   printf("Norms\n");
-  uvn0D = PicNorm(J,u,vn0,WD,3);
-  vn0uD0 = PicNorm(J,vn0,u,WD0,3);
+  uvn0D = PicNorm(J,u,vn0,WD1,3);
+  vn0uD0 = PicNorm(J,vn0,u,M0,3);
 
   printf("Final\n");
   t = Fq_mul(t,uvn0D,T,pe);
   t = Fq_mul(t,vn0uD0,T,pe);
-  return gerepilecopy(av,mkvec2(WE4,t));
+	res = cgetg(4,t_VEC);
+	gel(res,1) = WD1;
+	gel(res,2) = WE4;
+	gel(res,3) = t;
+  return gerepilecopy(av,res);
 }
 
 /* Tangent space */
