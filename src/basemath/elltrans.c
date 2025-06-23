@@ -2351,6 +2351,7 @@ theta11prime(GEN z, GEN tau, long prec)
 }
 
 
+
 /*****************************************************************************/
 /*****************************************************************************/
 /******                                                                 ******/
@@ -2359,6 +2360,277 @@ theta11prime(GEN z, GEN tau, long prec)
 /*****************************************************************************/
 /*****************************************************************************/
 
+static long siegel_dim(GEN tau)
+{
+    return lg(tau) - 1;
+}
+
+static long siegel_nb_fundamental(long g)
+{
+    if (g == 1)
+        return 1;
+    if (g == 2)
+        return 19;
+    else
+        return 19 * ((g * (g - 1)) / 2) + (1 << g);
+}
+
+static void sp2gz_set_blocks(GEN * res, GEN a, GEN b, GEN c, GEN d)
+{
+    long g = lg(a) - 1;
+    long i, j;
+    for (i = 0; i < g; i++)
+    {
+        for (j = 0; j < g; j++)
+        {
+            gcoeff(*res, i, j) = gcoeff(a, i, j);
+            gcoeff(*res, i, j + g) = gcoeff(b, i, j);
+            gcoeff(*res, i + g, j) = gcoeff(c, i, j);
+            gcoeff(*res, i + g, j + g) = gcoeff(d, i, j);
+        }
+    }
+}
+
+static GEN sp2gz_fundamental_g2(long j)
+{
+    pari_sp av = avma;
+    GEN a, b, c, d;
+
+    /* make sure to create res first to use gc_upto */
+    res = zeromatcopy(4, 4);
+    a = zeromatcopy(2, 2);
+    b = zeromatcopy(2, 2);
+    c = zeromatcopy(2, 2);
+    d = zeromatcopy(2, 2);
+
+    if (j < 15)
+    {
+        c = matid(2);
+        b = gneg(c);
+    }
+    if (15 <= j && j < 17)
+    {
+        a = matid(2);
+        b = gneg(a);
+    }
+    if (17 <= j && j < 19)
+    {
+        gcoeff(c, 0, 0) = gen_1;
+        gcoeff(c, 0, 1) = gen_m1;
+        gcoeff(c, 1, 0) = gen_m1;
+        gcoeff(c, 1, 1) = gen_1;
+    }
+
+    if (j == 1)
+        gcoeff(d, 0, 0) = gen_1;
+    else if (j == 2)
+        gcoeff(d, 0, 0) = gen_m1;
+    else if (j == 3)
+        gcoeff(d, 1, 1) = gen_1;
+    else if (j == 4)
+        gcoeff(d, 1, 1) = gen_m1;
+    else if (j == 5)
+        d = matid(2);
+    else if (j == 6)
+        d = gneg(matid(2));
+    else if (j == 7)
+    {
+        gcoeff(d, 0, 0) = gen_m1;
+        gcoeff(d, 1, 1) = gen_1;
+    }
+    else if (j == 8)
+    {
+        gcoeff(d, 0, 0) = gen_1;
+        gcoeff(d, 1, 1) = gen_m1;
+    }
+    else if (j == 9)
+    {
+        gcoeff(d, 0, 1) = gen_1;
+        gcoeff(d, 1, 0) = gen_1;
+    }
+    else if (j == 10)
+    {
+        gcoeff(d, 0, 1) = gen_m1;
+        gcoeff(d, 1, 0) = gen_m1;
+    }
+    else if (j == 11)
+    {
+        gcoeff(d, 0, 0) = gen_1;
+        gcoeff(d, 0, 1) = gen_1;
+        gcoeff(d, 1, 0) = gen_1;
+    }
+    else if (j == 12)
+    {
+        gcoeff(d, 0, 0) = gen_m1;
+        gcoeff(d, 0, 1) = gen_m1;
+        gcoeff(d, 1, 0) = gen_m1;
+    }
+    else if (j == 13)
+    {
+        gcoeff(d, 0, 1) = gen_1;
+        gcoeff(d, 1, 0) = gen_1;
+        gcoeff(d, 1, 1) = gen_1;
+    }
+    else if (j == 14)
+    {
+        gcoeff(d, 0, 1) = gen_m1;
+        gcoeff(d, 1, 0) = gen_m1;
+        gcoeff(d, 1, 1) = gen_m1;
+    }
+    else if (j == 15)
+    {
+        gcoeff(c, 0, 0) = gen_1;
+        gcoeff(d, 1, 1) = gen_1;
+    }
+    else if (j == 16)
+    {
+        gcoeff(c, 1, 1) = gen_1;
+        gcoeff(d, 0, 0) = gen_1;
+    }
+    else if (j == 17)
+    {
+        a = matid(2);
+        d = matid(2);
+    }
+    else if (j == 18)
+    {
+        a = gneg(matid(2));
+        d = a;
+    }
+
+    sp2gz_set_blocks(&res, a, b, c, d);
+    return gc_upto(av, res);
+}
+
+static GEN sp2gz_fundamental_gen_1(long j, long g)
+{
+    long k = 0;
+    long cnt = 0;
+    long l, u, v;
+    GEN mat_g2, res;
+
+    mat_g2 = sp2gz_fundamental_g2(j % 19);
+
+    while (cnt + (g - 1 - k) <= j/19)
+    {
+        cnt += g - 1 - k;
+        k++;
+    }
+    l = k + 1 + (j/19 - cnt);
+
+    res = matid(2 * g);
+    for (u = 0; u < 2; u++)
+    {
+        for (v = 0; v < 2; v++)
+        {
+            gcoeff(mat, k + u * g, k + v * g)
+                = gcopy(gcoeff(mat_g2, 2 * u, 2 * v));
+            gcoeff(mat, k + u * g, l + v * g)
+                = gcopy(gcoeff(mat_g2, 2 * u, 2 * v + 1));
+            gcoeff(mat, l + u * g, k + v * g)
+                = gcopy(gcoeff(mat_g2, 2 * u + 1, 2 * v));
+            gcoeff(mat, l + u * g, l + v * g)
+                = gcopy(gcoeff(mat_g2, 2 * u + 1, 2 * v + 1));
+        }
+    }
+
+    return gc_upto(res);
+}
+
+static GEN sp2gz_fundamental_gen_2(long j, long g)
+{
+    long k;
+    GEN res = matid(2 * g);
+
+    for (k = g - 1; k >= 0; k--)
+    {
+        if (j % 2 == 1)
+        {
+            gcoeff(mat, k, k) = gen_0;
+            gcoeff(mat, k, k + g) = gen_1;
+            gcoeff(mat, k + g, k) = gen_m1;
+            gcoeff(mat, k + g, k + g) = gen_0;
+        }
+        j = j >> 1;
+    }
+
+    return res;
+}
+
+static GEN sp2gz_fundamental(long j, long g)
+{
+    slong nb_type_1 = 19 * ((g * (g - 1))/2);
+
+    if (g == 1)
+        return sp2gz_j(g);
+    else if (g == 2)
+        return sp2gz_fundamental_g2(j);
+    else if (j < nb_type_1)
+        return sp2gz_fundamental_gen_1(j, g);
+    else
+        return sp2gz_fundamental_gen_2(j - nb_1, g);
+}
+
+static GEN siegel_reduce_real(GEN tau, long prec)
+{
+
+}
+
+static GEN siegel_reduce_imag(GEN tau, long prec)
+{
+
+}
+
+static GEN siegel_reduce(GEN tau, long prec)
+{
+    double tol = 1e-8;
+    double d, best_d;
+    long g = lg(tau)-1;
+    long i, best_i;
+    GEN m, w, c, best_det;
+    long nb = siegel_nb_fundamental(g);
+    int stop = 0;
+
+    while (!stop)
+    {
+        /* todo: we could adjust the working precision at each step depending
+           on the norm and determinant of the current matrix w. See the FLINT
+           source code in acb_siegel_reduce */
+        /* todo: do we need GC ? */
+
+        /* reduce imaginary part */
+        m = siegel_reduce_imag(w, tol, prec);
+        w = siegel_transform(m, w, prec);
+        mat = gmul(m, mat);
+        /* reduce real part */
+        m = siegel_reduce_real(w, tol, prec);
+        w = siegel_transform(m, w, prec);
+        mat = gmul(m, mat);
+        /* loop over fundamental matrices */
+        best_i = -1;
+        best_d = 1 + tol;
+        for (i = 0; i < nb; i++)
+        {
+            m = sp2gz_fundamental(i, g);
+            d = rtodbl(det(siegel_cocycle(m, w, prec)));
+            /* question: should this comparison be between t_REALS? */
+            if (d > best_d)
+            {
+                best_i = i;
+                best_d = d;
+            }
+        }
+        if (best_i >= 0)
+            mat = gmul(sp2gz_fundamental(i, g), mat);
+        else
+            stop = 1;
+    }
+}
+
+
+
+
+/*****************************************************************************/
 /* Based on a GP script by Jean Kieffer */
 
 static GEN
