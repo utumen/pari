@@ -176,6 +176,58 @@ Z_ZX_sub(GEN x, GEN y)
 }
 
 GEN
+ZXC_add(GEN A, GEN B)
+{
+	long n = lg(A),i;
+	GEN C = cgetg(n,t_COL);
+	for(i=1;i<n;i++)
+		gel(C,i) = ZX_add(gel(A,i),gel(B,i));
+	return C;
+}
+
+GEN
+ZXC_sub(GEN A, GEN B)
+{
+  long n = lg(A),i;
+  GEN C = cgetg(n,t_COL);
+  for(i=1;i<n;i++)
+    gel(C,i) = ZX_sub(gel(A,i),gel(B,i));
+  return C;
+}
+
+GEN
+ZXM_add(GEN A, GEN B)
+{
+  long m,n,i,j;
+  GEN C;
+  RgM_dimensions(A,&m,&n);
+  C = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(C,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(C,i,j) = ZX_add(gcoeff(A,i,j),gcoeff(B,i,j));
+  }
+  return C;
+}
+
+GEN
+ZXM_sub(GEN A, GEN B)
+{
+  long m,n,i,j;
+  GEN C;
+  RgM_dimensions(A,&m,&n);
+  C = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(C,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(C,i,j) = ZX_sub(gcoeff(A,i,j),gcoeff(B,i,j));
+  }
+  return C;
+}
+
+GEN
 ZX_Z_divexact(GEN y,GEN x)
 {
   long i, l = lg(y);
