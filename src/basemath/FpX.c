@@ -600,6 +600,26 @@ FpXM_mul2(GEN A, GEN B, GEN p)
 }
 
 GEN
+FpXC_add(GEN A, GEN B, GEN p)
+{
+	long n=lg(A),i;
+	GEN C=cgetg(n,t_COL);
+	for(i=1;i<n;i++)
+		gel(C,i) = FpX_add(gel(A,i),gel(B,i),p);
+	return C;
+}
+
+GEN
+FpXC_sub(GEN A, GEN B, GEN p)
+{
+  long n=lg(A),i;
+  GEN C=cgetg(n,t_COL);
+  for(i=1;i<n;i++)
+    gel(C,i) = FpX_sub(gel(A,i),gel(B,i),p);
+  return C;
+}
+
+GEN
 FpXM_add(GEN A, GEN B, GEN p)
 {
   long m,n,i,j;
