@@ -5354,6 +5354,8 @@ GEN     FpXV_FpC_mul(GEN V, GEN W, GEN p);
 GEN     FpXY_FpXQ_evaly(GEN Q, GEN y, GEN T, GEN p, long vx);
 GEN     FpXC_center(GEN C, GEN p, GEN pov2);
 GEN     FpXM_center(GEN M, GEN p, GEN pov2);
+GEN     FpXC_add(GEN A, GEN B, GEN p);
+GEN     FpXC_sub(GEN A, GEN B, GEN p);
 GEN     FpXM_add(GEN A, GEN B, GEN p);
 GEN     FpXM_sub(GEN A, GEN B, GEN p);
 GEN     Fq_Fp_mul(GEN x, GEN y, GEN T, GEN p);
