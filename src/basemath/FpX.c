@@ -599,6 +599,38 @@ FpXM_mul2(GEN A, GEN B, GEN p)
              FpX_add(M2,M4, p), FpX_add(T3,T4, p));
 }
 
+GEN
+FpXM_add(GEN A, GEN B, GEN p)
+{
+  long m,n,i,j;
+  GEN C;
+  RgM_dimensions(A,&m,&n);
+  C = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(C,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(C,i,j) = FpX_add(gcoeff(A,i,j),gcoeff(B,i,j),p);
+  }
+  return C;
+}
+
+GEN
+FpXM_sub(GEN A, GEN B, GEN p)
+{
+  long m,n,i,j;
+  GEN C;
+  RgM_dimensions(A,&m,&n);
+  C = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(C,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(C,i,j) = FpX_sub(gcoeff(A,i,j),gcoeff(B,i,j),p);
+  }
+  return C;
+}
+
 /* Return [0,1;1,-q]*M */
 static GEN
 FpX_FpXM_qmul(GEN q, GEN M, GEN p)
