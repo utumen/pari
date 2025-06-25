@@ -958,6 +958,7 @@ GEN DivAdd0(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong m
 GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, GEN Want, GEN WantNames);
 GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
 GEN rand_subset(ulong n, ulong k);
+GEN PicNorm(GEN J, GEN F1, GEN F2, GEN WD, ulong n);
 GEN PicNorm2(GEN J, GEN F1, GEN F2, GEN WA, GEN WB, ulong n);
 GEN VecExtend1_shallow(GEN V, GEN X);
 GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B);
