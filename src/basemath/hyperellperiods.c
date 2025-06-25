@@ -10,8 +10,8 @@ ANY WARRANTY WHATSOEVER.
 Check the License for details. You should have received a copy of it, along
 with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
-#include <pari/pari.h>
-#include <pari/paripriv.h>
+#include "pari.h"
+#include "paripriv.h"
 
 /*********************************************************************/
 /**                                                                 **/
@@ -304,7 +304,8 @@ filter_bad(GEN G, double rmin, double rmax)
 }
 
 /* compute best spanning tree */
-GEN hc_spanning_tree(GEN X, long prec) {
+GEN
+hc_spanning_tree(GEN X, long prec) {
     long n, k, len, nedges;
     GEN G, tree, t; /* vertices already connected */
     pari_sp av = avma;
@@ -606,7 +607,8 @@ symplectic_reduction(GEN m, long g, GEN * d)
     return p;
 }
 
-GEN symplectic_homology_basis(GEN mat, long g) {
+GEN
+symplectic_homology_basis(GEN mat, long g) {
     long k;
     GEN p, p1;
     pari_sp av = avma;
@@ -815,248 +817,4 @@ hyperellperiods(GEN hc, long flag, long prec)
     }
     pari_err_TYPE("hyperellperiods",hc);
     return NULL;
-}
-
-/*********************************************************************/
-/*                                                                   */
-/*                           SIEGEL REDUCTION                        */
-/*                                                                   */
-/*********************************************************************/
-
-GEN
-genus2periods(GEN C, long prec)
-{
-    GEN pol, m, Om, Omr, d;
-    long j1, j2, pb = prec2nbits(prec) / 2;
-    pari_sp av = avma;
-    pol = typ(C) == t_POL ? C : gel(genus2red(C,NULL),3);
-    m = greal(hyperellperiods(pol,1,prec));
-    for(j1=1,j2=2;j1<=3;)
-    {
-        Om = mkmat2(gel(m,j1),gel(m,j2));
-        if (gexpo(gabs(det(Om),prec))>-pb)
-            break;
-        if (++j2>4)
-            j1++, j2=j1+1;
-    }
-    Omr = bestappr(gmul(ginv(Om),m),int2n(pb));
-    d = denom_i(Omr);
-    Omr = det(hnf(gmul(Omr, d)));
-    Om = gabs(det(Om),prec);
-    return gerepilecopy(av, gdiv(gmul(Om, Omr),gmul(d,d)));
-}
-
-/*********************************************************************/
-/*                                                                   */
-/*                           SIEGEL REDUCTION                        */
-/*                                                                   */
-/*********************************************************************/
-
-/* Test matrices */
-static GEN
-init_L19()
-{
-    int k = 1;
-    GEN cols, L;
-
-    cols = cgetg(10, t_VEC);
-    gel(cols, k++) = mkcol2(gen_m1, gen_m1);
-    gel(cols, k++) = mkcol2(gen_m1,  gen_0);
-    gel(cols, k++) = mkcol2(gen_m1,  gen_1);
-    gel(cols, k++) = mkcol2( gen_0, gen_m1);
-    gel(cols, k++) = mkcol2( gen_0,  gen_0);
-    gel(cols, k++) = mkcol2( gen_0,  gen_1);
-    gel(cols, k++) = mkcol2( gen_1, gen_m1);
-    gel(cols, k++) = mkcol2( gen_1,  gen_0);
-    gel(cols, k++) = mkcol2( gen_1,  gen_1);
-
-    L = cgetg(20, t_VEC);
-    k = 1;
-#define matcols(i,j) mkmat2(gel(cols,i),gel(cols,j))
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1,         gen_0);
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(8, 5));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(2, 5));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(5, 6));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(5, 4));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1,         gen_1);
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1,        gen_m1);
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(2, 6));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(8, 4));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(6, 8));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(4, 2));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(9, 8));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(1, 2));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(6, 9));
-    gel(L, k++) = mkmat22( gen_0, gen_m1,         gen_1, matcols(4, 1));
-    gel(L, k++) = mkmat22( gen_1, gen_m1, matcols(8, 5), matcols(5, 6));
-    gel(L, k++) = mkmat22( gen_1, gen_m1, matcols(5, 6), matcols(8, 5));
-    gel(L, k++) = mkmat22( gen_1,  gen_0, matcols(7, 3),         gen_1);
-    gel(L, k++) = mkmat22(gen_m1,  gen_0, matcols(7, 3),        gen_m1);
-
-    return L;
-}
-
-static int
-is_minkowski_reduced(GEN m)
-{
-    if (gcmp(gcoeff(m,2,2),gcoeff(m,1,1)) < 0)
-        return 0;
-    if (gcmp(gcoeff(m,1,1),gmul2n(gcoeff(m,1,2),1)) < 0)
-        return 0;
-    if (gsigne(gcoeff(m,1,2)) < 0)
-        return 0;
-    return 1;
-}
-
-/* return index of failing transformation */
-int
-fail_F2_criterion(GEN L19, GEN tau)
-{
-   int k;
-   for (k = 1; k <= 19; k++)
-   {
-       GEN c, d, T; //todo
-       T = gel(L19, k);
-       c = gcoeff(T,2,1);
-       d = gcoeff(T,2,2);
-       T = gadd(gmul(c,tau),d);
-       if (gcmp(gnorm(det(T)),gen_1) < 0)
-           return k;
-   }
-   return 0;
-}
-
-//Internal comparison functions
-static int
-real_less12(GEN x) /* x <= 1/2 ? */
-{ return (gcmp(gmul2n(gnorm(greal(x)),2),gen_1) <= 0); }
-static int
-abs2_less(GEN x, GEN y) /* 2*|x| <= |y| ? */
-{ return (gcmp(gmul2n(gnorm(x),2),gnorm(y)) <= 0); }
-static int
-abs_less(GEN x, GEN y) /* |x| <= |y| ? */
-{ return (gcmp(gnorm(x),gnorm(y)) <= 0); }
-
-int
-is_F2_reduced(GEN tau)
-{
-   if (!real_less12(gcoeff(tau,1,1))
-     ||!real_less12(gcoeff(tau,1,2))
-     ||!real_less12(gcoeff(tau,2,2)))
-       return 0;
-   if (!is_minkowski_reduced(gimag(tau)))
-       return 0;
-   else
-   {
-       int r;
-       pari_sp av = avma;
-       GEN L19 = init_L19();
-       r = !fail_F2_criterion(L19, tau);
-       avma = av;
-       return r;
-   }
-}
-
-/* Real part reduction (return the transformation matrix) */
-GEN
-reduce_real_part(GEN tau)
-{
-    return mkmat22(gen_1, gneg(ground(greal(tau))), gen_0, gen_1);
-}
-
-
-/* Minkowski reduction (return the transformation matrix) */
-static GEN
-congr(GEN m, GEN u)
-{ return gmul(u, gmul(m, gtrans(u))); }
-
-GEN
-minkowski_reduce(GEN m)
-{
-  GEN u, n1, n2;
-  pari_sp av = avma;
-  int flag = 1;
-
-  n1 = mkmat22(gen_1,gen_0,gen_0,gen_m1);
-  n2 = mkmat22(gen_0,gen_1,gen_m1,gen_0);
-
-  u = matid(2);
-  do
-  {
-     GEN t, n;
-     if (abs2_less(gcoeff(m,1,2),gcoeff(m,1,1)))
-     {
-         /* |m[1,1]| <= |m[2,2]| ? */
-         if (abs_less(gcoeff(m,1,1),gcoeff(m,2,2)))
-         {
-             if (gsigne(gcoeff(m,1,2)) <= 0)
-             {
-                 m = congr(m,n1);
-                 u = gmul(n1,u);
-             }
-             flag = 0; //end while loop
-         }
-         else
-         {
-           m = congr(m,n2);
-           u = gmul(n2,u);
-         }
-     }
-     t = gneg(ground(gdiv(gcoeff(m,1,2),gcoeff(m,1,1))));
-     n = mkmat22(gen_1, gen_0, t, gen_1);
-     m = congr(m,n);
-     u = gmul(n,u);
-  } while (flag);
-  return gerepileupto(av, u);
-}
-
-static GEN
-sp4_action(GEN m, GEN tau)
-{
-    GEN a, b, c, d;
-    a = gcoeff(m,1,1);
-    b = gcoeff(m,1,2);
-    c = gcoeff(m,2,1);
-    d = gcoeff(m,2,2);
-    a = gadd(gmul(a,tau),b);
-    c = gadd(gmul(c,tau),d);
-    return gdiv(a,c);
-}
-
-GEN
-reduce_to_F2(GEN tau)
-{
-    GEN gma, L19;
-    pari_sp av = avma;
-    int k;
-    gma = matid(2);
-    L19 = init_L19();
-
-    while (1)
-    {
-        //Minkowski-reduce imaginary part
-        GEN u, n;
-        //pari_printf("next loop %Ps\n", tau);
-        u = minkowski_reduce(gimag(tau));
-        //pari_printf("minkowski done %Ps\n", u);
-        n = mkmat22(u, gen_0, gen_0, gtrans(ginv(u)));
-        tau = sp4_action(n, tau);
-        gma = gmul(n, gma);
-        //Reduce real part
-        n = reduce_real_part(tau);
-        //pari_printf("reduce real %Ps\n",n);
-        tau = sp4_action(n, tau);
-        gma = gmul(n, gma);
-        //Test matrices
-        if ((k = fail_F2_criterion(L19, tau)))
-        {
-            n = gel(L19, k);
-            tau = sp4_action(n, tau);
-            gma = gmul(n, gma);
-        }
-        else
-            break;
-        //Add garbage collection?
-    }
-    return gerepilecopy(av, mkvec2(gma, tau));
 }
