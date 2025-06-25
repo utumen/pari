@@ -3786,8 +3786,8 @@ setup(GEN z, GEN tau, long m, GEN dist_0, GEN dist_z)
   return NULL;/*LCOV_EXCL_LINE*/
 }
 
-GEN
-Riemann_theta(GEN z, GEN tau, long prec)
+static GEN
+riemann_theta_nonreduced(GEN z, GEN tau, long prec)
 {
   pari_sp av = avma;
   GEN stp, t, epsilon, roots_0, roots_z, dist_0, dist_z, th_z = gen_0,
@@ -3903,6 +3903,91 @@ Riemann_theta(GEN z, GEN tau, long prec)
   }
   c  = gexp(gmul(mppi(prec), qfeval(RgM_inv(imag_i(tau)), imag_i(z))), prec);
   return gc_upto(av, gmul(th_z, c));
+}
+
+static GEN
+riemann_theta_reduce_tau(GEN * pz, GEN * pmat, GEN * pN, GEN * pct, GEN * pexp,
+    GEN z, GEN tau, long prec)
+{
+    GEN ipi, new_tau;
+
+    *pmat = siegel_reduce(tau, prec);
+    *pct = shallowtrans(ginv(siegel_cocycle(mat, tau)));
+    new_tau = siegel_transform(mat, tau);
+    ipi = gdiv(PiI2(prec), gen_2);
+    *pN = gmul(ipi, gmul(sp2g_shallow_block(mat, 2), *pct));
+    *pz = RgM_RgC_mul(ct, z);
+    *pexp = RgV_dotproduct(z, RgM_RgC_mul(N, z));
+
+    /* todo: in the FLINT implementation, we check that new_tau is actually
+       reduced, and return 0 when that is not the case to avoid spending too
+       much time afterwards. Do this here as well? */
+    /* todo: GC */
+    return new_tau;
+}
+
+static GEN
+riemann_theta_reduce_z(GEN * pr, GEN * pc, GEN z, GEN tau, long prec)
+{
+    long g = siegel_dim(tau);
+    GEN Yinv = ginv(siegel_shallow_part(tau, 2), prec);
+    GEN y = cgetg(g + 1, t_COL);
+    GEN new_z;
+    long i;
+
+    for (i = 0; i < g; i++)
+    {
+        y[1 + i] = gimag(z[1 + i]);
+    }
+    *pr = gmul(ground(gdiv(RgM_RgC_mul(Yinv, y), gen_2)), gen_2);
+    new_z = gsub(g, RgM_RgC_mul(tau, *pr));
+    *pc = expIPiC(gneg(RgV_dotproduct(*pr, gadd(z, new_z))));
+    for (i = 0; i < g; i++)
+    {
+        y[1 + i] = greal(new_z[1 + i]);
+        y[1 + i] = gsub(y[1 + i], gmul(gen_2, ground(gdiv(y[1 + i], gen_2))));
+        new_z[1 + i] = gcopy(mkcomplex(y[i + 1], imag_i(new_z[1 + i])));
+    }
+
+    /* todo: GC */
+    return new_z;
+}
+
+/* for now, we implement a simplified version of acb_theta_jet with ord = 0,
+   all = 1, nb = 1, sqr = 0*/
+GEN
+Riemann_theta(GEN z, GEN tau, long prec)
+{
+    long g = siegel_dim(tau);
+    long n = 1 << g;
+    long nbth = 1 << (2 * g);
+    long nbu = 8;
+    GEN z, mat, N, ct, exp, new_tau, new_z, r, c;
+    GEN units, sqrtdet, ch, e, aux, res;
+    long i, kappa, t;
+
+    new_tau = riemann_theta_reduce_tau(&z, &mat, &N, &ct, &exp, z, tau, prec);
+    new_z = riemann_theta_reduce_z(&r, &c, z, tau, prec);
+    units = cgetg(nbu + 1, t_VEC);
+    for (i = 0; i < nbu; i++)
+        units[1 + i] = expIPiR(gdivgs(stoi(i), nbu / 2));
+    kappa = siegel_kappa(&sqrtdet, mat, tau, 0, prec);
+    theta_char_table(&ch, &e, mat, 0, 1);
+    aux = riemann_theta_nonreduced(z, tau, prec);
+
+    /* account for reduce_z */
+    aux = gmul(aux, c);
+    /* omit jet_mul because we have no derivatives. */
+    /* account for reduce_tau */
+    for (i = 0; i < nbth; i++)
+    {
+        t = gmul(sqrtdet, units[1 + (kappa + e[1 + i]) % nbu]);
+        res[1 + i] = gmul(t, aux[ch[i]]);
+    }
+    res = gmul(res, expIPiC(qfeval(N, z)));
+
+    /* todo: GC */
+    return res;
 }
 
 /********************************************************************/
