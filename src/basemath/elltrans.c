@@ -3118,11 +3118,235 @@ siegel_sqrtdet(GEN tau, long prec)
     return gc_upto(av, gmul(rt, mu));
 }
 
+void
+theta_char_table(GEN ch, GEN e, const GEN mat, ulong ab, int all)
+{
+    long g = sp2g_dim(mat);
+    long n2 = 1 << (2 * g);
+    long start = (all ? 0 : ab);
+    long end = (all ? n2 : ab + 1);
+    GEN a, b, c, d, cdt, abt, mat_tp, diags, alphabeta, alpha, beta, eps;
+    long i;
+
+    a = sp2g_shallow_block(mat, 0);
+    b = sp2g_shallow_block(mat, 1);
+    c = sp2g_shallow_block(mat, 2);
+    d = sp2g_shallow_block(mat, 3);
+
+    cdt = gmul(c, shallowtrans(d));
+    abt = gmul(a, shallowtrans(b));
+    mat_tp = shallowtrans(mat);
+    diags = cgetg(2 * g + 1, t_COL);
+    alphabeta = cgetg(2 * g + 1, t_COL);
+
+    for (i = 0; i < g; i++)
+    {
+        diags[i + 1] = gneg(gcoeff(cdt, i + 1, i + 1));
+        diags[g + i + 1] = gneg(gcoeff(abt, g + i + 1, g + i + 1));
+    }
+
+    for (ab = start; ab < end; ab++)
+    {
+        ch[ab - start] = 0;
+
+        /* Turn ab into a 2g x 1 fmpz matrix, set alphabeta = diags + ab */
+        for (i = 0; i < 2 * g; i++)
+            alphabeta[i + 1] = gadd(diags[i + 1], theta_char_bit(ab, i, 2 * g));
+        alphabeta = RgM_RgC_mul(mat_tp, alphabeta);
+        alpha = vecslice(alphabeta, 1, g);
+        beta = vecslice(alphabeta, g + 1, 2 * g);
+
+        eps = gmul(gen_2, RgV_dotproduct(RgM_RgC_mul(c, beta), RgM_RgC_mul(b, alpha)));
+        eps = gsub(eps, RgV_dotproduct(RgM_RgC_mul(b, alpha), RgM_RgC_mul(d, alpha)));
+        eps = gsub(eps, RgV_dotproduct(RgM_RgC_mul(a, beta), RgM_RgC_mul(c, beta)));
+        eps = gadd(eps, gmul(gen_2,
+                RgV_dotproduct(vecslice(diags(g + 1, 2 * g)),
+                    gsub(RgM_RgC_mul(d, alpha), RgM_RgC_mul(c, beta)))));
+
+        /* Convert alphabeta mod 2 to ulong */
+        for (i = 0; i < 2 * g; i++)
+        {
+            ch[ab - start] = ch[ab - start] << 1;
+            ch[ab - start] += Mod2(alphabeta[1 + i]);
+        }
+        /* Adjust sign of eps and reduce mod 8 */
+        for (i = 0; i < g; i++)
+        {
+            if (Mod2(alphabeta[1 + i]) == 1
+                && Mod4(alphabeta[1 + g + i] > 1))
+            {
+                eps = gadd(eps, stoi(4));
+            }
+        }
+        e[ab - start] = Mod8(eps);
+    }
+    /* todo: GC */
+}
+
+static long
+theta_g1_epsilon_arg(GEN a, GEN b, GEN c, GEN d)
+{
+  if (signe(c))
+    return smodis(b, 24);
+  else
+  {
+    long aa = smodis(a, 24);
+    long bb = smodis(b, 24);
+    long cc = smodis(c, 24);
+    long dd = smodis(d, 24);
+    long u;
+    if (odd(cc))
+    {
+      u = krouu(a, c);
+      aa = aa*bb + 2*aa*cc - 3*cc + cc*dd*(1-aa*aa);
+    }
+    else
+    {
+      u = krouu(c, a);
+      aa = aa*bb - aa*cc + 3*aa - 3 + cc*dd*(1-aa*aa);
+    }
+    if (u == -1)
+       aa += 12;
+    else if (u != 1)
+      pari_err_BUG("bad kronecker input\n");
+    return aa = smodss(aa, 24);
+  }
+}
+
+static long
+theta_g1_swappy1(long m, long n)
+{
+  m = m & 1;
+  n = n & 1;
+  if (m == 0 && n == 0) return 2;
+  if (m == 0 && n == 1) return 3;
+  if (m == 1 && n == 0) return 1;
+  return 0;
+}
+
+static long
+theta_g1_swappy2(long m, long n)
+{
+  m = m & 3;
+  n = n & 1;
+  if (m == 1 && n == 1) return 2; /* i */
+  if (m == 2 && n == 1) return 4; /* (-1)^n */
+  if (m == 3 && n == 1) return 6; /* (-1)^n * i */
+  return 0;
+}
+
+static void
+psl2z_inv(GEN a, GEN b, GEN c, GEN d, GEN *aa, GEN *bb, GEN *cc, GEN *dd)
+{
+  *aa= a;
+  *bb= b;
+  *cc= c;
+  *dd= d;
+  if (signe(c)==0 &&  signe(a) > 0)
+  {
+    *bb = -*bb;
+    swap(*dd,*aa);
+  }
+  else
+  {
+    swap(*dd,*aa);
+    *aa = negi(*aa);
+    *dd = negi(*dd);
+  }
+}
+
+/* translation of FLINT's acb_modular_theta_transform */
+static void
+theta_g1_transform(long * R, long * S, long * C, GEN a, GEN b, GEN c, GEN d)
+{
+    R[0] = 0; R[1] = 0; R[2] = 0; R[3] = 0;
+    S[0] = 0; S[1] = 1; S[2] = 2; S[3] = 3;
+
+    if (sigen(c)==0)
+    {
+        C[0] = 0;
+
+        if (signe(b)==0)
+        {
+            S[2] = 3;
+            S[3] = 2;
+        }
+
+        /* -b mod 8 */
+        R[0] = Fl_neg(Mod8(b),8);
+        R[1] = R[0];
+    }
+    else
+    {
+      long aa, bb, cc, dd, e1, e2;
+      GEN ai,bi,ci,di;
+      psl2z_inv(a,b,c,d,&ai,&bi,&ci,&di);
+
+      e1 = theta_g1_epsilon_arg(ai,bi,ci,di);
+      e2 = theta_g1_epsilon_arg(a,b,c,d);
+
+      C[0] = 1;
+
+      aa = Mod8(a); bb = Mod8(b); cc = Mod8(c); dd = Mod8(d);
+
+      R[0] = e1 + 1;
+      R[1] = -e2 + 5 + (2 - cc) * aa;
+      R[2] = -e2 + 4 + (cc - dd - 2) * (bb - aa);
+      R[3] = -e2 + 3 - (2 + dd) * bb;
+
+      S[1] = theta_g1_swappy1(1 - cc, 1 + aa);
+      R[1] += theta_g1_swappy2(1 - cc, 1 + aa);
+
+      S[2] = theta_g1_swappy1(1 + dd - cc, 1 - bb + aa);
+      R[2] += theta_g1_swappy2(1 + dd - cc, 1 - bb + aa);
+
+      S[3] = theta_g1_swappy1(1 + dd, 1 - bb);
+      R[3] += theta_g1_swappy2(1 + dd, 1 - bb);
+
+      /* floor mod by 8 */
+      R[0] &= 7;
+      R[1] &= 7;
+      R[2] &= 7;
+      R[3] &= 7;
+    }
+}
+
+static long
+siegel_kappa_g1(GEN * sqrtdet, GEN mat, GEN tau, int sqr, slong prec)
+{
+    long g = siegel_dim(tau); /* tau is not necessarily 2x2 */
+    int R[4];
+    int S[4];
+    int C;
+    ulong ab;
+    slong e, res;
+    theta_g1_transform(R, S, &C, mat);
+    if (!sqr)
+        *sqrtdet = gsqrt(gadd(gmul(gcoeff(mat, 2, 1), gcoeff(tau, 1, 1)),
+                gcoeff(mat, 2, 2)));
+    /* find out where theta_00 is going */
+    if (S[2] == 1) /* theta_2 */
+        ab = 1 << (2 * g - 1);
+    else if (S[2] == 2) /* theta_0 */
+        ab = 0;
+    else /* theta_1, since -theta_3 cannot happen (odd) */
+        ab = 1 << (g - 1);
+    acb_theta_char_table(&ab, &e, mat, ab, 0);
+    /* adjust root of unity based on R */
+    if (gequal0(gcoeff(mat, 2, 1)))
+        res = -R[2] - e;
+    else
+        res = -R[2] - 1 - e;
+    return res;
+}
+
+/* user-facing function */
 static long
 siegel_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
 {
     pari_sp av = avma;
     GEN c, w; /* only used if sqr = false */
+    GEN m;
     GEN vec = sp2g_decompose(mat);
     long nb = lg(vec) - 1;
     long k;
@@ -3145,7 +3369,21 @@ siegel_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
             }
         }
         else if (sp2g_is_embedded_g1(v[k]))
-            res += siegel_kappa_embedded_g1(&c, v[k], w, sqr);
+        {
+            /* use transformation formulas in genus 1 */
+            m = sp2g_restrict(v[k], 1);
+            if ((cmpis(gcoeff(m, 2, 1), 0) < 0)
+                || (cmpis(gcoeff(m, 2, 1), 0) == 0
+                    && cmpis(gcoeff(m, 2, 2), 0) < 0))
+            {
+                res += 2 + siegel_kappa_g1(&c, gneg(m), w, sqr, prec);
+                c = gneg(mulcxI(c));
+            }
+            else
+            {
+                res += siegel_kappa_g1(&c, m, w, sqr, prec);
+            }
+        }
         else
         {
             /* embedded J */
@@ -3185,6 +3423,18 @@ siegel_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
     return res;
 }
 
+/* user-facing function */
+static long
+siegel_kappa2(GEN mat)
+{
+    pari_sp av = avma;
+    long g = sp2g_dim(mat);
+    GEN tau = matid(g);
+    GEN sqrtdet;
+    long res = siegel_kappa(&sqrtdet, mat, tau, 1, DEFAULTPREC);
+    gc_upto(av, gen_0);
+    return res;
+}
 
 
 
