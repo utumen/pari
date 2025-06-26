@@ -1559,33 +1559,33 @@ ZV_producttree(GEN xa)
 /* xa, xs are both ZV or both nv. Result is of the same type.
  * S = producttree(xs); return W: W[i] = prod_{j < i} xa[j] mod xs[i] */
 GEN
-ZV_prodmod(GEN xa, GEN xs, GEN S)
+ZV_Z_prodmod(GEN xa, GEN v, GEN S, GEN T)
 {
-  long i, j, n = lg(S)-1;
-  GEN A = ZV_producttree(xa), W = mkvec(gen_1);
+  long i, j, n = lg(T)-1;
+  GEN A = ZV_producttree(xa), W = mkvec(Fp_red(v,gmael(T,n,1)));
   for (i = n-1; i > 0; i--)
   {
-    long lSi;
-    GEN Si = gel(S,i), Ai = gel(A,i), W2 = cgetg_copy(Si, &lSi);
-    for (j=1; j<lSi; j++)
-      gel(W2, j) = odd(j) ? Fp_red(gel(W,(j+1)>>1), gel(Si,j))
-                          : Fp_mul(gel(Ai,j-1), gel(W,j>>1), gel(Si,j));
+    long lTi;
+    GEN Ti = gel(T,i), Ai = gel(A,i), W2 = cgetg_copy(Ti, &lTi);
+    for (j=1; j<lTi; j++)
+      gel(W2, j) = odd(j) ? Fp_red(gel(W,(j+1)>>1), gel(Ti,j))
+                          : Fp_mul(gel(Ai,j-1), gel(W,j>>1), gel(Ti,j));
     W = W2;
   }
   { /* i = 0 */
-    long lSi;
-    GEN Si = xs, W2 = cgetg_copy(Si, &lSi);
-    if (typ(xa)==t_VECSMALL)
-      for (j=1; j<lSi; j++)
+    long lTi;
+    GEN Ti = S, W2 = cgetg_copy(Ti, &lTi);
+    if (typ(S)==t_VECSMALL)
+      for (j=1; j<lTi; j++)
       {
-        ulong p = uel(Si,j);
+        ulong p = uel(Ti,j);
         uel(W2, j) = odd(j) ? umodiu(gel(W,(j+1)>>1), p)
-                            : Fl_mul(umodiu(gel(W,j>>1), p), xa[j-1], p);
+                            : Fl_mul(umodiu(gel(W,j>>1), p), umodiu(gel(xa,j-1),p), p);
       }
     else
-      for (j=1; j<lSi; j++)
-        gel(W2, j) = odd(j) ? Fp_red(gel(W,(j+1)>>1), gel(Si,j))
-                            : Fp_mul(gel(xa,j-1), gel(W,j>>1), gel(Si,j));
+      for (j=1; j<lTi; j++)
+        gel(W2, j) = odd(j) ? Fp_red(gel(W,(j+1)>>1), gel(Ti,j))
+                            : Fp_mul(gel(xa,j-1), gel(W,j>>1), gel(Ti,j));
     W = W2;
   }
   return W;
@@ -1623,28 +1623,28 @@ ZM_ZC_mul_to_Flv(GEN x, GEN y, ulong p)
   return gc_const(av, z);
 }
 
-/* xs a ZV or nv. In the latter case, return a vector of Flv
- * S = producttree(xs); return W: W[i] = (prod_{j < i} xa[j]) v mod xs[i] */
+/* S a ZV or nv. In the latter case, return a vector of Flv
+ * T = producttree(S); return W: W[i] = (prod_{j < i} xa[j])*V mod S[i] */
 GEN
-ZMV_ZV_prodmod(GEN xa, GEN V, GEN xs, GEN S)
+ZMV_ZV_prodmod(GEN xa, GEN V, GEN S, GEN T)
 {
-  long i, j, n = lg(S)-1;
+  long i, j, n = lg(T)-1;
   GEN A = ZMV_producttree(xa);
   pari_sp av = avma;
-  GEN W = mkvec(V);
+  GEN W = mkvec(FpC_red(V,gmael(T,n,1)));
   for (i = n-1; i > 0; i--)
   {
-    long lSi;
-    GEN Si = gel(S,i), Ai = gel(A,i), W2 = cgetg_copy(Si, &lSi);
-    for (j=1; j<lSi; j++)
-      gel(W2, j) = odd(j) ? FpC_red(gel(W,(j+1)>>1), gel(Si,j))
-                          : FpM_FpC_mul(gel(Ai,j-1), gel(W,j>>1), gel(Si,j));
+    long lTi;
+    GEN Ti = gel(T,i), Ai = gel(A,i), W2 = cgetg_copy(Ti, &lTi);
+    for (j=1; j <lTi; j++)
+      gel(W2, j) = odd(j) ? FpC_red(gel(W,(j+1)>>1), gel(Ti,j))
+                          : FpM_FpC_mul(gel(Ai,j-1), gel(W,j>>1), gel(Ti,j));
     W = gc_upto(av, W2);
   }
   { /* i = 0 */
-    long lSi = lg(xs);
-    GEN Si = xs, W2 = cgetg(lSi, t_VEC);
-    if (typ(xs) == t_VECSMALL)
+    long lSi = lg(S);
+    GEN Si = S, W2 = cgetg(lSi, t_VEC);
+    if (typ(S) == t_VECSMALL)
       for (j=1; j<lSi; j++)
       {
         ulong p = uel(Si, j);

@@ -669,10 +669,6 @@ Fl2V_next(GEN V, ulong p)
 }
 
 static GEN
-FlxV_constant(GEN x)
-{ pari_APPLY_long(Flx_constant(gel(x,i))) }
-
-static GEN
 Flx_genus2charpoly_naive(GEN H, ulong p)
 {
   pari_sp av = avma, av2;
@@ -1536,54 +1532,62 @@ ZX_hyperellmat(GEN P, long x)
   return M;
 }
 
-GEN ZMV_ZV_prodmod(GEN xa, GEN V, GEN xs, GEN S);
+GEN ZMV_ZV_prodmod(GEN xa, GEN V, GEN S, GEN T);
 
-GEN ZV_prodmod(GEN xa, GEN xs, GEN S);
+GEN ZV_Z_prodmod(GEN xa, GEN v, GEN S, GEN T);
 
-/* gtocolrev0(w,g) as a t_VECSMALL */
-static GEN
-zvrev_trunc(GEN w, long g)
-{
-  long i, lw = lg(w);
-  GEN v = cgetg(g+1, t_VECSMALL);
-  for (i = 1; i <= g; i++) v[i] = w[lw - i];
-  return v;
-}
+GEN ZMV_prod(GEN x);
+
 static GEN
 ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
 {
   pari_sp av = avma;
   GEN P0 = constant_coeff(P);
-  long i, c = signe(P0)==0, d = degpol(P), r = d-c, l = (B+1)>>1, g = (d-1)>>1;
-  GEN A, W, D = NULL;
-  forprime_t T;
-  ulong p;
+  long i, c = signe(P0)==0, d = degpol(P), r = d-c, g = (d-1)>>1, lS = lg(S);
+  GEN A, V, W, D = NULL;
   if (c) P = RgX_shift_shallow(P, -1);
-  A = cgetg(l+1,t_VEC);
-  for (i = 1; i <= l; i++)
-    if (c) gel(A,i) = ZX_hyperellmat(P, i);
-    else
+  V = c==1 ? gel(ZX_hyperellmat(P,1),r)
+           : gel(ZM_mul(ZX_hyperellmat(P,2), ZX_hyperellmat(P,1)),r);
+  A = cgetg(lS-1,t_VEC);
+  for (i = 1; i < lS-1; i++)
+  {
+    pari_sp btop = avma;
+    long j, n = (S[i+1]-S[i])>>c;
+    GEN v = cgetg(n+1, t_VEC);
+    for (j = 1; j <= n; j++)
     {
-      pari_sp av2 = avma;
-      GEN M = ZM_mul(ZX_hyperellmat(P,2*i), ZX_hyperellmat(P,2*i-1));
-      gel(A,i) = gc_upto(av2, M);
+      long k = (S[i]>>c)+(j-1+c);
+      gel(v,j) = ZX_hyperellmat(P,k);
     }
-  W = gerepileupto(av, ZMV_ZV_prodmod(A, col_ei(r,r), S, TS));
+    vecreverse_inplace(v);
+    gel(A,i) = gc_upto(btop, ZMV_prod(v));
+  }
+  W = gc_upto(av, ZMV_ZV_prodmod(A,V,Flc_to_ZC(S),TS));
   if (c == 1)
   {
-    GEN A = cgetg(l+1,t_VECSMALL);
-    for (i = 1; i <= l; i++) A[i] = 2*i;
-    D = ZV_prodmod(A, S, TS);
+    GEN A = cgetg(lS-1,t_VEC);
+    for (i = 1; i < lS-1; i++)
+    {
+      pari_sp btop = avma;
+      long j, n = (S[i+1]-S[i])>>c;
+      GEN v = cgetg(n+1, t_VEC);
+      for (j = 1; j <= n; j++)
+      {
+        long k = (S[i]>>1)+j;
+        gel(v,j) = utoi(2*k);
+      }
+      gel(A,i) = gc_upto(btop, ZV_prod(v));
+    }
+    D = ZV_Z_prodmod(A, gen_2, S, TS);
   }
-  u_forprime_init(&T, 3, B);
-  while ((p = u_forprime_next(&T)))
+  for (i = 1; i < lS; i++)
   {
-    long n = (p+1)>>1;
-    gel(W,n) = zvrev_trunc(gel(W,n), g);
+    ulong p = uel(S,i);
+    gel(W,i) = ZV_to_Flv(gtocolrev0(gel(W,i), g), p);
     if (c)
-      Flv_Fl_div_inplace(gel(W,n), uel(D,n), p);
+      Flv_Fl_div_inplace(gel(W,i), uel(D,i), p);
     else if (kroiu(P0,p) == 1)
-      Flv_neg_inplace(gel(W,n), p);
+      Flv_neg_inplace(gel(W,i), p);
   }
   return W;
 }
@@ -1612,14 +1616,10 @@ static GEN
 ZX_genus2ap(GEN P, GEN R, long B)
 {
   pari_sp av2, av = avma;
-  GEN Pa, Pb, pa, pb, Ma, Mb, S, TS, A, L, r, bestd = NULL;
-  long i, l = (B+1)>>1, lR = lg(R);
-  forprime_t T;
-  ulong p;
-  S = const_vecsmall(l, 1);
-  u_forprime_init(&T, 3, B);
-  while ((p = u_forprime_next(&T))) S[(p+1)>>1] = p;
-  TS = ZV_producttree(S);
+  GEN Pa, Pb, pa, pb, Ma, Mb, A, L, r, bestd = NULL;
+  GEN S = primes_interval_zv(3, B);
+  GEN TS = ZV_producttree(S);
+  long i, lR = lg(R), lS = lg(S);
   if (lR > 2)
   { /* at least 2 rational roots: best case */
     GEN D = cgetg(lR, t_VEC), P0 = P;
@@ -1669,11 +1669,11 @@ ZX_genus2ap(GEN P, GEN R, long B)
   /* A[1] = 0; Pb = Pa(X + A[2]) */
   Ma = ZX_hyperellallmat(Pa, B, S,TS);
   Mb = ZX_hyperellallmat(Pb, B, S,TS);
-  L = cgetg(l+1, t_VECSMALL); av2 = avma;
-  for (i = 1; i <= l; i++, set_avma(av2))
+  L = zero_zv((B+1)>>1); av2 = avma;
+  for (i = 1; i < lS; i++, set_avma(av2))
   {
     ulong p = S[i];
-    L[i] = p==1 ? 0 : p <= 64 || ((pa && (!umodiu(pa,p) || !umodiu(pb,p)))
+    L[(p+1)>>1] = p==1 ? 0 : p <= 64 || ((pa && (!umodiu(pa,p) || !umodiu(pb,p)))
                                   || (bestd && !umodiu(bestd,p)))
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i),
