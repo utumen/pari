@@ -35,9 +35,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  *
  * The structure has size linear in the degree.
  *
- * TODO
- * - check Schoenemann polynomial, compute corresponding U
- * - unramified extension, Frobenius action
+ * Define gene(val) = p^k*pi^v where val = k*e+v is the division of val by e.
+ *
+ * Functions that are supposed to compute a result modulo pi^prec
+ * do not necessarily reduce to an exact representative.
  */
 
 GEN Rv_get_T(GEN Rv) { return gel(Rv,1); }
@@ -46,14 +47,23 @@ GEN Rv_get_pi(GEN Rv) { return gel(Rv,3); }
 GEN Rv_get_p(GEN Rv) { return gel(Rv,4); }
 GEN Rv_get_ef(GEN Rv) { return gel(Rv,5); }
 GEN Rv_get_Tmodp(GEN Rv) { return gel(Rv,6); }
-ulong Rv_get_e(GEN Rv) { return Rv_get_ef(Rv)[1]; }
-ulong Rv_get_f(GEN Rv) { return Rv_get_ef(Rv)[2]; }
+long Rv_get_e(GEN Rv) { return Rv_get_ef(Rv)[1]; }
+long Rv_get_f(GEN Rv) { return Rv_get_ef(Rv)[2]; }
+long Rv_get_var(GEN Rv) { return varn(Rv_get_T(Rv)); }
+
+long Rv_prec_to_pprec(GEN Rv, long prec)
+{
+  long e = Rv_get_e(Rv), pprec;
+  if (e==1) return prec;
+  pprec = prec/e;
+  return (prec%e) ? pprec+1 : pprec;
+}
 
 static GEN
 makeRv_i(GEN T, GEN U, GEN p, GEN Tmodp)
 {
   GEN pi;
-  ulong e,f;
+  long e,f;
   f = degree(U);
   e = degree(T) / f;
   if (e>1)  pi = U;
@@ -93,15 +103,17 @@ ZX_Z_divrem(GEN x, GEN n, GEN* r)
   *r = cgetg(l,t_POL); (*r)[1] = x[1];
   for (i=2; i<l; i++)
     gel(q,i) = truedvmdii(gel(x,i),n,r?&gel(*r,i):NULL);
-  q = normalizepol(q);
-  if (r) *r = normalizepol(*r);
+  //q = normalizepol(q);
+  q = ZX_renormalize(q,l);
+  //if (r) *r = normalizepol(*r);
+  if (r) *r = ZX_renormalize(*r,l);
   return q;
 }
 
 //reduction mod p^k pi^v with 0 <= v < e
-//TODO version with quo
+/* TODO version with quo ? */
 GEN
-Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
+Rv_red2(GEN Rv, GEN x, long k, long v)
 {
   pari_sp av = avma;
   GEN p = Rv_get_p(Rv), pk, q, r, piv;
@@ -123,9 +135,9 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
 }
 
 GEN
-Rv_red(GEN Rv, GEN x, ulong val)
+Rv_red(GEN Rv, GEN x, long val)
 {
-  ulong e = Rv_get_e(Rv);
+  long e = Rv_get_e(Rv);
   return Rv_red2(Rv, x, val/e, val%e);
 }
 
@@ -134,12 +146,12 @@ Rv_red(GEN Rv, GEN x, ulong val)
  * + q = a/p^k
  * assume deg(x) < deg(T)
  */
-static ulong
+static long
 Rv_val_i(GEN Rv, GEN x, GEN* u, GEN* q)
 {
-  ulong k = ULONG_MAX, i, degd;
+  long k = LONG_MAX, i, degd;
   GEN p = Rv_get_p(Rv), d, c;
-  if (gequal0(x)) return ULONG_MAX;
+  if (gequal0(x)) return LONG_MAX;
   for (i=2; i<lg(x); i++)
     if (signe(gel(x,i))) k = minuu(k,Z_pval(gel(x,i),p));
   if (k) *q = ZX_Z_divexact(x, powiu(p,k));
@@ -152,40 +164,53 @@ Rv_val_i(GEN Rv, GEN x, GEN* u, GEN* q)
   return k*Rv_get_e(Rv) + degd/Rv_get_f(Rv);
 }
 
-ulong
+long
 Rv_val(GEN Rv, GEN x)
 {
   pari_sp av = avma;
   GEN u,q;
-  ulong v = Rv_val_i(Rv,x,&u,&q);
-  return gc_ulong(av,v);
+  long v = Rv_val_i(Rv,x,&u,&q);
+  return gc_long(av,v);
 }
 
 /* inverse of unit mod p^k, NULL if not invertible */
 static GEN
-Rv_inv1(GEN Rv, GEN x, ulong k)
+Rv_inv1(GEN Rv, GEN x, long pprec)
 {
   pari_sp av = avma;
-  ulong val;
+  long val;
   GEN u, q;
   val = Rv_val_i(Rv, x, &u, &q);
   if (val) { set_avma(av); return NULL; }
-  return gc_upto(av, ZpXQ_invlift(x,u,Rv_get_T(Rv),Rv_get_p(Rv),k));
+  return gc_upto(av, ZpXQ_invlift(x,u,Rv_get_T(Rv),Rv_get_p(Rv),pprec));
 }
 
 /* assume prec > 0 and deg(x) < deg(T)
  * inverse of unit mod pi^prec, NULL if not invertible */
 GEN
-Rv_inv(GEN Rv, GEN x, ulong prec)
+Rv_inv(GEN Rv, GEN x, long prec)
 {
-  ulong e = Rv_get_e(Rv);
+  long e = Rv_get_e(Rv);
   return Rv_inv1(Rv, x, prec/e + ((prec%e)?1:0));
 }
 
-static ulong
-Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
+/* u such that pi^e = u*p mod pk
+ * where pk = p^k
+ * no GC */
+static GEN
+Rv_piunit(GEN Rv, GEN pk)
 {
-  ulong val, v, e, ku, precu;
+  GEN u;
+  u = FpX_powu(Rv_get_pi(Rv), Rv_get_e(Rv), pk);
+  u = ZX_sub(u, Rv_get_T(Rv));
+  u = ZX_Z_divexact(u, Rv_get_p(Rv));
+  return u;
+}
+
+static long
+Rv_valrem_i(GEN Rv, GEN x, GEN* u, long prec, int left)
+{
+  long val, v, e, ku, precu;
   GEN ul, ur, q, p, pi, T, pku;
 
   val = Rv_val_i(Rv, x, u, &q); /* x*u = p^k*pi^v, u mod p, x = q*p^k */
@@ -216,9 +241,7 @@ Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
   }
   pku = powiu(p, ku);
   pi = Rv_get_pi(Rv);
-  ul = FpX_powu(pi, e, pku);
-  ul = ZX_sub(ul, T);
-  ul = ZX_Z_divexact(ul, p);
+  ul = Rv_piunit(Rv, pku);
   /* pi^e == ul*p */
   ur = FpX_powu(pi, e-v, pku);
   ur = FpXQ_mul(ur, q, T, pku);
@@ -235,13 +258,81 @@ Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
  * + u s.t. a = u*p^k*pi^v mod pi^prec
  *          a*u = p^k*pi^v mod pi^prec if left
  */
-ulong
-Rv_valrem(GEN Rv, GEN x, GEN* u, ulong prec, int left)
+long
+Rv_valrem(GEN Rv, GEN x, GEN* u, long prec, int left)
 {
   pari_sp av = avma;
-  ulong val = Rv_valrem_i(Rv, x, u, prec, left);
+  long val = Rv_valrem_i(Rv, x, u, prec, left);
   gc_all(av,1,u);
   return val;
+}
+
+/* return gene(val) = p^k*pi^v mod p^pprec
+ * where val = k*e + v
+ * no GC */
+static GEN
+Rv_gene_kv(GEN Rv, long k, long v, long pprec)
+{
+  GEN p = Rv_get_p(Rv), g;
+  /* v<e: do not reduce mod T */
+  g = FpX_powu(Rv_get_pi(Rv), v, powiu(p,pprec));
+  return ZX_Z_mul(g, powiu(p,k));
+}
+GEN
+Rv_gene_i(GEN Rv, long val, long pprec)
+{
+  long e = Rv_get_e(Rv);
+  return Rv_gene_kv(Rv, val/e, val%e, pprec);
+}
+
+/* assume val1 >= val2 >= 0
+ * compute a solution of gene(val2)*x = gene(val1) mod pi^prec */
+static GEN
+Rv_gene_divexact(GEN Rv, long val1, long val2, long prec)
+{
+  long e, k1, k2, v1, v2, var, pprec;
+  GEN p, pi, ppow, u, x;
+  if (val1 < val2) return NULL;
+  if (val1 >= prec) return gen_0;
+  e = Rv_get_e(Rv);
+  var = Rv_get_var(Rv);
+  p = Rv_get_p(Rv);
+  pi = Rv_get_pi(Rv);
+  k1 = val1/e;
+  v1 = val1%e;
+  k2 = val2/e;
+  v2 = val2%e;
+  if (v1 == v2) return scalarpol_shallow(powiu(p,k2-k1), var);
+  else if (v1 > v2) return Rv_gene_i(Rv, val1-val2, prec-val2);
+  else /* v1<v2 ==> k1>k2 */
+  {
+    pprec = Rv_prec_to_pprec(Rv, prec-val1+val2);
+    ppow = powiu(p,pprec+1);
+    u = Rv_piunit(Rv, ppow); /* pi^e/p mod p^pprec */
+    u = Rv_inv1(Rv, u, pprec); /* u = p/pi^e mod p^pprec */
+    pprec = Rv_prec_to_pprec(Rv, prec)-k2+k1+1;
+    ppow = powiu(p, pprec);
+    /* v1+e-v2<e: do not reduce mod T */
+    x = FpX_powu(pi, v1+e-v2, ppow);
+    x = FpXQ_mul(x, u, Rv_get_T(Rv), ppow);
+    return ZX_Z_mul(x, powiu(p,k1-k2-1));
+  }
+}
+
+/* assume val(x) >= val(y)
+ * compute a solution z of y*z = x mod pi^prec */
+GEN
+Rv_divexact(GEN Rv, GEN x, GEN y, long prec)
+{
+  pari_sp av = avma;
+  long valx, valy, pprec;
+  GEN urx, uly, z, ppow, T = Rv_get_T(Rv), p = Rv_get_p(Rv);
+  valx = Rv_valrem_i(Rv, x, &urx, prec, 0);
+  valy = Rv_valrem_i(Rv, y, &uly, prec, 1);
+  z = Rv_gene_divexact(Rv, valx, valy, prec);
+  pprec = Rv_prec_to_pprec(Rv, prec-valy);
+  ppow = powiu(p, pprec);
+  return gc_upto(av, FpXQ_mul(FpXQ_mul(urx,uly,T,ppow),z,T,ppow));
 }
 
 //init from nf
@@ -260,4 +351,3 @@ ZX_Rv_init(GEN pol, GEN p, GEN* maps)
   return NULL;
 }
 
-//TODO precision change on maps, apply maps
