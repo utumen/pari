@@ -1,0 +1,35 @@
+Function: sp2g_theta_transform
+Section: transcendental
+C-Name: sp2g_theta_transform
+Prototype: G
+Help: sp2g_theta_transform(m): Action of symplectic matrices on Riemann theta
+ values. The input m is a matrix in the symplectic group Sp2g(Z). Return a
+ vector [ch,e] where both ch and e are vectors of length 2^2g such that the
+ theta transformation formula reads, for each characteristic (a,b):
+ theta_ab(m.tau) = f(m,tau) * zeta_8^i * theta_a'b'(tau)
+ where i = e[ab], a'b' = ch[ab], and f(m,tau) is independent of (a,b).
+Doc: Action of symplectic matrices on Riemann theta values. The input $m$
+ should be a symplectic matrix in ${\rm Sp}_{2g}(\Z)$ for some $g\geq
+ 1$. Return a vector $[ch,e]$ where both $ch$ and $e$ are vectors of length
+ $2^{2g}$.
+
+ The theta transformation formula reads, for all characteristics $a,b\in
+ \{0,1\}^g$:
+
+ $$\theta_{a,b}(m\cdot(z,\tau)) = \kappa(m) \zeta_8^{e(m, a, b)}
+ \det(\gamma\tau + \delta)^{1/2} e^{\pi i z^T (\gamma\tau + \delta)^{-1} \gamma
+ z} \theta_{a',b'}(z,\tau)$$
+
+ where
+ \item $\gamma,\delta$ are the lower $g\times g$ blocks of $m$,
+ \item $(a',b')$ is another characteristic depending on $m, a, b$,
+ \item $\zeta_8 =\exp(\pi i/4)$,
+ \item $e(m,a,b)$ is an integer given by an explicit formula in terms of
+      $m,a,b$,
+ \item \kappa(m)` is an 8th root of unity, only well-defined up to sign unless
+      we choose a particular branch of `\det(\gamma\tau + \delta)^{1/2}` on
+      `\mathcal{H}_g`, that only depends on $m$.
+
+ The output vector $ch$ (resp. $e$) contains the values of $(a',b')$ as
+ integers between $0$ and $2^{2g}-1$ (resp. the values $e(m, a, b)$) as $(a,b)$
+ varies (in the same ordering as in \kbd{riemann\_theta}).
