@@ -1,0 +1,23 @@
+Function: riemann_theta
+Section: transcendental
+C-Name: riemann_theta
+Prototype: GGp
+Help: riemann_theta(z,tau): Riemann theta functions. Return a vector of length
+ 2^2g containing the values of Riemann theta functions theta_{a,b}(z,tau) for
+ all characteristics a,b.
+Doc: Riemann theta functions. The input is as follows: $\tau$ is a symmetric
+ $g\times g$ complex matrix (for some $g\geq 1$) with positive definite
+ imaginary part, and $z$ is a complex vector of length $g$. Return the vector
+ of $2^{2g}$ values
+
+ $$\theta_{a,b}(z,\tau) = \sum_{n\in\Z^g + a/2}
+ \exp(\pi i(n^T\tau n + 2 n^T (z + b/2)))$$
+
+ where $a,b\in \{0,1\}^g$. The index of $\theta_{a,b}$ in the returned vector
+ is $1 + n$, where $0\leq n\leq 2^{2g}-1$ is the number whose digits in base 2
+ are given by the concatenation of $a$ and $b$.
+
+ If $g=1$, this function computes the same values as \kbd{theta} with $\fl = 0$
+ in the same order. See also \kbd{riemann\_theta\_nonreduced} if the input values
+ $(z,\tau)$ are known to be reduced under the action of
+ $\rm{Sp}_{2g}(\Z)$ and translations.

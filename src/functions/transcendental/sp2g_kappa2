@@ -1,0 +1,11 @@
+Function: sp2g_kappa2
+Section: transcendental
+C-Name: sp2g_kappa2
+Prototype: G
+Help: sp2g_kappa2(m): Root of unity in the transformation formula for squared
+ theta values under Sp2g(Z). Return kappa(m)^2 (a well-defined 4th root of
+ unity), where the notation is as in sp2g_theta_transform.
+Doc: Root of unity in the transformation formula for squared theta values under
+ the Siegel modular group ${\rm Sp}_{2g}(\Z)$. Return $\kappa(m)^2$, which is a
+ well-defined 4th root of unity, where the notation is as in
+ \kbd{sp2g\_theta\_transform}.

@@ -1,0 +1,38 @@
+Function: sp2g_decompose
+Section: transcendental
+C-Name: sp2g_decompose
+Prototype: G
+Help: sp2g_decompose(m): Decomposition in elementary matrices in Sp2g(ZZ). The
+ input matrix m must be an element of this group. Return a vector of matrices
+ m1,...,mk in Sp2g(ZZ) such that m=m1*...*mk and m1,...,mk are elementary, in
+ the sense that the associated root of unity in the transformation formula for
+ Riemann theta functions is known.
+Doc: Decomposition in elementary matrices in the Siegel modular group
+ $\rm{Sp}_{2g}(\Z)$.  The input matrix $m$ must be an element of this
+ group. Return a vector of matrices $m_1, \ldots, m_k$ in ${\rm Sp}_{2g}(\Z)$
+ such that $m=m_1 \cdots m_k$ and $m_1, \cdots,m_k$ are elementary, in the
+ sense that the associated root of unity in the transformation formula for
+ Riemann theta functions is known. Elementary matrices can be of the following
+ types:
+
+ \item block-trigonal matrices $\pmatrix{ I_g & S \cr -I_g & 0}$, where $S$ is
+ a symmetric $g\times g$ matrix and $I_g$ is the $g\times g$ identity matrix.
+
+ \item block-diagonal matrices $\pmatrix{ U & 0 \cr 0 & U^{-t}}$ where $U$ is
+ an invertible $g\times g$ matrix and $U^{-t}$ denotes the inverse transpose of
+ $U$.
+
+ \item the matrix $J_g = \pmatrix{ 0 & I_g \cr -I_g & 0}$.
+
+ \item if $g=1$, any matrix in $\rm{SL}_2(\Z)$.
+
+ \item an embedded matrix from $\rm{Sp}_{2r}(\Z)$ for some $1\leq
+ r\leq g-1$, of the form
+
+ $$\pmatrix{ A & & B & \cr & I_{g - r} & & I_{g - r} \cr C & & D & \cr & I_{g -
+ r} & & I_{g - r} }$$
+
+ where $\pmatrix{ A & B \cr C & D} \in \rm{Sp}_{2r}(\Z)$.
+
+ The length of this decomposition may depend on $g$ and the absolute values of
+ the coefficients of $m$, but should be short in general.
