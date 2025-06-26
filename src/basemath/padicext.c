@@ -293,16 +293,17 @@ Rv_gene_divexact(GEN Rv, long val1, long val2, long prec)
   long e, k1, k2, v1, v2, var, pprec;
   GEN p, pi, ppow, u, x;
   if (val1 < val2) return NULL;
-  if (val1 >= prec) return gen_0;
-  e = Rv_get_e(Rv);
   var = Rv_get_var(Rv);
+  if (val1 >= prec) return pol_0(var);
+  e = Rv_get_e(Rv);
   p = Rv_get_p(Rv);
   pi = Rv_get_pi(Rv);
   k1 = val1/e;
   v1 = val1%e;
   k2 = val2/e;
   v2 = val2%e;
-  if (v1 == v2) return scalarpol_shallow(powiu(p,k2-k1), var);
+  //pari_printf("e=%d k1=%d v1=%d k2=%d v2=%d\n", e, k1, v1, k2, v2);
+  if (v1 == v2) return scalarpol_shallow(powiu(p,k1-k2), var);
   else if (v1 > v2) return Rv_gene_i(Rv, val1-val2, prec-val2);
   else /* v1<v2 ==> k1>k2 */
   {
@@ -327,10 +328,17 @@ Rv_divexact(GEN Rv, GEN x, GEN y, long prec)
   pari_sp av = avma;
   long valx, valy, pprec;
   GEN urx, uly, z, ppow, T = Rv_get_T(Rv), p = Rv_get_p(Rv);
+  //pari_printf("start; prec=%ld\n", prec);
+  if (gequal0(x)) return pol_0(Rv_get_var(Rv));
   valx = Rv_valrem_i(Rv, x, &urx, prec, 0);
   valy = Rv_valrem_i(Rv, y, &uly, prec, 1);
+  if (valx >= prec) return pol_0(Rv_get_var(Rv));
+  //pari_printf("here valx=%ld valy=%ld\n", valx, valy);
   z = Rv_gene_divexact(Rv, valx, valy, prec);
+  //pari_printf("gene_divexact done: z==NULL? %d\n", z==NULL);
+  //pari_printf("z=%Ps\n", z);
   pprec = Rv_prec_to_pprec(Rv, prec-valy);
+  //pari_printf("pprec = %ld\n", pprec);
   ppow = powiu(p, pprec);
   return gc_upto(av, FpXQ_mul(FpXQ_mul(urx,uly,T,ppow),z,T,ppow));
 }
