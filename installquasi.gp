@@ -5,6 +5,7 @@ install(mfveccoefs,GL);
 install(formmaxord,L);
 install(formmaxordstar,"LLD0,L,");
 install(matechelon,G);
-install(forms_without_residues,"LLD0,L,");
+install(forms_without_residues,"LL");
 install(hecke_matrix,GL);
 install(period_pol,GGp);
+install(mfperiod,"GGDGD0,L,p");

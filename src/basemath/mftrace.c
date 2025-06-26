@@ -13292,7 +13292,7 @@ gives representatives of a basis of modular forms with vanishing residues
 modulo derivatives. */
 
 GEN
-forms_without_residues(long N, long k, long vanord)
+forms_without_residues(long N, long k)
 {
   pari_sp ltop = avma;
   GEN h;
@@ -13300,9 +13300,9 @@ forms_without_residues(long N, long k, long vanord)
   long wth, vanordh, n;
   if (!dim) return gen_0;
   expected_dim = dim << 1;
-  h = formmaxordstar(N, vanord, 0);
+  h = formmaxord(N);
   wth = itou(gel(mfparams(h), 2));
-  vanordh = /* (wth * (lg(mfcosets(utoi(N))) - 1)) / 12; */vanord;
+  vanordh = (wth * (lg(mfcosets(utoi(N))) - 1)) / 12;
   for (n = 1; ; n++)
   {
     GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
@@ -13517,9 +13517,59 @@ period_pol(GEN fserints, GEN g, long prec)
   return gc_upto(ltop, gmul(scal, gadd(main_term, bnd_term)));
 }
 
-/*
-GEN
-mfquasi(long N, long k)
+static GEN
+getrealimag(GEN z, long prec)
 {
-  mf = mfinit(mkvec2s(N, k), 4);
-*/
+  GEN zr = real_i(z), zi = imag_i(z);
+  if (minss(gexpo(zr), gexpo(zi)) < -prec/2) return NULL;
+  return mkvec2(zr, gmul(gen_I(), zi));
+}
+
+GEN
+mfperiod(GEN Nk, GEN pap, GEN M, long fl, long prec)
+{
+  pari_sp av = avma;
+  long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2));
+  long p = itos(gel(pap, 1));
+  GEN hnnum = forms_without_residues(N,k);
+  GEN h = gel(hnnum, 1), nums = gel(hnnum, 3);
+  GEN Tp = hecke_matrix(hnnum,p), ap = gel(pap, 2);
+  GEN K = ker(gsub(Tp, ap)), f, F, X = pol_x(0);
+  GEN fser, Fser, fserint, Fserint, fper, Fper, hsern;
+  GEN wp, wm, ep, em, r, OM;
+  long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, ord;
+  if (lg(K) != 3)
+    pari_err(e_MISC,"ap does not determine F uniquely");
+  f = mflinear(nums, gel(K, 1));
+  F = mflinear(nums, gel(K, 2));
+  if(!M) M = mkmat22s(1, 0, N, 1);
+  c = labs(itos(gcoeff(M, 2, 1)));
+  ord = maxss((prec*c + 8)/9, 1000);
+  hsern = gpowgs(gtoser(mfcoefs(h, ord, 1), 0, 0), n);
+  fser = gdiv(gtoser(mfcoefs(f, ord, 1), 0, 0), hsern);
+  Fser = gdiv(gtoser(mfcoefs(F, ord, 1), 0, 0), hsern);
+  fserint = cgetg(k, t_VEC);
+  Fserint = cgetg(k, t_VEC);
+  gel(fserint, 1) = integ(gdiv(fser, X), 0);
+  gel(Fserint, 1) = integ(gdiv(Fser, X), 0);
+  for(i = 2; i < k; i++)
+  {
+    gel(fserint, i) = integ(gdiv(gel(fserint, i - 1), X), 0);
+    gel(Fserint, i) = integ(gdiv(gel(Fserint, i - 1), X), 0);
+  }
+  fper = period_pol(fserint, M, prec);
+  Fper = period_pol(Fserint, M, prec);
+  if (fl) return gc_GEN(av, mkvecn(7, fper,Fper, gen_0, f, F, h, stoi(n)));
+  OM = getrealimag(polcoef(fper, 2, vt), prec);
+  if (!OM) OM = getrealimag(polcoef(fper, 1, vt), prec);
+  if (!OM) OM = getrealimag(polcoef(fper, 0, vt), prec);
+  if (!OM) pari_err(e_MISC, "choose another matrix if you want the periods");
+  wp = gel(OM, 1); wm = gel(OM, 2);
+  OM = getrealimag(polcoef(Fper, 2, vt), prec);
+  if (!OM) OM = getrealimag(polcoef(Fper, 1, vt), prec);
+  if (!OM) OM = getrealimag(polcoef(Fper, 0, vt), prec);
+  if (!OM) pari_err(e_MISC, "choose another matrix if you want the periods");
+  ep = gel(OM, 1); em = gel(OM, 2);
+  r = gdiv(gsub(gmul(wp, em), gmul(wm, ep)), gpowgs(PiI2(prec), k - 1));
+  return gc_GEN(av, mkvecn(7, mkvec4(gdiv(greal(fper), wp), gdiv(gmul(gen_I(), gimag(fper)), wm), wp, wm), mkvec4(gdiv(greal(Fper), ep), gdiv(gmul(gen_I(), gimag(Fper)), em), ep, em), r, f, F, h, stoi(n)));
+}
