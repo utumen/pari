@@ -1,0 +1,10 @@
+Function: sp2g_nb_fundamental
+Section: transcendental
+C-Name: sp2g_nb_fundamental
+Prototype: lL
+Help: sp2g_nb_fundamental(g): Return the number of matrices in Sp2g(Z) that are
+ used in sp2g_reduce.
+Doc: Return the number of matrices from the symplectic group ${rm Sp}_{2g}(\Z)$
+ that are used in the reduction algorithm to the fundamental domain
+ (\kbd{sp2g\_reduce}). This number is $1$ for $g=1$ (the $J$ matrix), $19$ for
+ $g=2$ (Gottschling's matrices), and $19g(g-1)/2 + 2^g$ otherwise.

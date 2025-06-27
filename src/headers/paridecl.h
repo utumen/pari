@@ -3513,6 +3513,8 @@ GEN     sumdedekind_coprime(GEN h, GEN k);
 GEN     theta(GEN z, GEN tau, GEN flag, long prec);
 GEN     thetanull(GEN tau, GEN flag, long prec);
 GEN     thetanullk(GEN q, long k, long prec);
+long    sp2g_nb_fundamental(long g);
+GEN     sp2g_fundamental(long j, long g);
 GEN     sp2g_reduce(GEN tau, long prec);
 GEN     sp2g_decompose(GEN mat);
 GEN     sp2g_theta_transform(GEN mat);
