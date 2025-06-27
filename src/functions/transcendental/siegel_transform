@@ -1,0 +1,12 @@
+Function: siegel_transform
+Section: transcendental
+C-Name: siegel_transform
+Prototype: GG
+Help: siegel_transform(m,tau): Action of Sp2g on the Siegel half
+ space. Return (a*tau+b)(c*tau+d)^(-1) where a,b,c,d are the g x g blocks of
+ mat.
+Doc: Action of the Siegel modular group $\rm{Sp}_{2g}(\Z)$ on the Siegel upper
+ half space. The matrix $m$ must be a $2g\times 2g$ symplectic matrix for some
+ $g\geq 1$, and $\tau$ must be an element of the Siegel half space of dimension
+ $g$. Return $(a\tau + b)(c\tau + d)^{-1}$ where $a,b,c,d$ are the $g\times g$
+ blocks of $m$.

@@ -3622,11 +3622,21 @@ siegel_shallow_part(GEN tau, long n)
 {
     long g = siegel_dim(tau);
     long i, j;
-    GEN res = zeromatcopy(2 * g, 2 * g);
+    GEN res = zeromatcopy(g, g);
     for (i = 0; i < g; i++)
         for (j = 0; j < g; j++)
             gcoeff(res, 1 + i, 1 + j) = gel(gcoeff(tau, 1 + i, 1 + j), n);
     return res;
+}
+
+static GEN
+siegel_cplx(GEN c, long prec)
+{
+    c = gtofp(c, prec);
+    if (typ(c) == t_REAL)
+        return mkcomplex(c, gtofp(gen_0, prec));
+    else
+        return c;
 }
 
 static GEN
@@ -3637,44 +3647,46 @@ siegel_check(GEN tau, long prec)
     GEN res;
     if (typ(tau) != t_MAT)
     {
-        /* todo: error */
+        pari_err_TYPE("siegel_check", tau);
     }
     else if (lg(tau) <= 1)
     {
-        /* todo: error */
+        pari_err_DIM("siegel_check");
     }
     else if (lg(gel(tau, 1)) != lg(tau))
     {
-        /* todo: error */
+        pari_err_DIM("siegel_check");
     }
     g =  siegel_dim(tau);
-    res = zeromatcopy(2 * g, 2 * g);
+    res = zeromatcopy(g, g);
     for (i = 0; i < g; i++)
         for (j = 0; j < g; j++)
         {
-            gcoeff(res, 1 + i, 1 + j) = gtofp(gcoeff(tau, 1 + i, 1 + j), prec);
-            gcoeff(res, 1 + j, 1 + i) = gtofp(gcoeff(tau, 1 + j, 1 + i), prec);
+            gcoeff(res, 1 + i, 1 + j) = siegel_cplx(gcoeff(tau, 1 + i, 1 + j), prec);
+            gcoeff(res, 1 + j, 1 + i) = siegel_cplx(gcoeff(tau, 1 + j, 1 + i), prec);
             if (!cx_approx_equal(gcoeff(res, 1 + i, 1 + j), gcoeff(res, 1 + j, 1 + i)))
             {
-                /* todo: error */
+                pari_err_DOMAIN("siegel_check", "input matrix", "does not appear to be",
+                    gsprintf("symmetric"), tau);
             }
         }
-    if (!gequalgs(gel(qfsign(siegel_shallow_part(tau, 2)), 1), g))
+    if (!gequalgs(gel(qfsign(siegel_shallow_part(res, 2)), 1), g))
     {
-        /* todo: error */
+        pari_err_DOMAIN("siege_check", "imaginary part", "is not",
+            gsprintf("positive definite"), tau);
     }
-    return gc_upto(av, res);
+    return gc_GEN(av, res);
 }
 
-static GEN
+GEN
 siegel_transform(GEN mat, GEN tau)
 {
     pari_sp av = avma;
     GEN a, b, c, d, res;
-    a = sp2g_shallow_block(tau, 0);
-    b = sp2g_shallow_block(tau, 1);
-    c = sp2g_shallow_block(tau, 2);
-    d = sp2g_shallow_block(tau, 3);
+    a = sp2g_shallow_block(mat, 0);
+    b = sp2g_shallow_block(mat, 1);
+    c = sp2g_shallow_block(mat, 2);
+    d = sp2g_shallow_block(mat, 3);
     res = gmul(gadd(gmul(a, tau), b), ginv(gadd(gmul(c, tau), d)));
     return gc_upto(av, res);
 }
@@ -3684,8 +3696,8 @@ siegel_cocycle(GEN mat, GEN tau)
 {
     pari_sp av = avma;
     GEN c, d;
-    c = sp2g_shallow_block(tau, 2);
-    d = sp2g_shallow_block(tau, 3);
+    c = sp2g_shallow_block(mat, 2);
+    d = sp2g_shallow_block(mat, 3);
     return gc_upto(av, gadd(gmul(c, tau), d));
 }
 
@@ -3714,15 +3726,14 @@ sp2g_reduce(GEN tau, long prec)
         /* todo: we could adjust the working precision at each step depending
            on the norm and determinant of the current matrix w. See the FLINT
            source code in acb_siegel_reduce */
-
         w = siegel_transform(mat, tau);
         /* reduce imaginary part */
-        m = sp2g_block_diag(lllgram(siegel_shallow_part(tau, 2)));
+        m = sp2g_block_diag(shallowtrans(lllgram(siegel_shallow_part(w, 2))));
         w = siegel_transform(m, w);
         mat = ZM_mul(m, mat);
         /* reduce real part */
         m = matid(2 * g);
-        re = siegel_shallow_part(tau, 1);
+        re = siegel_shallow_part(w, 1);
         for (i = 0; i < g; i++)
             for (j = i; j < g; j++)
             {
@@ -3733,20 +3744,22 @@ sp2g_reduce(GEN tau, long prec)
         mat = ZM_mul(m, mat);
         /* loop over fundamental matrices */
         best_i = -1;
-        best_d = 1 + tol;
+        best_d = 1 - tol;
         for (i = 0; i < nb; i++)
         {
             m = sp2g_fundamental(i + 1, g);
-            d = rtodbl(det(siegel_cocycle(m, w)));
+            d = gtodouble(gabs(det(siegel_cocycle(m, w)), prec));
             /* question: should this comparison be between t_REALS? */
-            if (d > best_d)
+            if (d < best_d)
             {
                 best_i = i;
                 best_d = d;
             }
         }
         if (best_i >= 0)
-            mat = ZM_mul(sp2g_fundamental(i + 1, g), mat);
+        {
+            mat = ZM_mul(sp2g_fundamental(best_i + 1, g), mat);
+        }
         else
             stop = 1;
         /* the loop is supposed to terminate, because det(Im(tau)) increases
