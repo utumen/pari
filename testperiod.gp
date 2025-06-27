@@ -57,3 +57,45 @@ normalizeres(P,k)=
   d=(op*em-om*ep)/(2*Pi*I)^(k-1);r=bestappr(d,10^8);
   [Pm,Pp,om,op,em,ep,r];
 }
+
+matatkin(N,Q)=
+{
+  if(N%Q,error("Q does not divide N"));
+  my(NQ=N/Q,z,x,d);
+  [x,z,d]=gcdext(Q,NQ);
+  if(d!=1,error("Q is not coprime to N/Q"));
+  z=-z;[Q*x,1;N*z,Q]; }
+
+mfatkineigen(mf,f,Q)=
+{
+  my([N,k]=mfparams(f),M=matatkin(N,Q));
+  my(a=M[1,1],b=M[1,2],c=M[2,1],d=M[2,2],t=I/Pi);
+  my(tg=(a*t+b)/(c*t+d));
+  round(Q^(k/2)*(c*t+d)^(-k)*mfeval(mf,f,tg)/mfeval(mf,f,t));
+}
+
+mfatkineigens(mf,f)=
+{
+  my([N,k]=mfparams(f),fa=factor(N),lipr=fa[,1],liex=fa[,2]);
+  my(lfa=#lipr);
+  VQ=vector(lfa,i,lipr[i]^liex[i]);
+  VAQ=vector(lfa,i,mfatkineigen(mf,f,VQ[i]));
+  [VQ,VAQ]; }
+  
+mfsmallspace(mf,f)=
+{
+  my([N,k,chi]=mfparams(f),[VQ,VAQ]=mfatkineigens(mf,f),lx=#VQ);
+  forstep(k=2,12,2,
+    my(mf4=mfinit([N,k,chi]),K=[],B=mfbasis(mf4));
+    for(i=1,lx,
+      my(Q=VQ[i],MQ=mkatkininit(mf4,Q)[2]);
+      my(Ki=matker(MQ-VAQ[i]));
+      if(i==1,K=Ki,K=matintersect(K,Ki))4
+    );
+    my(lk=#K);
+); }
+
+
+  
+
+  

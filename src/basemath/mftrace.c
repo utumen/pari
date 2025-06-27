@@ -13144,20 +13144,23 @@ mfbasisstar(GEN mf)
 {
   pari_sp av = avma;
   long prec = MEDDEFAULTPREC, i, lz, N;
-  GEN D, Z, B, BR;
+  GEN Z = NULL , B, BR, fa, lipr, liex;
   mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
-  D = divisorsu(N); B = mfbasis(mf, 4);
-  Z = mfatkinker(mf, N, 1, 0, prec);
-  for (i = 1; i < lg(D); i++)
+  fa = factoru(N); lipr = gel(fa, 1); liex = gel(fa, 2);
+  B = mfbasis(mf, 4);
+  for (i = 1; i < lg(fa); i++)
   {
     GEN ZQ;
-    long Q = D[i];
-    if (Q == 1 || Q == N || ugcd(Q, N/Q) > 1) continue;
+    long Q = upowuu(lipr[i], liex[i]);
     ZQ = mfatkinker(mf, Q, 1, 0, prec);
-    Z = intersect(Z, ZQ);
+    Z = i == 1 ? ZQ : intersect(Z, ZQ);
   }
-  lz = lg(Z); BR = cgetg(lz, t_VEC);
-  for (i = 1; i < lz; i++) gel(BR, i) = mflinear(B, gel(Z, i));
+  if (Z)
+  {
+    lz = lg(Z); BR = cgetg(lz, t_VEC);
+    for (i = 1; i < lz; i++) gel(BR, i) = mflinear(B, gel(Z, i));
+  }
+  else BR = B;
   return gc_upto(av, BR);
 }
 
