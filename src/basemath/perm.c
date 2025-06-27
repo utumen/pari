@@ -409,7 +409,7 @@ vecperm_extendschreier_v(GEN C, GEN v, long n)
       if (m == mold) break;
     }
   }
-  return gerepileupto(av, sh);
+  return gc_upto(av, sh);
 }
 
 GEN
@@ -1812,10 +1812,14 @@ groupelts_cyclic_primepow(GEN elt, GEN *pt_pr, GEN *pt_po)
   return set;
 }
 
-static GEN
-perm_bracket(GEN p, GEN q)
+/* Return s*t*s^-1*t^-1 */
+INLINE GEN
+perm_bracket(GEN s, GEN t)
 {
-  return perm_mul(perm_mul(p,q), perm_inv(perm_mul(q,p)));
+  long i, l;
+  GEN v = cgetg_copy(s, &l);
+  for (i = 1; i < l; i++) v[ t[s[i]] ] = s[ t[i] ];
+  return v;
 }
 
 static GEN
@@ -1988,7 +1992,7 @@ incrschreier(GEN S, GEN C, GEN s, GEN *pt_T, GEN *pt_L)
   }
   setlg(L, l); L = vecvecsmall_sort_uniq(L);
   *pt_T = T; *pt_L = L;
-  gerepileall(av, 2, pt_T, pt_L);
+  (void) gc_all(av, 2, pt_T, pt_L);
 }
 
 static long
@@ -2039,7 +2043,7 @@ permgroup_perm_add_i(GEN G, GEN s, long i)
   lL = lg(L); f = 1;
   for (j=1; j<lL; j++)
     f &= permgroup_perm_add_i(G, gel(L,j), i+1);
-  if (f==0) gerepilecoeffs(av, G+i,lg(G)-i);
+  if (f==0) gc_slice(av, G+i,lg(G)-i);
   return 0;
 }
 
@@ -2062,7 +2066,7 @@ permgroup_init(GEN S)
   G = zerovec(n);
   for (i = 1; i < l; i++)
     permgroup_perm_add_i(G, gel(S,i), 1);
-  return gerepilecopy(av, permgroup_renormalize(G, n));
+  return gc_GEN(av, permgroup_renormalize(G, n));
 }
 
 static GEN
@@ -2081,7 +2085,7 @@ permgroup_order(GEN G)
       if (typ(gel(Gi,j))!=t_INT) n++;
     uel(V,i) = n;
   }
-  return gerepileuptoint(av, vecsmall_prod(V));
+  return gc_INT(av, vecsmall_prod(V));
 }
 
 INLINE GEN
@@ -2213,7 +2217,7 @@ groupchartable(GEN G)
   pari_sp av = avma;
   GEN elts = groupelts(G);
   GEN tbl = galoischartable(elts);
-  return gerepileupto(av, tbl);
+  return gc_upto(av, tbl);
 }
 
 GEN
@@ -2222,7 +2226,7 @@ groupchardet(GEN G, GEN ch, long o)
   pari_sp av = avma;
   GEN elts = groupelts(G);
   GEN cc = galoischardet(elts, ch, o);
-  return gerepileupto(av, cc);
+  return gc_upto(av, cc);
 }
 
 GEN
@@ -2231,7 +2235,7 @@ groupconjclasses(GEN G)
   pari_sp av = avma;
   GEN elts = groupelts(G);
   GEN cc = galoisconjclasses(elts);
-  return gerepileupto(av, cc);
+  return gc_upto(av, cc);
 }
 
 GEN
@@ -2255,7 +2259,7 @@ groupsubgroups(GEN G)
   pari_sp av = avma;
   GEN S = vecvecsmall_sort(groupelts(G));
   GEN L = groupelts_subgroups_raw(S);
-  return gerepilecopy(av, sugb_to_gen(S, L));
+  return gc_GEN(av, sugb_to_gen(S, L));
 }
 
 static GEN
@@ -2277,7 +2281,7 @@ permgroup_normalclosure(GEN H, GEN S)
       for (i = 1; i < l; i++)
         permgroup_perm_add_i(G, perm_conj(gel(S,i),gel(gen,j)), 1);
   } while (lg(pg_get_gen(G)) > lG);
-  return gerepilecopy(av, permgroup_renormalize(G, n));
+  return gc_GEN(av, permgroup_renormalize(G, n));
 }
 
 static int
@@ -2304,15 +2308,6 @@ groupisnormal(GEN G, GEN H)
 }
 
 
-/* Return s*t*s^-1*t^-1 */
-INLINE GEN
-perm_bracket(GEN s, GEN t)
-{
-  long i, l;
-  GEN v = cgetg_copy(s, &l);
-  for (i = 1; i < l; i++) v[ t[s[i]] ] = s[ t[i] ];
-  return v;
-}
 /* Assume H1 and H2 normal in G, return [H1,H2] */
 static GEN
 permgroup_normalbracket(GEN G, GEN H1, GEN H2)
@@ -2329,7 +2324,7 @@ permgroup_normalbracket(GEN G, GEN H1, GEN H2)
        gel(br,k++) = perm_bracket(gel(genH1,i), gel(genH2,j));
   H = permgroup_init(br);
   if (lg(H)==1) { set_avma(av); return cgetg(1,t_VEC); }
-  return gerepileupto(av, permgroup_normalclosure(H, pg_get_gen(G)));
+  return gc_upto(av, permgroup_normalclosure(H, pg_get_gen(G)));
 }
 
 static GEN
@@ -2347,7 +2342,7 @@ permgroup_derived(GEN G)
        gel(br,k++) = perm_bracket(gel(gen,i), gel(gen, j));
   H = permgroup_init(br);
   if (lg(H)==1) { set_avma(av); return cgetg(1,t_VEC); }
-  return gerepileupto(av, permgroup_normalclosure(H, gen));
+  return gc_upto(av, permgroup_normalclosure(H, gen));
 }
 
 GEN
@@ -2435,7 +2430,7 @@ permgroup_relorder(GEN H, GEN a, GEN o, GEN m)
       }
     }
   }
-  return gerepilecopy(av, o);
+  return gc_GEN(av, o);
 }
 
 
@@ -2460,5 +2455,5 @@ groupabelianized(GEN G)
     gel(V,i) = permgroup_relorder(H, gel(gen,i), o, F);
     permgroup_perm_add_i(H, gel(gen,i), 1);
   }
-  return gerepilecopy(av, smithclean(ZV_snfall(V,NULL,NULL)));
+  return gc_GEN(av, smithclean(ZV_snfall(V,NULL,NULL)));
 }
