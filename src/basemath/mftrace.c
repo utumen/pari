@@ -13521,11 +13521,89 @@ period_pol(GEN fserints, GEN g, long prec)
 }
 
 static GEN
-getrealimag(GEN z, long prec)
+proj31(GEN P, GEN cdktp)
 {
-  GEN zr = real_i(z), zi = imag_i(z);
-  if (minss(gexpo(zr), gexpo(zi)) < -prec/2) return NULL;
-  return mkvec2(zr, gmul(gen_I(), zi));
+  long c = cdktp[1], d = cdktp[2], k = cdktp[3], vt = cdktp[4];
+  return gsub(gmulsg(3*d^2, polcoef(P, 3, vt)), gmulsg(((k-3)*(k-4)*c^2)/2, polcoef(P, 1, vt)));
+}
+
+static GEN
+proj42(GEN P, GEN cdktp)
+{
+  long c = cdktp[1], d = cdktp[2], k = cdktp[3], vt = cdktp[4];
+  return gsub(gmulsg(6*d^2, polcoef(P, 4, vt)), gmulsg(((k-4)*(k-5)*c^2)/2, polcoef(P, 2, vt)));
+}
+
+static GEN
+pererr(void)
+{
+  pari_err(e_MISC, "choose another matrix if you want the periods");
+  return NULL; /*LCOV_EXCL_LINE*/
+}
+
+/* Returns [[Re(fper)/wp, I*Im(fper)/wm, wp, wm],[Re(Fpernew)/ep, I*Im(Fpernew)/wm, ep, em], r] */
+GEN
+treatperpols(GEN fper, GEN Fper, GEN cdktp)
+{
+  long k = cdktp[3], vt = cdktp[4], prec = cdktp[5], fl, wt;
+  GEN tmp, wp, wm, ep, em, r, rp;
+  switch(k)
+  {
+    case 2:
+      tmp = polcoef(fper, 0, vt);
+      wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
+      if (minss(gexpo(wp), gexpo(wm)) < -prec/2) return pererr();
+      tmp = polcoef(Fper, 0, vt);
+      ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
+      if (minss(gexpo(ep), gexpo(em)) < -prec/2) return pererr();
+      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), PiI2(prec));
+      tmp = pol_1(vt);
+      return mkvec3(mkvec4(tmp, tmp, wp, wm), mkvec4(tmp, tmp, ep, wm), r);
+    case 4:
+      for(wt = 2; wt >= 1; wt--)
+      {
+        tmp = polcoef(fper, wt, vt);
+        wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
+        if (minss(gexpo(wp), gexpo(wm)) < -prec/2) continue;
+        if (wt == 1) pererr();
+      }
+      for(wt = 2; wt >= 1; wt--)
+      {
+        tmp = polcoef(Fper, wt, vt);
+        ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
+        if (minss(gexpo(ep), gexpo(em)) < -prec/2) continue;
+        if (wt == 1) pererr();
+      }
+      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), gpowgs(PiI2(prec), 3));
+      return mkvec3(mkvec4(gdiv(greal(fper), wp), gmul(gen_I(), gdiv(gimag(fper), wm)), wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
+    default:
+      if (odd(k)) pari_err_IMPL("k odd in mfperiod");
+      for (wt = 2; wt >= 0; wt--)
+      {
+        tmp = polcoef(fper, wt, vt);
+        wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
+        if (minss(gexpo(wp), gexpo(wm)) < -prec/2) continue;
+        if (wt == 0) pererr();
+      }
+      for (wt = 2; wt >= 0; wt--)
+      {
+        em = gmul(gen_I(), gimag(polcoef(Fper, wt, vt)));
+        if (gexpo(em) < -prec/2) continue;
+        if (wt == 0) pererr();
+      }
+      ep = proj31(greal(Fper), cdktp); fl = 3;
+      if (gexpo(ep) < -prec/2)
+      {
+        ep = proj42(greal(Fper), cdktp);
+        if (gexpo(ep) < -prec/2) pererr();
+        fl = 4;
+      }
+      rp = gdiv(greal(fper), wp);
+      ep = gdiv(ep, fl == 3 ? proj31(rp, cdktp) : proj42(rp, cdktp));
+      Fper = gsub(Fper, gsub(greal(Fper), gmul(ep, rp)));
+      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), gpowgs(PiI2(prec), k - 1));
+      return mkvec3(mkvec4(gdiv(greal(fper), wp), gmul(gen_I(), gdiv(gimag(fper), wm)), wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
+  }
 }
 
 GEN
@@ -13539,15 +13617,16 @@ mfperiod(GEN Nk, GEN pap, GEN M, long fl, long prec)
   GEN Tp = hecke_matrix(hnnum,p), ap = gel(pap, 2);
   GEN K = ker(gsub(Tp, ap)), f, F, X = pol_x(0);
   GEN fser, Fser, fserint, Fserint, fper, Fper, hsern;
-  GEN wp, wm, ep, em, r, OM;
-  long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, ord;
+  GEN cdktp;
+  long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, d, ord;
   if (lg(K) != 3)
     pari_err(e_MISC,"ap does not determine F uniquely");
   f = mflinear(nums, gel(K, 1));
   F = mflinear(nums, gel(K, 2));
   if(!M) M = mkmat22s(1, 0, N, 1);
-  c = labs(itos(gcoeff(M, 2, 1)));
-  ord = maxss((prec*c + 8)/9, 1000);
+  c = itos(gcoeff(M, 2, 1)); d = itos(gcoeff(M, 2, 2));
+  cdktp = mkvecsmall5(c, d, k, vt, prec);
+  ord = maxss((prec*labs(c) + 8)/9, 1000);
   hsern = gpowgs(gtoser(mfcoefs(h, ord, 1), 0, 0), n);
   fser = gdiv(gtoser(mfcoefs(f, ord, 1), 0, 0), hsern);
   Fser = gdiv(gtoser(mfcoefs(F, ord, 1), 0, 0), hsern);
@@ -13563,16 +13642,5 @@ mfperiod(GEN Nk, GEN pap, GEN M, long fl, long prec)
   fper = period_pol(fserint, M, prec);
   Fper = period_pol(Fserint, M, prec);
   if (fl) return gc_GEN(av, mkvecn(7, fper,Fper, gen_0, f, F, h, stoi(n)));
-  OM = getrealimag(polcoef(fper, 2, vt), prec);
-  if (!OM) OM = getrealimag(polcoef(fper, 1, vt), prec);
-  if (!OM) OM = getrealimag(polcoef(fper, 0, vt), prec);
-  if (!OM) pari_err(e_MISC, "choose another matrix if you want the periods");
-  wp = gel(OM, 1); wm = gel(OM, 2);
-  OM = getrealimag(polcoef(Fper, 2, vt), prec);
-  if (!OM) OM = getrealimag(polcoef(Fper, 1, vt), prec);
-  if (!OM) OM = getrealimag(polcoef(Fper, 0, vt), prec);
-  if (!OM) pari_err(e_MISC, "choose another matrix if you want the periods");
-  ep = gel(OM, 1); em = gel(OM, 2);
-  r = gdiv(gsub(gmul(wp, em), gmul(wm, ep)), gpowgs(PiI2(prec), k - 1));
-  return gc_GEN(av, mkvecn(7, mkvec4(gdiv(greal(fper), wp), gdiv(gmul(gen_I(), gimag(fper)), wm), wp, wm), mkvec4(gdiv(greal(Fper), ep), gdiv(gmul(gen_I(), gimag(Fper)), em), ep, em), r, f, F, h, stoi(n)));
+  return gc_GEN(av, gconcat(treatperpols(fper, Fper, cdktp), mkvec2(h, stoi(n))));
 }
