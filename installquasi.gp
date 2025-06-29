@@ -9,3 +9,4 @@ install(forms_without_residues,"LL");
 install(hecke_matrix,GL);
 install(period_pol,GGp);
 install(mfperiod,"GGDGD0,L,p");
+install(treatperpols,GGG);

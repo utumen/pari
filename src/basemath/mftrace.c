@@ -13524,14 +13524,14 @@ static GEN
 proj31(GEN P, GEN cdktp)
 {
   long c = cdktp[1], d = cdktp[2], k = cdktp[3], vt = cdktp[4];
-  return gsub(gmulsg(3*d^2, polcoef(P, 3, vt)), gmulsg(((k-3)*(k-4)*c^2)/2, polcoef(P, 1, vt)));
+  return gsub(gmulsg(3*d*d, polcoef(P, 3, vt)), gmulsg(((k-3)*(k-4)*c*c)/2, polcoef(P, 1, vt)));
 }
 
 static GEN
 proj42(GEN P, GEN cdktp)
 {
   long c = cdktp[1], d = cdktp[2], k = cdktp[3], vt = cdktp[4];
-  return gsub(gmulsg(6*d^2, polcoef(P, 4, vt)), gmulsg(((k-4)*(k-5)*c^2)/2, polcoef(P, 2, vt)));
+  return gsub(gmulsg(6*d*d, polcoef(P, 4, vt)), gmulsg(((k-4)*(k-5)*c*c)/2, polcoef(P, 2, vt)));
 }
 
 static GEN
@@ -13541,69 +13541,60 @@ pererr(void)
   return NULL; /*LCOV_EXCL_LINE*/
 }
 
+GEN
+findper(GEN fper, long re, GEN cdktp, long* ptnum)
+{
+  GEN per;
+  long k = cdktp[3], vt = cdktp[4], p2 = cdktp[5] >> 1, wt;
+  for (wt = minss(2, k - 2); wt >= 0; wt--)
+  {
+    GEN tmp = polcoef(fper, wt, vt);
+    per = re ? greal(tmp) : gmul(gen_I(), gimag(tmp));
+    if (gexpo(per) > -p2) { *ptnum = wt; return per; }
+  }
+  return pererr();
+}
+
 /* Returns [[Re(fper)/wp, I*Im(fper)/wm, wp, wm],[Re(Fpernew)/ep, I*Im(Fpernew)/wm, ep, em], r] */
 GEN
 treatperpols(GEN fper, GEN Fper, GEN cdktp)
 {
-  long k = cdktp[3], vt = cdktp[4], prec = cdktp[5], fl, wt;
-  GEN tmp, wp, wm, ep, em, r, rp;
-  switch(k)
+  long k = cdktp[3], vt = cdktp[4], prec = cdktp[5];
+  long nump, numm, nvmp, nvmm;
+  GEN tmp, wp, wm, ep, em, r, rp, rm, bnd = greal(Fper), pro;
+  if (k <= 0) pari_err_DOMAIN("treatperpols", "k", "<=", gen_0, stoi(k));
+  if (odd(k)) pari_err_IMPL("k odd in mfperiod");
+  wp = findper(fper, 1, cdktp, &nump);
+  wm = findper(fper, 0, cdktp, &numm);
+  if (k == 2)
   {
-    case 2:
-      tmp = polcoef(fper, 0, vt);
-      wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
-      if (minss(gexpo(wp), gexpo(wm)) < -prec/2) return pererr();
-      tmp = polcoef(Fper, 0, vt);
-      ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
-      if (minss(gexpo(ep), gexpo(em)) < -prec/2) return pererr();
-      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), PiI2(prec));
-      tmp = pol_1(vt);
-      return mkvec3(mkvec4(tmp, tmp, wp, wm), mkvec4(tmp, tmp, ep, wm), r);
-    case 4:
-      for(wt = 2; wt >= 1; wt--)
-      {
-        tmp = polcoef(fper, wt, vt);
-        wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
-        if (minss(gexpo(wp), gexpo(wm)) < -prec/2) continue;
-        if (wt == 1) pererr();
-      }
-      for(wt = 2; wt >= 1; wt--)
-      {
-        tmp = polcoef(Fper, wt, vt);
-        ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
-        if (minss(gexpo(ep), gexpo(em)) < -prec/2) continue;
-        if (wt == 1) pererr();
-      }
-      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), gpowgs(PiI2(prec), 3));
-      return mkvec3(mkvec4(gdiv(greal(fper), wp), gmul(gen_I(), gdiv(gimag(fper), wm)), wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
-    default:
-      if (odd(k)) pari_err_IMPL("k odd in mfperiod");
-      for (wt = 2; wt >= 0; wt--)
-      {
-        tmp = polcoef(fper, wt, vt);
-        wp = greal(tmp); wm = gmul(gen_I(), gimag(tmp));
-        if (minss(gexpo(wp), gexpo(wm)) < -prec/2) continue;
-        if (wt == 0) pererr();
-      }
-      for (wt = 2; wt >= 0; wt--)
-      {
-        em = gmul(gen_I(), gimag(polcoef(Fper, wt, vt)));
-        if (gexpo(em) < -prec/2) continue;
-        if (wt == 0) pererr();
-      }
-      ep = proj31(greal(Fper), cdktp); fl = 3;
-      if (gexpo(ep) < -prec/2)
-      {
-        ep = proj42(greal(Fper), cdktp);
-        if (gexpo(ep) < -prec/2) pererr();
-        fl = 4;
-      }
-      rp = gdiv(greal(fper), wp);
-      ep = gdiv(ep, fl == 3 ? proj31(rp, cdktp) : proj42(rp, cdktp));
-      Fper = gsub(Fper, gsub(greal(Fper), gmul(ep, rp)));
-      r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), gpowgs(PiI2(prec), k - 1));
-      return mkvec3(mkvec4(gdiv(greal(fper), wp), gmul(gen_I(), gdiv(gimag(fper), wm)), wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
+    tmp = polcoef(Fper, 0, vt);
+    ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
+    if (minss(gexpo(ep), gexpo(em)) < -prec/2) return pererr();
+    r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), PiI2(prec));
+    tmp = pol_1(vt);
+    return mkvec3(mkvec4(tmp, tmp, wp, wm), mkvec4(tmp, tmp, ep, wm), r);
   }
+  rp = gdiv(greal(fper), wp); rm = gmul(gen_I(), gdiv(gimag(fper), wm));
+  ep = findper(Fper, 1, cdktp, &nvmp);
+  em = findper(Fper, 0, cdktp, &nvmm);
+  if (nvmm != numm)
+  { em = gdiv(em, polcoef(rm, nvmm, vt)); bnd = gsub(bnd, gmul(em, rm)); }
+  if (k == 4)
+  { if (nvmp != nump) ep = gdiv(ep, polcoef(rp, nvmp, vt)); }
+  else
+  {
+    ep = proj31(greal(Fper), cdktp); pro = proj31(rp, cdktp);
+    if (minss(gexpo(ep), gexpo(pro)) < -prec/2)
+    {
+      ep = proj42(greal(Fper), cdktp); pro = proj42(rp, cdktp);
+      if (minss(gexpo(ep), gexpo(pro)) < -prec/2) pererr();
+    }
+    ep = gdiv(ep, pro);
+  }
+  bnd = gsub(bnd, gmul(ep, rp)); Fper = gsub(Fper, bnd);
+  r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), gpowgs(PiI2(prec), k - 1));
+  return mkvec3(mkvec4(rp, rm, wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
 }
 
 GEN
