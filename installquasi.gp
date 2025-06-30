@@ -3,7 +3,7 @@ install(mfatkinker,"GLLD0,L,p");
 install(mfbasisstar,G);
 install(mfveccoefs,GL);
 install(formmaxord,L);
-install(formmaxordstar,"LLD0,L,");
+install(formmaxordstar,L);
 install(matechelon,G);
 install(forms_without_residues,"LL");
 install(hecke_matrix,GL);

@@ -13148,7 +13148,7 @@ mfbasisstar(GEN mf)
   mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
   fa = factoru(N); lipr = gel(fa, 1); liex = gel(fa, 2);
   B = mfbasis(mf, 4);
-  for (i = 1; i < lg(fa); i++)
+  for (i = 1; i < lg(lipr); i++)
   {
     GEN ZQ;
     long Q = upowuu(lipr[i], liex[i]);
@@ -13191,15 +13191,14 @@ formmaxord(long N)
   }
 }
 
-GEN
-formmaxordstar(long N, long vanord, long fl)
+static GEN
+formmaxordstar_i(long N, long vanord, long fl)
 {
-  pari_sp ltop = avma;
   long wt;
   for (wt = 4; ; wt += 4)
   {
     GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
-    GEN lkern, tmp, form, etaq, B, K;
+    GEN lkern, tmp, B, K;
     long dim = MF_get_dim(mf);
     if (!dim || mfsturm_mf(mf) < vanord) continue;
     B = mfbasisstar(mf);
@@ -13208,12 +13207,26 @@ formmaxordstar(long N, long vanord, long fl)
     if (lg(K) == 1) continue;
     lkern = gel(K, 1);
     scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
-    form = mflinear(B, gdiv(lkern, scal));
-    if (fl) return gc_upto(ltop, form);
-    etaq = mfisetaquo(form, 0);
-    if (gequal0(etaq)) pari_err(e_MISC, "not an eta quotient in formmaxord");
-    return gc_upto(ltop, mffrometaquo(etaq, 0));
+    if (gequal0(scal)) return NULL;
+    return mflinear(B, gdiv(lkern, scal));
   }
+}
+
+GEN
+formmaxordstar(long N)
+{
+  pari_sp av = avma;
+  long van, lim = lg(mfcosets(utoi(N))) - 1;
+  for (van = 1; van <= lim; van++)
+  {
+    GEN F = formmaxordstar_i(N, van, 1), E;
+    if (!F) continue;
+    E = mfisetaquo(F, 0);
+    if (!gequal0(E))
+      return gc_upto(av, mffrometaquo(E, 0));
+  }
+  pari_err(e_MISC, "cannot find vanord");
+  return 0; /* LCOV_EXCL_LINE */
 }
 
 /* Standard row reduction (translated from Wikipedia pseudo code).
