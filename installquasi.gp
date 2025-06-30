@@ -8,5 +8,6 @@ install(matechelon,G);
 install(forms_without_residues,"LL");
 install(hecke_matrix,GL);
 install(period_pol,GGp);
-install(mfperiod,"GGDGD0,L,p");
+install(mfperiod,"GDGDGD0,L,p");
 install(treatperpols,GGG);
+install(rationalizeper,Gp);

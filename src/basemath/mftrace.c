@@ -13597,27 +13597,79 @@ treatperpols(GEN fper, GEN Fper, GEN cdktp)
   return mkvec3(mkvec4(rp, rm, wp, wm), mkvec4(gdiv(greal(Fper), ep), gmul(gen_I(), gdiv(gimag(Fper), em)), ep, em), r);
 }
 
+static long
+getord(GEN h, GEN cdktp)
+{
+  GEN M = mfisetaquo(h, 0), lipr, liex;
+  double S = 0., lac, tmp;
+  long lfa, i, c = cdktp[1], prec = cdktp[5];
+  if (gequal0(M))
+    pari_err(e_MISC, "h is not an eta quotient");
+  lipr = gel(M, 1); liex = gel(M, 2); lfa = lg(lipr);
+  for (i = 1; i < lfa; i++)
+  {
+    double ei = 1.*itos(gel(liex, i));
+    if (ei > 0) S += ei/itos(gel(lipr, i));
+  }
+  lac = sqrt(S/6.)*c/2;
+  tmp = lac + sqrt(lac*lac + prec*labs(c)/9);
+  return ceil(tmp*tmp);
+}
+
+static GEN
+filter(GEN hnnum, GEN pap)
+{
+  GEN nums = gel(hnnum, 3), Tp, K;
+  if (!pap)
+  {
+    if (lg(nums) != 3) pari_err(e_MISC,"ap does not determine F uniquely");
+    return nums;
+  }
+  Tp = hecke_matrix(hnnum, itos(gel(pap, 1)));
+  K = ker(gsub(Tp, gel(pap, 2)));
+  if (lg(K) != 3) pari_err(e_MISC,"ap does not determine F uniquely");
+  return mkvec2(mflinear(nums, gel(K, 1)), mflinear(nums, gel(K, 2)));
+}
+
+static GEN
+mybestappr(GEN z, long prec)
+{ return bestappr(z, shifti(gen_1, prec/3)); }
+
 GEN
-mfperiod(GEN Nk, GEN pap, GEN M, long fl, long prec)
+rationalizeper(GEN f1F1r, long prec)
+{
+  pari_sp av = avma;
+  GEN f1 = gel(f1F1r, 1), F1 = gel(f1F1r, 2), r = gel(f1F1r, 3);
+  GEN f1p = mybestappr(gel(f1, 1), prec), f1m = mybestappr(gel(f1, 2), prec);
+  GEN wp = gel(f1, 3), wm = gel(f1, 4);
+  GEN F1p = mybestappr(gel(F1, 1), prec), F1m = mybestappr(gel(F1, 2), prec);
+  GEN ep = gel(F1, 3), em = gel(F1, 4);
+  GEN ctp = content(f1p), ctm = content(f1m);
+  if (gsigne(real_i(wp)) < 0) ctp = gneg(ctp);
+  if (gsigne(imag_i(wm)) < 0) ctm = gneg(ctm);
+  f1p = gdiv(f1p, ctp); wp = gmul(wp, ctp);
+  F1p = gdiv(F1p, ctp); ep = gmul(ep, ctp);
+  f1m = gdiv(f1m, ctm); wm = gmul(wm, ctm);
+  F1m = gdiv(F1m, ctm); em = gmul(em, ctm);
+  r = gmul(r, gmul(ctp, ctm));
+  return gc_GEN(av, mkvec3(mkvec4(f1p, f1m, wp, wm), mkvec4(F1p, F1m, ep, em), r));
+}
+
+GEN
+mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
 {
   pari_sp av = avma;
   long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2));
-  long p = itos(gel(pap, 1));
-  GEN hnnum = forms_without_residues(N,k);
-  GEN h = gel(hnnum, 1), nums = gel(hnnum, 3);
-  GEN Tp = hecke_matrix(hnnum,p), ap = gel(pap, 2);
-  GEN K = ker(gsub(Tp, ap)), f, F, X = pol_x(0);
-  GEN fser, Fser, fserint, Fserint, fper, Fper, hsern;
-  GEN cdktp;
+  GEN hnnum = forms_without_residues(N,k), fF = filter(hnnum, pap);
+  GEN f, F, fser, Fser, fserint, Fserint, fper, Fper, hsern;
+  GEN cdktp, X = pol_x(0), h = gel(hnnum, 1), f1F1r;
   long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, d, ord;
-  if (lg(K) != 3)
-    pari_err(e_MISC,"ap does not determine F uniquely");
-  f = mflinear(nums, gel(K, 1));
-  F = mflinear(nums, gel(K, 2));
+  f = gel(fF, 1); F = gel(fF, 2);
   if(!M) M = mkmat22s(1, 0, N, 1);
   c = itos(gcoeff(M, 2, 1)); d = itos(gcoeff(M, 2, 2));
   cdktp = mkvecsmall5(c, d, k, vt, prec);
-  ord = maxss((prec*labs(c) + 8)/9, 1000);
+  /*  ord = maxss((prec*labs(c) + 8)/9, 1000); */
+  ord = getord(h, cdktp);
   hsern = gpowgs(gtoser(mfcoefs(h, ord, 1), 0, 0), n);
   fser = gdiv(gtoser(mfcoefs(f, ord, 1), 0, 0), hsern);
   Fser = gdiv(gtoser(mfcoefs(F, ord, 1), 0, 0), hsern);
@@ -13632,6 +13684,7 @@ mfperiod(GEN Nk, GEN pap, GEN M, long fl, long prec)
   }
   fper = period_pol(fserint, M, prec);
   Fper = period_pol(Fserint, M, prec);
-  if (fl) return gc_GEN(av, mkvecn(7, fper,Fper, gen_0, f, F, h, stoi(n)));
-  return gc_GEN(av, gconcat(treatperpols(fper, Fper, cdktp), mkvec2(h, stoi(n))));
+  f1F1r = treatperpols(fper, Fper, cdktp);
+  if (flrat) f1F1r = rationalizeper(f1F1r, prec);
+  return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
 }
