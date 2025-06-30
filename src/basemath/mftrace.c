@@ -13201,7 +13201,7 @@ formmaxordstar_i(long N, long vanord, long fl)
     GEN lkern, tmp, B, K;
     long dim = MF_get_dim(mf);
     if (!dim || mfsturm_mf(mf) < vanord) continue;
-    B = mfbasisstar(mf);
+    B = mfbasisstar(mf); if (lg(B) == 1) continue;
     tmp = shallowtrans(mfveccoefs(B, vanord));
     K = ker(shallowtrans(vecsplice(tmp, vanord + 1)));
     if (lg(K) == 1) continue;
