@@ -984,6 +984,7 @@ lindepcx(GEN V, long bit)
 {
   GEN Vr = real_i(V), Vi = imag_i(V);
   long d = gexpo(Vr) - gexpo(Vi);
+  bit = (5*bit)/8; /* tmp commit */
   if (d < -bit) V = Vi;
   else if (d > bit) V = Vr;
   return lindepfull_bit(V, bit);
