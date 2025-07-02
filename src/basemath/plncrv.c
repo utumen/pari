@@ -2088,28 +2088,28 @@ Crv_oo_reg(GEN f, GEN K, ulong d, long x, long y, long a)
 void
 check_crv(GEN C)
 {
-  if(gequal0(C))
-    pari_err_TYPE("Undefined curve",C);
+  if(typ(C)==t_INT && !signe(C))
+    pari_err_TYPE("Undefined curve [failed crvinit]",C);
   if(typ(C)!=t_VEC || lg(C)!=10)
-    pari_err_TYPE("check_crv",C);
+    pari_err_TYPE("check_crv [please apply crvinit()]",C);
   if(typ(gel(C,1))!=t_POL)
-    pari_err_TYPE("check_crv",gel(C,1));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,1));
   if(typ(gel(C,2))!=t_VEC || lg(gel(C,2))!=3)
-    pari_err_TYPE("check_crv",gel(C,2));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,2));
   if(typ(gmael(C,2,1))!=t_INT)
-    pari_err_TYPE("check_crv",gmael(C,2,1));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gmael(C,2,1));
   if(typ(gel(C,3))!=t_VECSMALL || lg(gel(C,3))!=5)
-    pari_err_TYPE("check_crv",gel(C,3));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,3));
   if(typ(gel(C,4))!=t_VEC)
-    pari_err_TYPE("check_crv",gel(C,4));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,4));
   if(typ(gel(C,5))!=t_VEC)
-    pari_err_TYPE("check_crv",gel(C,5));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,5));
   if(typ(gel(C,6))!=t_VEC || lg(gel(C,6))!=4)
-    pari_err_TYPE("check_crv",gel(C,6));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,6));
   if(typ(gel(C,8))!=t_INT)
-    pari_err_TYPE("check_crv",gel(C,8));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,8));
   if(typ(gel(C,9))!=t_VEC)
-    pari_err_TYPE("check_crv",gel(C,9));
+    pari_err_TYPE("check_crv [please apply crvinit()]",gel(C,9));
 }
 
 /* Format of branch: [SerData, ramif index, field of def, root of U in field of def, U, origin] */
