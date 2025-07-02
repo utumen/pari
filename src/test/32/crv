@@ -71,7 +71,9 @@ bad inputs
   ***   at top-level: crvinit(y,t,a)
   ***                 ^--------------
   *** crvinit: Too few variables.
-Undefined curve
+  ***   at top-level: crvprint([])
+  ***                 ^------------
+  *** crvprint: incorrect type in check_crv [please apply crvinit()] (t_VEC).
   ***   this should be a small integer: crvprint(Cf,'z);
   ***                                               ^----
-Total time spent: 16
+Total time spent: 184
