@@ -76,4 +76,13 @@ bad inputs
   *** crvprint: incorrect type in check_crv [please apply crvinit()] (t_VEC).
   ***   this should be a small integer: crvprint(Cf,'z);
   ***                                               ^----
-Total time spent: 184
+  ***   at top-level: crvgenus(0)
+  ***                 ^-----------
+  *** crvgenus: incorrect type in Undefined curve [failed crvinit] (t_INT).
+  ***   at top-level: crvgenus("foo")
+  ***                 ^---------------
+  *** crvgenus: incorrect type in check_crv [please apply crvinit()] (t_STR).
+  ***   at top-level: crvgenus([])
+  ***                 ^------------
+  *** crvgenus: incorrect type in check_crv [please apply crvinit()] (t_VEC).
+Total time spent: 187

@@ -68,7 +68,10 @@ crvinit(y^3-x^2-1,t,a,[]);
 crvinit(y^3-x^2-1,t,a,"foo"); \\FIXME improve error message
 \\crvinit(y^3-x^2-z,t,a,Mod(1,11)); \\FIXME (Bus error)
 crvinit(y,t,a);
-crvprint([]); \\FIXME ajouter "please apply crvinit"
+crvprint([]);
 \\crvprint(Cf,-10); \\FIXME infinite loop
 crvprint(Cf,'z);
+crvgenus(0);
+crvgenus("foo");
+crvgenus([]);
 
