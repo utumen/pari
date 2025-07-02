@@ -4,6 +4,8 @@ install(mfbasisstar,G);
 install(mfveccoefs,GL);
 install(formmaxord,L);
 install(formmaxordstar,L);
+install(formmaxordstar_i,LL);
+install(formmaxordstarmake,L);
 install(matechelon,G);
 install(forms_without_residues,"LL");
 install(hecke_matrix,GL);

@@ -13139,29 +13139,48 @@ mfveccoefs(GEN B, long m)
   return gc_upto(av, M);
 }
 
-GEN
-mfbasisstar(GEN mf)
+/* vQ is the vecsmall of p_i^e_i and vatk is a vecsmall of +-1
+   corresponding to the desired Atkin-Lehner eigenvalues for p_i^e_i */
+static GEN
+mfbasisstar_i(GEN mf, GEN vQ, GEN vatk)
 {
-  pari_sp av = avma;
-  long prec = MEDDEFAULTPREC, i, lz, N;
-  GEN Z = NULL , B, BR, fa, lipr, liex;
-  mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
-  fa = factoru(N); lipr = gel(fa, 1); liex = gel(fa, 2);
+  long i;
+  GEN Z = NULL , B, BR;
   B = mfbasis(mf, 4);
-  for (i = 1; i < lg(lipr); i++)
+  for (i = 1; i < lg(vQ); i++)
   {
-    GEN ZQ;
-    long Q = upowuu(lipr[i], liex[i]);
-    ZQ = mfatkinker(mf, Q, 1, 0, prec);
+    GEN ZQ = mfatkinker(mf, vQ[i], vatk[i], 0, MEDDEFAULTPREC);
     Z = i == 1 ? ZQ : intersect(Z, ZQ);
   }
   if (Z)
   {
-    lz = lg(Z); BR = cgetg(lz, t_VEC);
+    long lz = lg(Z);
+    BR = cgetg(lz, t_VEC);
     for (i = 1; i < lz; i++) gel(BR, i) = mflinear(B, gel(Z, i));
   }
   else BR = B;
-  return gc_upto(av, BR);
+  return BR;
+}
+
+static GEN
+makevQ(long N)
+{
+  GEN fa = factoru(N), lipr = gel(fa, 1), liex = gel(fa, 2), vQ;
+  long lfa = lg(lipr), i;
+  vQ = cgetg(lfa, t_VECSMALL);
+  for (i = 1; i < lfa; i++) vQ[i] = upowuu(lipr[i], liex[i]);
+  return vQ;
+}
+
+GEN
+mfbasisstar(GEN mf)
+{
+  pari_sp av = avma;
+  GEN vQ, vatk;
+  long N;
+  mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
+  vQ = makevQ(N); vatk = const_vecsmall(lg(vQ) - 1, 1);
+  return gc_upto(av, mfbasisstar_i(mf, vQ, vatk));
 }
 
 /************************************************************************/
@@ -13192,41 +13211,75 @@ formmaxord(long N)
 }
 
 static GEN
-formmaxordstar_i(long N, long vanord, long fl)
+formmaxordstar_ii(long N, long vanord, long wt)
+{
+  GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
+  GEN lkern, tmp, B, K;
+  long dim = MF_get_dim(mf);
+  if (!dim || mfsturm_mf(mf) < vanord) return NULL;
+  B = mfbasisstar(mf); if (lg(B) == 1) return NULL;
+  tmp = shallowtrans(mfveccoefs(B, vanord));
+  K = ker(shallowtrans(vecsplice(tmp, vanord + 1)));
+  if (lg(K) == 1) return NULL;
+  lkern = gel(K, 1);
+  scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
+  if (gequal0(scal)) return NULL;
+  return mflinear(B, gdiv(lkern, scal));
+}
+
+GEN
+formmaxordstar_i(long N, long vanord)
 {
   long wt;
-  for (wt = 4; ; wt += 4)
+  for (wt = 4; wt <= 12 ; wt += 4)
   {
-    GEN mf = mfinit(mkvec2s(N, wt), 4), scal;
-    GEN lkern, tmp, B, K;
-    long dim = MF_get_dim(mf);
-    if (!dim || mfsturm_mf(mf) < vanord) continue;
-    B = mfbasisstar(mf); if (lg(B) == 1) continue;
-    tmp = shallowtrans(mfveccoefs(B, vanord));
-    K = ker(shallowtrans(vecsplice(tmp, vanord + 1)));
-    if (lg(K) == 1) continue;
-    lkern = gel(K, 1);
-    scal = gmul(shallowtrans(gel(tmp, vanord + 1)), lkern);
-    if (gequal0(scal)) return NULL;
-    return mflinear(B, gdiv(lkern, scal));
+    GEN R = formmaxordstar_ii(N, vanord, wt);
+    if (R) return R;
   }
+  return gen_0;
+}
+
+GEN
+formmaxordstarmake(long N)
+{
+  pari_sp av = avma;
+  long van, lim = lg(mfcosets(utoi(N))) - 1;
+  for (van = N <= 10 ? 1 : 2; van <= lim; van++)
+  {
+    GEN F = formmaxordstar_i(N, van), E;
+    if (!F||gequal0(F)) continue;
+    E = mfisetaquo(F, 0);
+    if (!gequal0(E))
+    {
+      GEN Ekeep = E;
+      long vbn, wt = itos(gel(mfparams(F), 2));
+      for (vbn = van + 1; vbn <= lim; vbn++)
+      {
+        GEN Fnew = formmaxordstar_ii(N, vbn, wt), Enew;
+        if (!Fnew||gequal0(Fnew)) continue;
+        Enew = mfisetaquo(Fnew, 0); if (!gequal0(Enew)) Ekeep = Enew;
+      }
+      return gc_upto(av, mffrometaquo(Ekeep, 0));
+    }
+  }
+  pari_err(e_MISC, "cannot find vanord");
+  return 0; /* LCOV_EXCL_LINE */
 }
 
 GEN
 formmaxordstar(long N)
 {
   pari_sp av = avma;
-  long van, lim = lg(mfcosets(utoi(N))) - 1;
-  for (van = 1; van <= lim; van++)
-  {
-    GEN F = formmaxordstar_i(N, van, 1), E;
-    if (!F) continue;
-    E = mfisetaquo(F, 0);
-    if (!gequal0(E))
-      return gc_upto(av, mffrometaquo(E, 0));
-  }
-  pari_err(e_MISC, "cannot find vanord");
-  return 0; /* LCOV_EXCL_LINE */
+  const GEN VF=mkvecn(100,mkvecsmall3(1,1,12),mkvecsmall3(2,1,8),mkvecsmall3(3,2,12),mkvecsmall3(4,1,4),mkvecsmall3(5,1,4),mkvecsmall3(6,1,4),mkvecsmall3(7,4,12),mkvecsmall3(8,2,4),mkvecsmall3(9,2,4),mkvecsmall3(10,3,8),mkvecsmall3(11,2,4),mkvecsmall3(12,2,4),mkvecsmall3(13,7,12),mkvecsmall3(14,2,4),mkvecsmall3(15,2,4),mkvecsmall3(16,2,4),mkvecsmall3(17,3,4),mkvecsmall3(18,3,4),mkvecsmall3(19,10,12),mkvecsmall3(20,2,4),mkvecsmall3(21,8,12),mkvecsmall3(22,3,4),mkvecsmall3(23,4,4),mkvecsmall3(24,2,4),mkvecsmall3(25,5,4),mkvecsmall3(26,7,8),mkvecsmall3(27,6,4),mkvecsmall3(28,4,4),mkvecsmall3(29,5,4),mkvecsmall3(30,3,4),mkvecsmall3(31,16,12),mkvecsmall3(32,4,4),mkvecsmall3(33,4,4),mkvecsmall3(34,9,8),mkvecsmall3(35,4,4),mkvecsmall3(36,3,4),mkvecsmall3(37,19,12),mkvecsmall3(38,5,4),mkvecsmall3(39,14,12),mkvecsmall3(40,6,4),mkvecsmall3(41,7,4),mkvecsmall3(42,4,4),mkvecsmall3(43,22,12),mkvecsmall3(44,4,4),mkvecsmall3(45,3,4),mkvecsmall3(46,6,4),mkvecsmall3(47,8,4),mkvecsmall3(48,4,4),mkvecsmall3(49,28,12),mkvecsmall3(50,15,8),mkvecsmall3(51,6,4),mkvecsmall3(52,7,4),mkvecsmall3(53,9,4),mkvecsmall3(54,3,4),mkvecsmall3(55,6,4),mkvecsmall3(56,8,4),mkvecsmall3(57,20,12),mkvecsmall3(58,15,8),mkvecsmall3(59,10,4),mkvecsmall3(60,6,4),mkvecsmall3(61,31,12),mkvecsmall3(62,8,4),mkvecsmall3(63,8,4),mkvecsmall3(64,4,4),mkvecsmall3(65,7,4),mkvecsmall3(66,6,4),mkvecsmall3(67,34,12),mkvecsmall3(68,6,4),mkvecsmall3(69,8,4),mkvecsmall3(70,6,4),mkvecsmall3(71,12,4),mkvecsmall3(72,6,4),mkvecsmall3(73,37,12),mkvecsmall3(74,19,8),mkvecsmall3(75,20,8),mkvecsmall3(76,10,4),mkvecsmall3(77,8,4),mkvecsmall3(78,7,4),mkvecsmall3(79,40,12),mkvecsmall3(80,4,4),mkvecsmall3(81,6,4),mkvecsmall3(82,21,8),mkvecsmall3(83,14,4),mkvecsmall3(84,8,4),mkvecsmall3(85,9,4),mkvecsmall3(86,11,4),mkvecsmall3(87,10,4),mkvecsmall3(88,12,4),mkvecsmall3(89,15,4),mkvecsmall3(90,9,8),mkvecsmall3(91,28,12),mkvecsmall3(92,8,4),0,mkvecsmall3(94,12,4),mkvecsmall3(95,10,4),mkvecsmall3(96,4,4),0,0,mkvecsmall3(99,6,4),mkvecsmall3(100,5,4));
+  GEN vs, F, E;
+  if ((N > 100) || N == 93 || N == 97 || N == 98)
+    return formmaxordstarmake(N);
+  vs = gel(VF, N);
+  F = formmaxordstar_ii(N, vs[2], vs[3]);
+  if (!F) pari_err(e_MISC, "bug formmaxordstar");
+  E = mfisetaquo(F, 0);
+  if (gequal0(E)) pari_err(e_MISC, "bug formmaxordstar");
+  return gc_upto(av, mffrometaquo(E, 0));
 }
 
 /* Standard row reduction (translated from Wikipedia pseudo code).
@@ -13319,6 +13372,84 @@ forms_without_residues(long N, long k)
   h = formmaxord(N);
   wth = itou(gel(mfparams(h), 2));
   vanordh = (wth * (lg(mfcosets(utoi(N))) - 1)) / 12;
+  for (n = 1; ; n++)
+  {
+    GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
+    GEN ker1, ker2, coefs1, coefs1_ech, coefs2, pivcols;
+    GEN coefsnum, lcombs, formsnum;
+    long sturm_bd, lM1, lM2, i, j, lcols, ct, requiredord, lker2, llc;
+    if (gequal0(mfdim(mkvec2s(N, k + n*wth), 1))) continue;
+    space1 = mfinit(mkvec2s(N, k + n*wth), 1);
+    space2 = mfinit(mkvec2s(N, 2 - k + n*wth), 4);
+    sturm_bd = mfsturm(space1);
+    requiredord = maxss(sturm_bd, n*vanordh);
+    den_sers = gpowgs(gtoser(mfcoefs(h, requiredord + vanordh, 1), 0, 0), n);
+    M1 = mfcoefs(space1, requiredord, 1); lM1 = lg(M1);
+    space1_sers = cgetg(lM1, t_VEC);
+    for (j = 1; j < lM1; j++)
+      gel(space1_sers, j) = gdiv(gtoser(gel(M1, j), 0, 0), den_sers);
+    M2 = mfcoefs(space2, requiredord, 1); lM2 = lg(M2);
+    space2_sers = cgetg(lM2, t_VEC);
+    for (j = 1; j < lM2; j++)
+      gel(space2_sers, j) = gdiv(gtoser(gel(M2, j), 0, 0), den_sers);
+    coefs1 = cgetg(requiredord + 2, t_COL);
+    for (i = 0; i <= requiredord; i++)
+    {
+      GEN lin = cgetg(lM1, t_VEC);
+      long d = i - n*vanordh;
+      for (j = 1; j < lM1; j++)
+        gel(lin, j) = polcoef(gel(space1_sers, j), d, 0);
+      gel(coefs1, i + 1) = lin;
+    }
+    coefs1 = matconcat(coefs1);
+    coefs2 = cgetg(requiredord + 2, t_COL);
+    for (i = 0; i <= requiredord; i++)
+    {
+      long d = i - n*vanordh;
+      GEN lin = cgetg(lM2, t_VEC), po = powiu(stoi(d), k - 1);
+      for (j = 1; j < lM2; j++)
+        gel(lin, j) = gmul(po, polcoef(gel(space2_sers, j), d, 0));
+      gel(coefs2, i + 1) = lin;
+    }
+    coefs2 = matconcat(coefs2);
+    if (k == 2) coefs2 = image(coefs2);
+    ker1 = ker(linex(coefs1, n*vanordh + 1));
+    ker2 = lg(coefs2) == 1 ? matid(0) : ker(linex(coefs2, 1));
+    if (lg(ker1) - lg(ker2) < expected_dim) continue;
+    coefs1 = gmul(coefs1, ker1);
+    coefs2 = gmul(coefs2, ker2);
+    coefs1_ech = gtomat(gtovecrev(shallowtrans(gel(matechelon(shallowtrans(coefs1)), 1))));
+    pivcols = gel(matechelon(matconcat(mkvec2(coefs2, coefs1_ech))), 2);
+    lcols = lg(pivcols); lker2 = lg(ker2); ct = 0;
+    for (j = 1; j < lcols; j++) if (gcmpgs(gel(pivcols, j), lker2) >= 0) ct++;
+    coefsnum = cgetg(ct + 1, t_MAT); ct = 0;
+    for (j = 1; j < lcols; j++)
+    {
+      long pivcol = itou(gel(pivcols, j));
+      if (pivcol >= lker2)
+      { ct++; gel(coefsnum, ct) = gel(coefs1_ech, pivcol + 1 - lker2); }
+    }
+    lcombs = gmul(ker1, inverseimage(coefs1, coefsnum));
+    llc = lg(lcombs);
+    formsnum = cgetg(llc, t_VEC);
+    for (i = 1; i < llc; i++)
+      gel(formsnum, i) = mflinear(space1, gel(lcombs, i));
+    return gc_GEN(ltop, mkvec3(h, utoi(n), formsnum));
+  }
+}
+
+GEN
+forms_without_residuesstar(long N, long k)
+{
+  pari_sp ltop = avma;
+  GEN h;
+  long dim = itou(mfdim(mkvec2s(N, k), 1)), expected_dim = dim << 1;
+  long wth, vanordh, n;
+  if (!dim) return gen_0;
+  expected_dim = dim << 1;
+  h = formmaxordstar(N);
+  wth = itou(gel(mfparams(h), 2));
+  vanordh = itos(mfcuspval(mfinit(h,4), h, mkoo(), MEDDEFAULTPREC));
   for (n = 1; ; n++)
   {
     GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
