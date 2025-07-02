@@ -18,6 +18,14 @@ testcrv(C) =
   1
 };
 
+testdivs(C) =
+{
+  my(D);
+  D = crvfndiv(C,x);
+  if(crvfndiv(C,1)!=matrix(0,2),return(0));
+  1
+};
+
 testnocrv(C) =
 {
   type(C) == "t_INT"
@@ -28,22 +36,26 @@ print("f over Q");
 f = y^7-x^3*(x-1)^2;
 Cf = crvinit(f,t,a);
 testcrv(Cf)
+testdivs(Cf)
 crvprint(Cf);
 
 print("g over Q");
 g = x*y^3 - y*(x-1)^2 + 2;
 Cg = crvinit(g,t,a);
 testcrv(Cg)
+testdivs(Cg)
 
 print("h over Q(sqrt(2))");
 h = x^2 - y^3 - Mod(u,u^2-2);
 Ch = crvinit(h,t,a);
 testcrv(Ch)
+\\testdivs(Ch) \\FIXME crvfndiv(Ch,1) fails
 crvprint(Ch);
 
 print("g over F13");
 Cg13 = crvinit(g,t,a,Mod(1,13));
 testcrv(Cg13)
+\\testdivs(Cg13) \\FIXME crvfndiv(Cg13,1) fails
 crvprint(Cg13, 10);
 
 print("one variable");
@@ -56,6 +68,7 @@ print("line");
 d = x+y;
 Cd = crvinit(d,t,a);
 testcrv(Cd)
+testdivs(Cd)
 
 print("wild ramification");
 Cfail = crvinit(y^4-x^2-2,t,a,Mod(1,2));
@@ -74,4 +87,6 @@ crvprint(Cf,'z);
 crvgenus(0);
 crvgenus("foo");
 crvgenus([]);
+\\crvfndiv(Cf,0); \\FIXME stack overflow
+\\crvfndiv(Cf,f^2+(x-2*y^2)*f); \\FIXME stack overflow
 

@@ -1,6 +1,7 @@
 f over Q
 genus 3
 1
+1
 Plane curve of degree 7 defined by -x^5 + 2*x^4 - x^3 + y^7 = 0 over Q
 
 Genus 3
@@ -14,6 +15,7 @@ Singular branches:
 3: Branch over [1, 0, 0] given by x = 1/t^7, y = t^-5 + O(t^-4)
 g over Q
 genus 2
+1
 1
 h over Q(sqrt(2))
 genus 1
@@ -51,6 +53,7 @@ one variable
 line
 genus 0
 1
+1
 wild ramification
 1
 
@@ -85,4 +88,4 @@ bad inputs
   ***   at top-level: crvgenus([])
   ***                 ^------------
   *** crvgenus: incorrect type in check_crv [please apply crvinit()] (t_VEC).
-Total time spent: 187
+Total time spent: 175
