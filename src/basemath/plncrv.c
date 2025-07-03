@@ -5632,7 +5632,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   for(e=6,emiss=1;emiss>0;e+=emiss)
   {
     F1B = FnsBranchSers(B,F1,NULL,e,NULL,0,NULL,x,y,t);
-    r = gel(F1B,1);
+		r = gel(F1B,1);
     s = gel(F1B,2);
     v1 = gval(r,t);
     v2 = gval(s,t);
@@ -5649,7 +5649,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   gel(F2,4) = r;
   gel(F2,5) = s;
   gel(F2,6) = gen_1;
-  M = Sers2Mat(F2,2*v,etg,BranchGetDeg(B),t,a);
+  M = Sers2Mat(F2,minss(2*v,0),etg,BranchGetDeg(B),t,a);
   M = ker(M);
   M = gel(M,1);
   return gerepilecopy(av,M);
@@ -6034,7 +6034,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q, GEN R)
     P = Conic_FindRatPt(Con,CrvGetK(C),CrvGetVarx(C)); /* Check if rat pt exists */
     if(P==NULL)
       return Conrs; /* No rat pt -> return conic form */
-    t = Conic_param(rs,P);
+		t = Conic_param(rs,P);
     return gerepileupto(av,FnNormalise(C,t));
   }
   /* Rat pt provided -> Find param by RR so t(P)=oo */
@@ -6100,7 +6100,7 @@ Crv0Rat(GEN C, GEN P, GEN Q, GEN R)
   GEN res,t;
   res = cgetg(3,t_VEC);
   gel(res,1) = t = Crv0_parameter(C,P,Q,R);
-  if(typ(t)==t_VEC)
+	if(typ(t)==t_VEC)
     return gerepileupto(av,t); /* Pointless conic */
   gel(res,2) = Crv0_parametrisation(C,t);
   return res;
