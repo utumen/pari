@@ -20,6 +20,8 @@ genus 2
 h over Q(sqrt(2))
 genus 1
 1
+1
+1
 Plane curve of degree 3 defined by x^2 + (-y^3 - u) = 0 over Q(u), where u^2
  - 2 = 0
 
@@ -32,6 +34,7 @@ No singularities
 
 g over F13
 genus 2
+1
 1
 Plane curve of degree 4 defined by 12*y*x^2 + (y^3 + 2*y)*x + (12*y + 2) = 0
  over F13
@@ -71,6 +74,9 @@ bad inputs
   ***   at top-level: crvinit(y^3-x^2-1,t,a,"foo")
   ***                 ^----------------------------
   *** crvinit: Ground field not understood.
+  ***   at top-level: crvinit(y^3-x^2-z,t,a,Mod(1,11))
+  ***                 ^--------------------------------
+  *** crvinit: sorry, handling infinite fields of positive characteristic is not yet implemented.
   ***   at top-level: crvinit(y,t,a)
   ***                 ^--------------
   *** crvinit: Too few variables.
@@ -88,4 +94,10 @@ bad inputs
   ***   at top-level: crvgenus([])
   ***                 ^------------
   *** crvgenus: incorrect type in check_crv [please apply crvinit()] (t_VEC).
-Total time spent: 175
+  ***   at top-level: crvfndiv(Cf,0)
+  ***                 ^--------------
+  *** crvfndiv: domain error in FnDiv: f = 0
+  ***   at top-level: crvfndiv(Cf,f^2+(x-2*y^2)*f)
+  ***                 ^----------------------------
+  *** crvfndiv: domain error in FnDiv: f = 0
+Total time spent: 181
