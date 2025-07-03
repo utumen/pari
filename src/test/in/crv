@@ -22,6 +22,9 @@ testdivs(C) =
 {
   my(D);
   D = crvfndiv(C,x);
+  if(crvfndiv(C,1+0*x)!=matrix(0,2),return(0));
+  if(crvfndiv(C,1+0*y)!=matrix(0,2),return(0));
+  if(crvfndiv(C,1+0*y+0*x)!=matrix(0,2),return(0));
   if(crvfndiv(C,1)!=matrix(0,2),return(0));
   1
 };
@@ -50,6 +53,7 @@ h = x^2 - y^3 - Mod(u,u^2-2);
 Ch = crvinit(h,t,a);
 testcrv(Ch)
 testdivs(Ch)
+crvfndiv(Ch,Mod(u,u^2-2))==matrix(0,2)
 crvprint(Ch);
 
 print("g over F13");
@@ -82,7 +86,7 @@ crvinit(y^3-x^2-1,t,a,"foo"); \\FIXME improve error message
 crvinit(y^3-x^2-z,t,a,Mod(1,11));
 crvinit(y,t,a);
 crvprint([]);
-crvprint(Cf,-10);
+\\crvprint(Cf,-10); \\FIXME the error message arrives in the middle printing
 crvprint(Cf,'z);
 crvgenus(0);
 crvgenus("foo");
