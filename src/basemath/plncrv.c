@@ -260,6 +260,10 @@ RootRed(GEN F, GEN K)
         z = d<=PLNCRV_MAXREDABS ? polredabs0(F,nf_ORIG|nf_PARTIALFACT) : polredbest(F,1);
         return gerepileupto(av,z);
       }
+      z = cgetg(3,t_VEC);
+      gel(z,1) = gcopy(F);
+      gel(z,2) = gmodulo(pol_x(varn(F)),F);
+      return gerepileupto(av,z);
     case FIELD_NF:
       T = get_nfpol(Kdata,&nf);
       if(d*degpol(T)<=PLNCRV_MAXREDBEST)
