@@ -3820,6 +3820,8 @@ BranchVal(GEN numf, GEN denf, GEN B, long x, long y, long t)
   ulong m;
   long v = 0; /* v(denf) */
   int vdone = 0; /* Marks whether v has been computed */
+  if(gequal0(numf))
+    return LONG_MAX;
   U = BranchGetU(B);
   BO = BranchGetOrg(B);
   if(lg(BO)==3)
@@ -3863,24 +3865,35 @@ BranchVal1(GEN C, GEN f, GEN B)
   return gc_long(av,BranchVal(n,d,B,x,y,t));
 }
 
+GEN
+crvfnord(GEN C, GEN f, GEN B)
+{
+  check_crv(C);
+  check_crv_fn(C,f);
+  check_crv_pt(B);
+  long v = BranchVal1(C,f,B);
+  return v==LONG_MAX?mkoo():stoi(v);
+}
+
 long
 DiffVal(GEN C, GEN w, GEN B)
 {
   pari_sp av = avma;
-  long v;
   B = Pt2Branch(C,B);
-  v = BranchVal1(C,w,B);
-  v += BranchGete(B)-1; /* TODO wild ramif? */
+  long v = BranchVal1(C,w,B);
+  if(v!=LONG_MAX)
+    v += BranchGete(B)-1; /* TODO wild ramif? */
   return gc_long(av,v);
 }
 
-long
+GEN
 crvdifford(GEN C, GEN w, GEN B)
 {
   check_crv(C);
   check_crv_fn(C,w);
   check_crv_pt(B);
-  return DiffVal(C,w,B);
+  long v = DiffVal(C,w,B);
+  return v==LONG_MAX?mkoo():stoi(v);
 }
 
 ulong
@@ -5632,7 +5645,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   for(e=6,emiss=1;emiss>0;e+=emiss)
   {
     F1B = FnsBranchSers(B,F1,NULL,e,NULL,0,NULL,x,y,t);
-		r = gel(F1B,1);
+    r = gel(F1B,1);
     s = gel(F1B,2);
     v1 = gval(r,t);
     v2 = gval(s,t);
@@ -6034,7 +6047,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q, GEN R)
     P = Conic_FindRatPt(Con,CrvGetK(C),CrvGetVarx(C)); /* Check if rat pt exists */
     if(P==NULL)
       return Conrs; /* No rat pt -> return conic form */
-		t = Conic_param(rs,P);
+    t = Conic_param(rs,P);
     return gerepileupto(av,FnNormalise(C,t));
   }
   /* Rat pt provided -> Find param by RR so t(P)=oo */
@@ -6100,7 +6113,7 @@ Crv0Rat(GEN C, GEN P, GEN Q, GEN R)
   GEN res,t;
   res = cgetg(3,t_VEC);
   gel(res,1) = t = Crv0_parameter(C,P,Q,R);
-	if(typ(t)==t_VEC)
+  if(typ(t)==t_VEC)
     return gerepileupto(av,t); /* Pointless conic */
   gel(res,2) = Crv0_parametrisation(C,t);
   return res;
