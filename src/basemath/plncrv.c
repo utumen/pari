@@ -6507,10 +6507,19 @@ CrvHyperell_hidiffs(GEN W, GEN B, ulong g, GEN vars)
   return gdiv(RgV_RgC_mul(W,K1),RgV_RgC_mul(W,K2));
 }
 
+static void
+Hyperell_Apply_Rev_Isom(GEN e, GEN M, GEN H, ulong g, GEN* pu, GEN* pv)
+{
+  GEN u = *pu, v = *pv;
+  GEN M1 = RgM_inv(M);
+  *pu = u = gdiv(gadd(gmul(gcoeff(M1,1,1),u),gcoeff(M1,1,2)),gadd(gmul(gcoeff(M1,2,1),u),gcoeff(M1,2,2)));
+  *pv = gdiv(gsub(gmul(v,gpowgs(gadd(gmul(gcoeff(M,2,1),u),gcoeff(M,2,2)),g+1)),poleval(H,u)),e);
+}
+
 static GEN
 CrvHyperell_min_Q(GEN H, ulong g)
 {
-  GEN R,u,v,c,d,n,n2,cd,d12,e,M,M1;
+  GEN R,u,v,c,d,n,n2,cd,d12,M;
   R = gel(H,1); u = gmael(H,2,1); v = gmael(H,2,2);
   c = Q_content(R);
   if(typ(c)==t_FRAC)
@@ -6539,58 +6548,11 @@ CrvHyperell_min_Q(GEN H, ulong g)
   }
   /* Now let the big guys take over */
   R = hyperellminimalmodel(R,&M,NULL);
-  e = gel(M,1);
-  H = gel(M,3);
-  M = gel(M,2);
-  M1 = RgM_inv(M);
-  u = gdiv(gadd(gmul(gcoeff(M1,1,1),u),gcoeff(M1,1,2)),gadd(gmul(gcoeff(M1,2,1),u),gcoeff(M1,2,2)));
-  v = gdiv(gsub(gmul(v,gpowgs(gadd(gmul(gcoeff(M,2,1),u),gcoeff(M,2,2)),g+1)),poleval(H,u)),e);
-  return mkvec2(R,mkvec2(u,v));
-}
-
-static GEN
-CrvHyperell_simplify(GEN H)
-{
-  ulong d,nfa,i;
-  GEN R,u,v,fa,f;
-  R = gel(H,1);
-  if(typ(R)==t_VEC)
-  {
-    if(!gequal0(gel(R,2))) /* Long Weierstrass */
-      return H;
+  Hyperell_Apply_Rev_Isom(gel(M,1),gel(M,2),gel(M,3),g,&u,&v);
+  R = hyperellred(R,&M);
+  Hyperell_Apply_Rev_Isom(gel(M,1),gel(M,2),gel(M,3),g,&u,&v);
+  if(gequal0(gel(R,2)))
     R = gel(R,1);
-  }
-  u = gmael(H,2,1); v = gmael(H,2,2);
-  d = degpol(R);
-  if((d&1)==0)
-  { /* Even degree */
-    /* Look for integral roots */
-    fa = gel(factor(R),1);
-    nfa = lg(fa);
-    for(i=1;i<nfa;i++)
-    {
-      f = gel(fa,i);
-      if(degpol(f)==1 && gequal1(gel(f,3)))
-      {
-        f = gneg(gel(f,2));
-        R = RgX_translate(R,f);
-        u = gsub(u,f);
-        R = RgX_recip_shallow(R);
-        u = ginv(u);
-        v = gmul(v,gpowgs(u,d/2));
-        d--;
-        break;
-      }
-    }
-  }
-  if((d&1))
-  { /* Odd degree */
-    if(signe(gel(R,d+2))<0)
-    { /* lead coef < 0 -> replace u with -u */
-      u = gneg(u);
-      R = RgX_unscale(R,gen_m1);
-    }
-  }
   return mkvec2(R,mkvec2(u,v));
 }
 
@@ -6626,9 +6588,9 @@ CrvHyperell(GEN C, GEN P)
   H = CrvHyperell_aux(C,B,u,pol_x(vx),poldegree(F,vy));
   if(H==NULL)
     H = CrvHyperell_aux(C,B,u,pol_x(vy),poldegree(F,vx));
-  if(CrvK_is_Q(CrvGetK(C))) /* Over Q, minimise */
+  if(CrvK_is_Q(CrvGetK(C))) /* Over Q, minimise and reduce */
     H = CrvHyperell_min_Q(H,g);
-  H = CrvHyperell_simplify(H);
+  //H = CrvHyperell_simplify(H);
   gmael(H,2,1) = FnNormalise(C,gmael(H,2,1));
   gmael(H,2,2) = FnNormalise(C,gmael(H,2,2));
   return gerepilecopy(av,H);
