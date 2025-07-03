@@ -1,7 +1,7 @@
 Function: crvdifford
 Section: modular_forms
 C-Name: crvdifford
-Prototype: lGGG
+Prototype: GGG
 Help: crvdifford(C,w,P): Order at point P of the meromorphic differential w*dx on the curve C.
 Doc: Order at point $P$ of the meromorphic differential $\omega = w dx$
  on the curve $C$, where $x$ is the main variable of the equation of $C$.
