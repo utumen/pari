@@ -55,7 +55,7 @@ crvprint(Ch);
 print("g over F13");
 Cg13 = crvinit(g,t,a,Mod(1,13));
 testcrv(Cg13)
-testdivs(Cg13) 
+testdivs(Cg13)
 crvprint(Cg13, 10);
 
 print("one variable");
