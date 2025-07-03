@@ -279,8 +279,12 @@ factor_other(GEN f, long x)
   pari_sp av = avma;
   ulong i,j,n;
   GEN fa,fi;
-  if(gvar(f)!=x)
-    return cgetg(1,t_COL);
+  if(gvar(f)!=x || poldegree(f,x)==0)
+  {
+    fa = cgetg(3,t_MAT);
+    gel(fa,1) = gel(fa,2) = cgetg(1,t_COL);
+    return fa;
+  }
   fa = factor(f);
   n = lg(gel(fa,1));
   for(i=j=1;i<n;i++)
@@ -303,8 +307,6 @@ Kfactor(GEN K, GEN f, long vx)
   GEN Kdata;
   switch(CrvK_GetType(K,&Kdata))
   {
-    case FIELD_Q:
-      return factor(f);
     case FIELD_NF:
       return nffactor(Kdata,f);
     case FIELD_Fp:
@@ -1209,11 +1211,13 @@ BranchGete(GEN B)
 }
 
 GEN
-BranchExpand(GEN B, ulong e)
+BranchExpand(GEN B, long e)
 {
   pari_sp av = avma;
   GEN P,Q,f,v,PQ,s;
   long y,t,w;
+  if(e<=0)
+    pari_err_DOMAIN("BranchExpand","prec","<=",gen_0,stoi(e));
   P = gel(B,1); Q = gel(B,2); f = gel(B,3);
   v = variables_vecsmall(f);
   y = v[1];
@@ -1976,14 +1980,14 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
         break;
       case t_FRAC:
         if(p && !gequal1(gcdii(p,gel(c,2))))
-          pari_err(e_MISC,"Rational coefficient incompatible with modulus");
+          pari_err(e_MISC,"Rational coefficient incompatible with characteristic");
         break;
       case t_POLMOD:
         if(p && !gequal0(p))
-          pari_err(e_MISC,"Inconsistent coefficients a");
+          pari_err_IMPL("handling infinite fields of positive characteristic");
         cmod = gel(c,1);
         if(Kpol && !gequal(Kpol,cmod))
-          pari_err(e_MISC,"Inconsistent coefficients b");
+          pari_err(e_MISC,"Inconsistent coefficients");
         if(lg(variables_vecsmall(gel(c,2)))>2)
         {
           Kdata = gen_m1; // Other
@@ -1998,6 +2002,8 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
         }
         break;
       case t_POL:
+        if(p && !gequal0(p))
+          pari_err_IMPL("handling infinite fields of positive characteristic");
         if(lg(variables_vecsmall(c))>2)
         {
           Kdata = gen_m1; // Other
@@ -2015,7 +2021,7 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
         if(p)
         {
           if(!gequal(p,pc))
-            pari_err(e_MISC,"Inconsistent moduli d");
+            pari_err(e_MISC,"Inconsistent characteristic");
         }
         else p = pc;
         break;
@@ -2024,18 +2030,18 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
         if(p)
         {
           if(!gequal(p,pc))
-            pari_err(e_MISC,"Inconsistent moduli e");
+            pari_err(e_MISC,"Inconsistent characteristic");
         }
         else p = pc;
         if(Kdata)
         {
           if(!FF_samefield(Kdata,c))
-            pari_err(e_MISC,"Inconsistent coefficients f");
+            pari_err(e_MISC,"Inconsistent coefficients");
         }
         else Kdata = c;
         break;
       default:
-        pari_err(e_MISC,"Coefficient not understood g");
+        pari_err(e_MISC,"Coefficient not understood");
       };
     }
   }
@@ -4062,6 +4068,8 @@ FnDiv(GEN C, GEN f)
   dy = poldegree(eqnC,y);
   if(DEBUGLEVEL>3) printf("FnDiv: Expressing f on OC\n");
   f = FnNormalise(C,f);
+  if(gequal0(f))
+    pari_err_DOMAIN("FnDiv","f","=",gen_0,f);
   fO = FnOnOC(C,f);
   denf = content(fO);
   if(typ(denf)==t_RFRAC && gvar(denf)==x)
@@ -4076,10 +4084,13 @@ FnDiv(GEN C, GEN f)
   }
   if(DEBUGLEVEL>2) printf("FnDiv: Evaluating resultant\n");
   R = polresultant0(eqnC,numf,y,0); /* Interesting values of x (also oo) */
-  /*if(!gequal(R,polresultant0(eqnC,numf,y,0)))
+  if(poldegree(R,x)==0)
   {
-    pariprintf("\n\n\nBUUUG!!!\n\n\n%Ps\n\n\n%Ps\n\n\n\n",eqnC,numf);
-  }*/
+    set_avma(av);
+    D = cgetg(3,t_MAT);
+    gel(D,1) = gel(D,2) = cgetg(1,t_COL);
+    return D;
+  }
   if(DEBUGLEVEL>2) printf("FnDiv: Factoring resultant\n");
   fa = Kfactor(K,R,x);
   if(denf)

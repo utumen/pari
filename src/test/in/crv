@@ -49,13 +49,13 @@ print("h over Q(sqrt(2))");
 h = x^2 - y^3 - Mod(u,u^2-2);
 Ch = crvinit(h,t,a);
 testcrv(Ch)
-\\testdivs(Ch) \\FIXME crvfndiv(Ch,1) fails
+testdivs(Ch)
 crvprint(Ch);
 
 print("g over F13");
 Cg13 = crvinit(g,t,a,Mod(1,13));
 testcrv(Cg13)
-\\testdivs(Cg13) \\FIXME crvfndiv(Cg13,1) fails
+testdivs(Cg13) 
 crvprint(Cg13, 10);
 
 print("one variable");
@@ -79,14 +79,14 @@ crvinit(y^3-x^2-1,a,t);
 crvinit(a^3-b^2-1,x,t);
 crvinit(y^3-x^2-1,t,a,[]);
 crvinit(y^3-x^2-1,t,a,"foo"); \\FIXME improve error message
-\\crvinit(y^3-x^2-z,t,a,Mod(1,11)); \\FIXME (Bus error)
+crvinit(y^3-x^2-z,t,a,Mod(1,11));
 crvinit(y,t,a);
 crvprint([]);
-\\crvprint(Cf,-10); \\FIXME infinite loop
+crvprint(Cf,-10);
 crvprint(Cf,'z);
 crvgenus(0);
 crvgenus("foo");
 crvgenus([]);
-\\crvfndiv(Cf,0); \\FIXME stack overflow
-\\crvfndiv(Cf,f^2+(x-2*y^2)*f); \\FIXME stack overflow
+crvfndiv(Cf,0);
+crvfndiv(Cf,f^2+(x-2*y^2)*f);
 
