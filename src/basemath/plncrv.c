@@ -2157,12 +2157,6 @@ check_crv_div(GEN D)
   }
 }
 
-void
-check_crv_fn(GEN C, GEN f)
-{
-  return; //TODO
-}
-
 /* TODO check geom integral */
 
 GEN
@@ -2289,6 +2283,12 @@ CrvGetK(GEN C)
 }
 
 GEN
+CrvGetp(GEN C)
+{
+  return gmael(C,2,1);
+}
+
+GEN
 CrvGetq(GEN C)
 {
   return CrvK_get_q(CrvGetK(C));
@@ -2328,21 +2328,17 @@ static void
 CrvGetVarsxyta(GEN C, long* x, long* y, long* t, long* a)
 {
   GEN v = gel(C,3);
-  *x = v[1]; *y = v[2]; *t = v[3]; *a = v[4];
-}
-
-static void
-CrvGetVarsxy(GEN C, long* x, long* y)
-{
-  GEN v = gel(C,3);
-  *x = v[1]; *y = v[2];
+  if(x) *x = v[1];
+  if(y) *y = v[2];
+  if(t) *t = v[3];
+  if(a) *a = v[4];
 }
 
 static GEN
 CrvGetXY(GEN C)
 {
   long x,y;
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   return mkvec2(pol_x(x),pol_x(y));
 }
 
@@ -2351,41 +2347,6 @@ CrvGetxy(GEN C)
 {
   GEN v = gel(C,3);
   return mkvecsmall2(v[1],v[2]);
-}
-
-static void
-CrvGetVarsxyt(GEN C, long* x, long* y, long* t)
-{
-  GEN v = gel(C,3);
-  *x = v[1]; *y = v[2]; *t = v[3];
-}
-
-static void
-CrvGetVarsxya(GEN C, long* x, long* y, long* a)
-{
-  GEN v = gel(C,3);
-  *x = v[1]; *y = v[2]; *a = v[4];
-}
-
-static void
-CrvGetVarsxa(GEN C, long* x, long* a)
-{
-  GEN v = gel(C,3);
-  *x = v[1]; *a = v[4];
-}
-
-static void
-CrvGetVarsya(GEN C, long* y, long* a)
-{
-  GEN v = gel(C,3);
-  *y = v[2]; *a = v[4];
-}
-
-static void
-CrvGetVarsta(GEN C, long* t, long* a)
-{
-  GEN v = gel(C,3);
-  *t = v[3]; *a = v[4];
 }
 
 static long
@@ -2540,6 +2501,47 @@ crvcheckpt(GEN C, GEN P)
   return CrvCheckPt(C,P);
 }
 
+void
+check_crv_fn(GEN C, GEN f)
+{
+  GEN K;
+  long x,y,a,v;
+  switch(typ(f))
+  {
+    case t_INT:
+    case t_FRAC:
+      return;
+    case t_INTMOD:
+      if(gequal(CrvGetp(C),gel(f,1)))
+        return;
+      break;
+    case t_FFELT:
+      K = gel(CrvGetK(C),2);
+      if(typ(K)==t_FFELT && FF_samefield(f,K))
+        return;
+      break;
+    case t_POLMOD:
+      K = checknf_i(gel(CrvGetK(C),2));
+      if(K==NULL)
+        break;
+      if(gequal(gel(f,1),nf_get_pol(K)))
+        return;
+      break;
+    case t_RFRAC:
+      check_crv_fn(C,gel(f,1));
+      check_crv_fn(C,gel(f,2));
+      return;
+    case t_POL:
+      CrvGetVarsxyta(C,&x,&y,NULL,&a);
+      v = varn(f);
+      if(v==x || v==y)
+        return;
+      if(v==a && checknf_i(gel(CrvGetK(C),2)))
+        return;
+  }
+  pari_err_TYPE("check_crv_fn",f);
+}
+
 static GEN
 CrvGetBranchesAboveU(GEN C, GEN U)
 { /* Shallow, and not memory-clean */
@@ -2555,7 +2557,7 @@ CrvGetBranchesAboveU(GEN C, GEN U)
     if(gequal(gmael(BC,i,1),U))
       return gmael(BC,i,2);
   }
-  CrvGetVarsta(C,&t,&a);
+  CrvGetVarsxyta(C,NULL,NULL,&t,&a);
   U = gcopy(U); setvarn(U,a);
   return BranchesAbove(CrvGetEqn(C),U,CrvGetK(C),t,a);
 }
@@ -2776,7 +2778,7 @@ DivPrint(GEN C, GEN D, long e)
   ulong n,i,j;
   long vx,vy,a;
   check_crv(C); // TODO check D
-  CrvGetVarsxya(C,&vx,&vy,&a);
+  CrvGetVarsxyta(C,&vx,&vy,NULL,&a);
   x = pol_x(vx); y = pol_x(vy);
   n = lg(gel(D,1));
   printf("Divisor of degree %ld:\n",DivDeg(C,D));
@@ -2845,7 +2847,7 @@ CrvPrint(GEN C, long e)
   check_crv(C);
   f = liftall(CrvGetEqn(C));
   K = CrvGetK(C);
-  CrvGetVarsxya(C,&vx,&vy,&a);
+  CrvGetVarsxyta(C,&vx,&vy,NULL,&a);
   x = pol_x(vx); y = pol_x(vy);
   d = CrvGetdeg(C);
   g = CrvGetg(C);
@@ -3101,7 +3103,7 @@ Pt2Branch(GEN C, GEN P)
     pari_err(e_MISC,"This point is not on this curve");
   if(PtIsSing(F,P))
     pari_err(e_MISC,"This point is singular; please specify a singular branch index instead");
-  CrvGetVarsxa(C,&x,&a);
+  CrvGetVarsxyta(C,&x,NULL,NULL,&a);
   U = PtUx(F,P,x,a);
   B = CrvGetBranchesAboveU(C,U); //TODO! Faster: centre y too
   b = FindBranchOfOrigin(C,B,P);
@@ -3437,7 +3439,7 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
     }
     if(gel(DU,2)==NULL)
     { /* Still not found -> compute it */
-      CrvGetVarsta(C,&t,&a);
+      CrvGetVarsxyta(C,NULL,NULL,&t,&a);
       U = gcopy(U); setvarn(U,a);
       gel(DU,2) = BranchesAbove(CrvGetEqn(C),U,CrvGetK(C),t,a);
       /* TODO catch Branch failure */
@@ -3702,7 +3704,7 @@ FnNormalise(GEN C, GEN f)
   pari_sp av = avma;
   GEN f1,eqn,T;
   long x,y,t;
-  CrvGetVarsxyt(C,&x,&y,&t);
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
   T = pol_x(t);
   f1 = gsubst(f,x,T);
   if(gvar(f1)!=y)
@@ -3723,7 +3725,7 @@ FnOnOC(GEN C, GEN f)
   GEN OCM,fden,F;
   long x,y;
   ulong d,i;
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   d = poldegree(CrvGetEqn(C),y);
   OCM = gmael(C,6,3);
   if(typ(f)==t_RFRAC && gvar(f)==x)
@@ -3749,7 +3751,7 @@ CrvFnEval(GEN C, GEN f, GEN B)
   GEN n,d,Bx,nx,dx=NULL,res;
   long x,y,t;
   long m,v;
-  CrvGetVarsxyt(C,&x,&y,&t);
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
   f = FnNormalise(C,f);
   B = Pt2Branch(C,B);
   if(typ(f)==t_RFRAC)
@@ -3851,7 +3853,7 @@ BranchVal1(GEN C, GEN f, GEN B)
   {
     n = f; d = NULL;
   }
-  CrvGetVarsxyt(C,&x,&y,&t);
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
   return gc_long(av,BranchVal(n,d,B,x,y,t));
 }
 
@@ -4137,7 +4139,7 @@ dxDiv(GEN C)
   ulong dy,nfa,nB,n,i,j;
   long x,y,e;
   f = CrvGetEqn(C);
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   dy = poldegree(f,y);
   K = CrvGetK(C);
   if(CrvK_GetType(K,NULL)==FIELD_Q)
@@ -4226,7 +4228,7 @@ DiffPolarPlaces(GEN C, GEN w)
   long dF;
   ulong i,j,m,nfa,nBU;
   GEN  P;
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   xplaces = gen_1;
   if(typ(w)==t_RFRAC)
   {
@@ -4269,7 +4271,7 @@ DiffResidueVal(GEN C, GEN w, GEN den, GEN P, long* val)
   GEN denw,B,Be,dene,we;
   long e,p,v;
   long x,y,t;
-  CrvGetVarsxyt(C,&x,&y,&t);
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
   if(typ(w)==t_RFRAC)
   {
     denw = gel(w,2);
@@ -4421,7 +4423,7 @@ CrvRed(GEN C, GEN P)
   GEN f,K,Fq,Cp;
   long t,a;
   f = CrvGetEqn(C);
-  CrvGetVarsta(C,&t,&a);
+  CrvGetVarsxyta(C,NULL,NULL,&t,&a);
   switch(CrvK_GetType(CrvGetK(C),&K))
   {
     case FIELD_Q:
@@ -5102,7 +5104,7 @@ CrvPicGenPlaces(GEN C)
     gel(res,1) = gel(res,2) = cgetg(1,t_VEC);
     return res;
   }
-  CrvGetVarsya(C,&y,&a);
+  CrvGetVarsxyta(C,NULL,&y,NULL,&a);
   f = CrvGetEqn(C);
   f0 = gel(f,2); /* f(x=0,y) */
   if(gvar(f0)!=y)
@@ -6045,7 +6047,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q, GEN R)
   gcoeff(D,1,1) = P;
   gcoeff(D,1,2) = gen_1;
   L = CrvRR(C,D,0);
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   t = simplify(gel(L,1));
   v = gvar(t);
   if(v!=x && v!=y) /* Constant? */
@@ -6062,7 +6064,7 @@ Crv0_parametrisation(GEN C, GEN txy)
   GEN f,X,t,x,y,xy;
   long x0,vx,vy,vt;
   f = CrvGetEqn(C);
-  CrvGetVarsxyt(C,&vx,&vy,&vt);
+  CrvGetVarsxyta(C,&vx,&vy,&vt,NULL);
   x0 = fetch_var_higher();
   X = pol_x(x0);
   t = pol_x(vt);
@@ -6581,7 +6583,7 @@ CrvHyperell(GEN C, GEN P)
   if(g<=1) /* TODO g=1 -> CrvEll */
     return gen_0;
   F = CrvGetEqn(C);
-  CrvGetVarsxy(C,&vx,&vy);
+  CrvGetVarsxyta(C,&vx,&vy,NULL,NULL);
   /* Get fn u of deg 2 */
   if(P)
   {
@@ -6969,7 +6971,7 @@ CrvBaseChange(GEN C, GEN BaseChange)
   GEN F;
   long t,a;
   F = CrvGetEqn(C);
-  CrvGetVarsta(C,&t,&a);
+  CrvGetVarsxyta(C,NULL,NULL,&t,&a);
   return CrvInit(F,t,a,BaseChange);
 }
 
@@ -7205,7 +7207,7 @@ Fn_deriv_x(GEN C, GEN f)
   GEN F,mdydx,fx;
   long x,y;
   check_crv(C);
-  CrvGetVarsxy(C,&x,&y);
+  CrvGetVarsxyta(C,&x,&y,NULL,NULL);
   F = CrvGetEqn(C);
   mdydx = gdiv(deriv(F,x),deriv(F,y));
   fx = gsub(deriv(f,x),gmul(deriv(f,y),mdydx));
