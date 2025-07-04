@@ -7740,7 +7740,7 @@ static GEN
 mfatkininit_i(GEN mf, long Q, long flag, long prec)
 {
   GEN M, B, C, CHI, CHIAL, G, chi, P, z, g, mfB, s, Mindex, Minv;
-  long j, l, lim, extraprec, ord, FC, NQ, cQ, nk, dk, N = MF_get_N(mf);
+  long j, l, lim, ord, FC, NQ, cQ, nk, dk, N = MF_get_N(mf);
 
   B = MF_get_basis(mf); l = lg(B);
   M = cgetg(l, t_MAT); if (l == 1) return mkvec4(gen_0,M,gen_1,mf);
