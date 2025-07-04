@@ -16,7 +16,6 @@ Singular branches:
 g over Q
 genus 2
 1
-1
 h over Q(sqrt(2))
 genus 1
 1
@@ -34,7 +33,6 @@ No singularities
 
 g over F13
 genus 2
-1
 1
 Plane curve of degree 4 defined by 12*y*x^2 + (y^3 + 2*y)*x + (12*y + 2) = 0
  over F13
@@ -100,4 +98,4 @@ bad inputs
   ***   at top-level: crvfndiv(Cf,f^2+(x-2*y^2)*f)
   ***                 ^----------------------------
   *** crvfndiv: domain error in FnDiv: f = 0
-Total time spent: 181
+Total time spent: 167
