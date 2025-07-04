@@ -2535,7 +2535,10 @@ check_crv_fn(GEN C, GEN f)
       if(K==NULL)
         break;
       if(gequal(gel(f,1),nf_get_pol(K)))
+      {
+        check_crv_fn(C,gel(f,2));
         return;
+      }
       break;
     case t_RFRAC:
       check_crv_fn(C,gel(f,1));
@@ -2544,10 +2547,13 @@ check_crv_fn(GEN C, GEN f)
     case t_POL:
       CrvGetVarsxyta(C,&x,&y,NULL,&a);
       v = varn(f);
-      if(v==x || v==y)
+      if(v==x || v==y || ((K=checknf_i(gel(CrvGetK(C),2))) && v==nf_get_varn(K)))
+      {
+        long d = degpol(f), i;
+        for(i=0;i<d;i++)
+          check_crv_fn(C,gel(f,i+2));
         return;
-      if(v==a && checknf_i(gel(CrvGetK(C),2)))
-        return;
+      }
   }
   pari_err_TYPE("check_crv_fn",f);
 }
@@ -3146,7 +3152,6 @@ crvbranchesabove(GEN C, GEN X)
   pari_sp av = avma;
   long n;
   check_crv(C);
-  check_crv_pt(X); // TODO restrict no branches
   switch(typ(X))
   {
     case t_INFINITY:
@@ -3154,6 +3159,7 @@ crvbranchesabove(GEN C, GEN X)
     case t_POL:
       return gerepilecopy(av,CrvGetBranchesAboveU(C,X));
     case t_VEC:
+      check_crv_pt(X); // TODO restrict no branches
       n = CrvCheckPt(C,X);
       if(n==0)
         pari_err(e_MISC,"This point is not on the curve");
@@ -6121,6 +6127,16 @@ Crv0Rat(GEN C, GEN P, GEN Q, GEN R)
     return gerepileupto(av,t); /* Pointless conic */
   gel(res,2) = Crv0_parametrisation(C,t);
   return res;
+}
+
+GEN
+crvrat(GEN C, GEN P, GEN Q, GEN R)
+{
+  check_crv(C);
+  if(P) check_crv_pt(P);
+  if(Q) check_crv_pt(Q);
+  if(R) check_crv_pt(R);
+  return Crv0Rat(C,P,Q,R);
 }
 
 GEN

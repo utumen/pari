@@ -6992,7 +6992,7 @@ GEN CrvTorsBound(GEN C, long effort, long skipconjs);
 GEN crvdivisprincipal(GEN C, GEN D);
 GEN DivIsTorsion_init(GEN C, GEN BaseChange, GEN MakMin);
 GEN DivIsTorsion(GEN X, GEN D);
-GEN Crv0Rat(GEN C, GEN P, GEN Q, GEN R);
+GEN crvrat(GEN C, GEN P, GEN Q, GEN R);
 GEN crvell(GEN C, GEN P);
 GEN crvhyperell(GEN C, GEN P);
 int crvishyperell(GEN C);
