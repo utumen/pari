@@ -7740,7 +7740,7 @@ static GEN
 mfatkininit_i(GEN mf, long Q, long flag, long prec)
 {
   GEN M, B, C, CHI, CHIAL, G, chi, P, z, g, mfB, s, Mindex, Minv;
-  long j, l, lim, ord, FC, NQ, cQ, nk, dk, N = MF_get_N(mf);
+  long j, l, lim, extraprec, ord, FC, NQ, cQ, nk, dk, N = MF_get_N(mf);
 
   B = MF_get_basis(mf); l = lg(B);
   M = cgetg(l, t_MAT); if (l == 1) return mkvec4(gen_0,M,gen_1,mf);
@@ -7798,6 +7798,7 @@ mfatkininit_i(GEN mf, long Q, long flag, long prec)
   P = z = NULL;
   if (ord > 2) { P = mfcharpol(CHI); z = rootsof1u_cx(ord, prec); }
   lim = maxss(mfsturm(mfB), mfsturm(mf)) + 1;
+  prec *= 1 + lim/40;
   for (j = 1; j < l; j++)
   {
     GEN v = mfslashexpansion(mf, gel(B,j), g, lim, 0, NULL, prec+EXTRAPREC64);
@@ -13107,6 +13108,20 @@ mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
 }
 
 GEN
+mymfatkininit(GEN mf, long Q, long flag, long prec)
+{
+  long ct = 0;
+  while (ct <= 2)
+  {
+    GEN M = gel(mfatkininit_i(mf, Q, flag, prec), 2);
+    if (gequal1(gsqr(M))) return M;
+    ct++; prec <<= 1;
+  }
+  pari_err(e_MISC, "cannot compute mfatkininit");
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+GEN
 mfatkinker(GEN mf, long Q, long eps, long fl, long prec)
 {
   pari_sp av = avma;
@@ -13114,7 +13129,7 @@ mfatkinker(GEN mf, long Q, long eps, long fl, long prec)
   long N, lm, lz, i;
   mf = checkMF(mf); Nk = mfparams(mf); N = itos(gel(Nk, 1));
   (void)atkin_get_NQ(N, Q, "mfatkinker");
-  M = gel(mfatkininit_i(mf, Q, 1, prec), 2);
+  M = mymfatkininit(mf, Q, 1, prec);
   cM = content(M); lm = lg(M);
   M = gdiv(M, content(M));
   Z = ZM_ker(gsub(M, gmul(gdivsg(eps, cM), matid(lm - 1))));

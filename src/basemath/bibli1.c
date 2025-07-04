@@ -984,6 +984,7 @@ lindepcx(GEN V, long bit)
 {
   GEN Vr = real_i(V), Vi = imag_i(V);
   long d = gexpo(Vr) - gexpo(Vi);
+  /* bit /= 3; */ /* tmp commit */
   /*  bit = (5*bit)/8; */ /* tmp commit */
   if (d < -bit) V = Vi;
   else if (d > bit) V = Vr;
@@ -996,6 +997,7 @@ cx_bestapprnf(GEN c, GEN T, GEN V, long bit)
 {
   GEN M, a, v = NULL;
   long i, l;
+  if (gexpo(c) < -bit/2) c = gen_0; /* tmp correction */
   gel(V,1) = gneg(c); M = lindepcx(V, bit);
   if (!M) pari_err(e_MISC, "cannot rationalize coeff in bestapprnf");
   l = lg(M); a = NULL;

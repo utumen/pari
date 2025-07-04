@@ -9,6 +9,10 @@ mkord(N)=toprint(formmaxordstarmake(N));
 mymake(N)=
 {
   if(N<=10,return(mkord(N)));
+  if(issquarefree(N),
+    my(r=24/gcd(sigma(N),24),D=divisors(N),ld=#D);
+    M=concat(Mat(D~),Mat(vectorv(ld,i,r)));
+    return([M,[N,ld*r/2,sigma(N)*r/24]]));
   if(isprime(N),
     if(N%6==1,
       return([[1,12;N,12],[N,12,(N+1)/2]]),
