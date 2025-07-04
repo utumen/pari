@@ -1,6 +1,6 @@
 Function: crvrat
 Section: modular_forms
-C-Name: Crv0Rat
+C-Name: crvrat
 Prototype: GDGDGDG
 Help: crvrat(C,{P},{Q},{R}): C being a curve of genus 0, parametrisation of C if C has rational points, and conic model of C otherwise.
 Doc: Let $C$ be a curve of genus $0$.
