@@ -47,7 +47,7 @@ print("g over Q");
 g = x*y^3 - y*(x-1)^2 + 2;
 Cg = crvinit(g,t,a);
 testcrv(Cg)
-\\testdivs(Cg) \\FIXME D=crvfndiv(Cg,x); crvdivdeg(Cg,D) -> error
+testdivs(Cg)
 
 print("h over Q(sqrt(2))");
 h = x^2 - y^3 - Mod(u,u^2-2);
@@ -60,7 +60,7 @@ crvprint(Ch);
 print("g over F13");
 Cg13 = crvinit(g,t,a,Mod(1,13));
 testcrv(Cg13)
-\\testdivs(Cg13) \\FIXME D=crvfndiv(Cg13,x); crvdivdeg(Cg,D) -> error
+testdivs(Cg13)
 crvprint(Cg13, 10);
 
 print("one variable");
@@ -72,7 +72,7 @@ testnocrv(Cx)
 print("line");
 d = x+y;
 Cd = crvinit(d,t,a);
-testcrv(Cd)
+testcrv(Cd
 testdivs(Cd)
 
 print("wild ramification");

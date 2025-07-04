@@ -2132,7 +2132,7 @@ check_crv_branch(GEN B)
     pari_err_TYPE("check_crv_branch",gel(B,1));
   if(typ(gel(B,2))!=t_INT)
     pari_err_TYPE("check_crv_branch",gel(B,2));
-  if(typ(gel(B,5))!=t_POL)
+  if(!gequal0(gel(B,5)) && typ(gel(B,5))!=t_POL)
     pari_err_TYPE("check_crv_branch",gel(B,5));
   long n = lg(gel(B,6));
   if(typ(gel(B,6))!=t_VEC || n<3 || n>4)
