@@ -1,6 +1,0 @@
-Function: crvred
-Section: modular_forms
-C-Name: CrvRed
-Prototype: GG
-Help: crvred(C,p): Reduction mod p of the curve C defined over a number field.
-Doc: TODO

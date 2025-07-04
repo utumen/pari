@@ -1,6 +1,0 @@
-Function: crvdivsub
-Section: modular_forms
-C-Name: crvdivsub
-Prototype: GGG
-Help: crvdivsub(C,D1,D2): Subtraction D1 - D2 of divisors on the curve C.
-Doc: Subtraction $D_1-D_2$ of the divisors $D_1$ and $D_2$ on $C$.

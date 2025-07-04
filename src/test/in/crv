@@ -72,7 +72,7 @@ testnocrv(Cx)
 print("line");
 d = x+y;
 Cd = crvinit(d,t,a);
-testcrv(Cd
+testcrv(Cd)
 testdivs(Cd)
 
 print("wild ramification");

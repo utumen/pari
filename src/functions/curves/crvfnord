@@ -1,0 +1,12 @@
+Function: crvfnord
+Section: curves
+C-Name: crvfnord
+Prototype: GGG
+Help: crvfnord(C,f,P): Order at point P of the rational function f on the curve C.
+Doc: Order at point $P$ of the rational function $f$ on the curve $C$.
+ This is positive if $f$ vanishes at $P$, and negative if $f$ has a pole at $P$.
+ \bprog
+ C = crvinit(x^4*y-y^4*x+2,t,a);
+ crvfnord(C,x,[0,1,0])
+ % = 4
+ @eprog

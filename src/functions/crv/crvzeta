@@ -1,6 +1,0 @@
-Function: crvzeta
-Section: modular_forms
-C-Name: CrvZeta
-Prototype: GDGD0,L,
-Help: crvzeta(C,{P},{flag=0}): Zeta function of the curve C defined over a finite field of size q, or of the mod P reduction of C if P is provided. The meaning of flag is as follows: if flag=1, we return the zeta function as the full rational fraction L(x)/((1-x)*(1-q*x)); if flag is zero, we merely return the reciprocal polynomial of L(x), which is a monic polynomial of degree 2g whose constant term is q^{2*g} and whose complex roots all have absolute value sqrt(q), where g is the genus of C.
-Doc: TODO

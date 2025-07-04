@@ -1,0 +1,8 @@
+Function: crvishyperell
+Section: curves
+C-Name: crvishyperell
+Prototype: iG
+Help: crvishyperell(C): Determines whether C is a double cover of a conic.
+Doc: $C$ being a curve of $g>1$, determines whether $C$ is a double cover of a conic.
+ Caveat: When $g>2$, an affirmative answer only means that $C$ is
+ \emph{potentially} hyperelliptic, as this conic may have no rational points.

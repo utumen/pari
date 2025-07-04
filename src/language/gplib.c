@@ -179,6 +179,7 @@ static const char *help_sections[] = {
   "General NUMBER FIELDS",
   "Associative and central simple ALGEBRAS",
   "ELLIPTIC and HYPERELLIPTIC curves",
+  "general ALGEBRAIC CURVES",
   "L-FUNCTIONS",
   "HYPERGEOMETRIC MOTIVES",
   "MODULAR FORMS",

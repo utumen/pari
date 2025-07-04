@@ -1,0 +1,6 @@
+Function: crvdRdecomp
+Section: curves
+C-Name: deRham_decomp
+Prototype: GGG
+Help: crvdRdecomp(C,H,w): Expresses the differential of the third kind w on the basis h_1,..,h_{2g} of the de Rham H^1 of C. The output is [[x_1,..,x_{2g}],f], where f is a rational function and the x_i are scalars such that w = sum_i x_i*h_i + d(f).
+Doc: TODO

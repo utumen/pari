@@ -1,0 +1,6 @@
+Function: crvcan
+Section: curves
+C-Name: crvcan
+Prototype: GDG
+Help: crvcan(C,{Diffs}): Image of the projection of the canonical image of the curve C onto the projective plane spanned by Diffs.
+Doc: TODO

@@ -1,0 +1,6 @@
+Function: crvdivdeg
+Section: curves
+C-Name: crvdivdeg
+Prototype: lGG
+Help: crvdivdeg(C,D): Degree of the divisor D on the curve C.
+Doc: Degree of the divisor $D$ on the curve $C$.
