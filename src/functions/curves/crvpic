@@ -1,0 +1,6 @@
+Function: crvpic
+Section: curves
+C-Name: CrvPic
+Prototype: GGGLGDG
+Help: crvpic(C,p,a,e,D,{E}): C being a curve of genus g defined over Q TODO and p being a prime of good reduction of C, constructs a Makdisi model of the Jacobian J of C over the unramified extension of Qp of degree a with precision O(p^e). D must be an effective divisor of degree at least 2*g+1. If present, E=[E1,E2] must be a pair of effective divisors of degree exactly deg(D) - g, which are used to contruct rational functions on J.
+Doc: TODO

@@ -1,0 +1,12 @@
+Function: crvderiv
+Section: curves
+C-Name: crvderiv
+Prototype: GG
+Help: crvderiv(C,f): Derivative of the rational function f on C with respect to the first variable.
+Doc: Derivative of the rational function $f$ on the curve $C$ with respect
+ to the main variable of the equation of $C$.
+ \bprog
+ C=crvinit(y^2-x^3-x^2,t,a); \\@com{ $y=\sqrt{x^3+x^2}$}
+ ? crvderiv(C,y*(x+1))
+ % = (5*y*x + 2*y)/(2*x)
+ @eprog

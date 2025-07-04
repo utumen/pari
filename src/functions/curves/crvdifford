@@ -1,0 +1,15 @@
+Function: crvdifford
+Section: curves
+C-Name: crvdifford
+Prototype: GGG
+Help: crvdifford(C,w,P): Order at point P of the meromorphic differential w*dx on the curve C.
+Doc: Order at point $P$ of the meromorphic differential $\omega = w dx$
+ on the curve $C$, where $x$ is the main variable of the equation of $C$.
+ This is positive if $\omega$ vanishes at $P$, and negative if $\omega$ has
+ a pole at $P$.
+ \bprog
+ C = crvinit(x^4*y-y^4*x+2,t,a);
+ crvdifford(C,y,[0,1,0])
+ % = 2
+ \\@com{ $y dx$ vanishes at order $2$ at $(0 \colon 1 \colon 0)$.}
+ @eprog

@@ -1,0 +1,22 @@
+Function: crvbranchesabove
+Section: curves
+C-Name: crvbranchesabove
+Prototype: GG
+Help: crvbranchesabove(C,P): Branches of C above P.
+Doc: Get all branches of $C$ above $P$, where $P$ can be
+
+ \item a point, and we get the branches above this point;
+
+ \item an irreducible \typ{POL} in $x$, where $x$ is the main variable of
+ the equation of $C$, and we get the branches whose origin satisfies $P(x)=0$;
+
+ \item $+\infty$, and get get the branches above $x=\infty$.
+ \bprog
+ C = crvinit(x^4+x*(x+y)+y^4,t,a); \\@com Node at origin
+ B=crvbranchesabove(C,[0,0]);
+ #B
+ % = 2
+ apply(b->crvfneval(C,y/x,b),B)
+ % = [-1, +oo]
+ \\@com One tangent is $x+y=0$, the other one is $x=0$.
+ @eprog

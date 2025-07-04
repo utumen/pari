@@ -1,0 +1,14 @@
+Function: crvdiffresidue
+Section: curves
+C-Name: crvdiffresidue
+Prototype: GGG
+Help: crvdiffresidue(C,w,P): Residue at P of the differential w*dx
+ on the curve C.
+Doc: Residue at $P$ of the differential $w \, dx$ on the curve $C$, where $x$ is
+ the main variable of the equation of $C$.
+ \bprog
+ C = crvinit(x^4+y^4+1,t,a);
+ crvdiffresidue(C,1/y,[Mod(a,a^4+1),1,0])
+ % = Mod(-a^3, a^4 + 1)
+ \\@com{ $dx/y$ has residue $-\zeta_8^3$ at $(\zeta_8 \colon 1 \colon 0)$.}
+ @eprog

@@ -1,6 +1,0 @@
-Function: crvdivistorsioninit
-Section: modular_forms
-C-Name: DivIsTorsion_init
-Prototype: GDGDG
-Help: crvdivistorsioninit(C,BaseChange,{M=10}): C being a curve over Q or over a number field, precomputes data to test whether a divisor has finite order in Pic(C). If BaseChange is present, it must be a number field K as output by nfinit, and C must be defined over Q; in this case, the precomputed data applies to the base change of C to K. M is a technical parameter determining the cutoff threshold between the Riemann-Roch approach and the Makdisi approach.
-Doc: TODO

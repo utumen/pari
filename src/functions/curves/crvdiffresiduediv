@@ -1,0 +1,19 @@
+Function: crvdiffresiduediv
+Section: curves
+C-Name: crvdiffresiduediv
+Prototype: GG
+Help: crvdiffresiduediv(C,w): Polar part of divisor of w*dx, along with residues
+Doc: Returns the polar part of the divisor of the differential $\omega =w \, dx$
+ on the curve $C$ (where $x$ if the main variable of the equation of $C$),
+ augmented with a third column containing the residues of $\omega$.
+ \bprog
+ C = crvinit(x^4+y^4+1,t,a);
+ crvdiffresiduediv(C,y/x,[Mod(a,a^4+1),1,0])
+ % =
+ [[Mod(a^3, a^4 + 1), 1, 0] -2  Mod(0, a^4 + 1)]
+
+ [    [0, Mod(-a, a^4 + 1)] -1 Mod(-a, a^4 + 1)]
+ \\@com{ $y/x dx$ has a double pole with residue $0$ at $(\zeta_8^3 \colon 1 \colon 0)$,}
+ \\@com{ a simple pole with residue $-\zeta_8$ at $(0,-\zeta_8)$,}
+ \\@com{ and no other poles.}
+ @eprog

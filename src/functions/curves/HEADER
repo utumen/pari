@@ -1,0 +1,8 @@
+Function: _header_curves
+Class: header
+Section: curves
+Doc:
+ \section{General algebraic curves}
+
+ TODO
+

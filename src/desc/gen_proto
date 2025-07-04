@@ -18,6 +18,7 @@ $i = 2;
   'number_fields'         => $i++,
   'algebras'              => $i++,
   'elliptic_curves'       => $i++,
+  'curves'                => $i++,
   'l_functions'           => $i++,
   'hypergeometric_motives'=> $i++,
   'modular_forms'         => $i++,

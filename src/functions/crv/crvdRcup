@@ -1,6 +1,0 @@
-Function: crvdRcup
-Section: modular_forms
-C-Name: deRham_pairing
-Prototype: GGGG
-Help: crvdRcup(C,H,w1,w2): Cup product w1 u w2. H must be the output of crvdRinit.
-Doc: TODO

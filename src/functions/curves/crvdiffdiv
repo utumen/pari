@@ -1,0 +1,25 @@
+Function: crvdiffdiv
+Section: curves
+C-Name: crvdiffdiv
+Prototype: GGD0,L,DG
+Help: crvdiffdiv(C,w,{prec=0},{Ddx}): Divisor of the meromorphic differential w*dx on the curve C.
+Doc: Returns the divisor of the meromorphic differential $w \, d x$ on
+ the curve $C$, where $x$ is the main variable of the equation defining $C$.
+ If prec is nonzero, also displays this divisor in a user-friendly way,
+ with singular branch series expanded at precision prec.
+ If \kbd{Ddx} is present, it must be the divisor returned by \kbd{crvdxdiv(C)},
+ and the computation is sped up (useful when one wants to determine the divisor
+ of several differential forms on $C$).
+ \bprog
+ ? C = crvinit(y^10-x^5*(x^2+1),t,a);
+ crvdiffdiv(C,x^2/y^5,1)
+ Divisor of degree 12:
+ 4 * Singular branch #3 over [1, 0, 0] given by x = 1/t^10, y = t^-7 + O(t^-6)
+ 4 * [a, 0], where a^2 + 1 = 0
+
+ % =
+ [[[1/t^10, 1/t^7*y + 1/t^7, y^10 + 10*y^9 + 45*y^8 + 120*y^7 + 210*y^6 + 252
+ *y^5 + 210*y^4 + 120*y^3 + 45*y^2 + 10*y - t^20], 10, 0, +oo, 0, [1, 0, 0]] 4]
+
+ [[Mod(a, a^2 + 1), 0] 4]
+ @eprog

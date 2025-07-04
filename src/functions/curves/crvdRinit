@@ -1,0 +1,6 @@
+Function: crvdRinit
+Section: curves
+C-Name: deRham_init
+Prototype: GDG
+Help: crvdRinit(C,{D}): C must be a curve over a field of characteristic 0, and D, if present, must be an effective divisor of degree at least 2*g-1 on C. Returns [[N,d],D] where the n/d for n in N form a symplectic basis of the first de Rham cohomology space of C (differentials of the third kind mod exact differentials) whose first g elements are cohomologous to the basis of regular differentials of C, and D is a divisor as above (chosen automatically if not provided).
+Doc: TODO
