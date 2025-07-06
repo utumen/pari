@@ -1,19 +1,39 @@
+
 $$F=\prod_{d\mid N}\eta(d\tau)^{r_d}$$
 Conditions:
 
 \begin{align*}
+  k=\sum_{d\mid N}r_d/2&\in\Z\\
   v=\sum_{d\mid N}dr_d&\equiv0\pmod{24}\\
   \sum_{d\mid N}\dfrac{(c,d)^2}{d}r_d&\ge0\text{ for all $c\mid N$}\\
   \dfrac{r_{[d,Q]/(d,Q)}&=r_d\text{ for all $d\mid N$ and $Q\Vert N$}\\
-    \gcd(v/24,\gcd(r_d)_{d\mid N})&=1
+  P=(-1)^k\prod_{d\mid N}d^{r_d}&=m^2\text{ for some $m\in\Z$}\\
+    \gcd(v/24,\gcd(r_d)_{d\mid N})&\text{ minimal}
 \end{align*}
 
 Maximize $v/24$.
 
 Example: $N$ squarefree. Choose $Q=d$: $r_d=r_1$ all $r_d$ are equal to $r$,
 and if $$r=\dfrac{24}{(\sigma_1(N),24)}$$, all solutions are of the form
-$kr$, with $v/24=(\sigma_1(N)/(\sigma_1(N),24))k$, so
-$\gcd(v/24,\gcd(r_d))=k$ hence $k=1$, unique solution.
+$ar$, with $v/24=(\sigma_1(N)/(\sigma_1(N),24))a$, so
+$\gcd(v/24,\gcd(r_d))=a$ hence $a=1$, unique possible solution.
+Check other conditions: $k=r\sigma_0(N)/2$, and $\sigma_0(N)$ is always
+even except when $N=m^2$, impossible except for $N=1$ since $N$ is squarefree,
+and in that case $r=24$. However $k$ can be odd (in which case $P<0$ so
+cannot be a square), and since $\sigma_0(N)=2^{\om(N)}$ this can happen only
+when $\om(N)=1$, i.e., $N$ prime, and $r$ odd, so $8\mid\sigma_1(N)=N+1$,
+so if and only if $N\equiv7\pmod8$ is prime. In that case, we must choose
+$a=2$.
+
+More generally, if $d\Vert N$ we can take $Q=d$, so $r_d=r_1$.
+
+Example: $N=p^2M$ with $M$ squarefree coprime to $p$ with $p$ prime.
+$d=e$, $pe$, or $p^2e$ with $e\mid M$. By what we just said, we have
+$r_e=r_{p^2e}=r_1$, while for $d=pe$, choosing $Q=e$ shows that
+$r_{pe}=r_p$. The condition on $v$ is thus
+$$v=\sum_{e\mid M}(er_e+per_{pe}+p^2er_{p^2e})=\sigma_1(M)((1+p^2)r_1+pr_p)\equiv0\pmod{24}$$
+
+
 
 
     

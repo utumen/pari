@@ -13246,7 +13246,7 @@ GEN
 formmaxordstar_i(long N, long vanord)
 {
   long wt;
-  for (wt = 4; wt <= 12 ; wt += 4)
+  for (wt = 2; wt <= 12 ; wt += 2)
   {
     GEN R = formmaxordstar_ii(N, vanord, wt);
     if (R) return R;
