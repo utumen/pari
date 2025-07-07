@@ -5011,7 +5011,6 @@ CrvTorsBound(GEN C, long effort, long skipconjs)
 {
   pari_sp av = avma;
   GEN Kdata,res;
-  check_crv(C);
   switch(CrvK_GetType(CrvGetK(C),&Kdata))
   {
     case FIELD_Q:
@@ -5025,6 +5024,13 @@ CrvTorsBound(GEN C, long effort, long skipconjs)
       res = NULL;
   }
   return gc_GEN(av,res);
+}
+
+GEN
+crvtorsbound(GEN C, long effort, long skipconjs)
+{
+  check_crv(C);
+  return CrvTorsBound(C,effort,skipconjs);
 }
 
 /* Generators of Pic(C) */
