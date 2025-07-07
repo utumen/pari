@@ -1,0 +1,48 @@
+Function: crvtorsbound
+Section: curves
+C-Name: crvtorsbound
+Prototype: GD0,L,D0,L,
+Help: crvtorsbound(C,{effort=0},{skipconjs=0}): Factorisation of a multiple
+ of the order of the torsion subgroup of Pic^0(C).
+Doc: $C$ being a curve defined over $\Q$ or a number field,
+ returns the factorisation matrix of an integer $B$ which is a multiple
+ of the order of the torsion subgroup of ${\rm Pic}^0(C)$.
+ The meaning of the other parameters is as follows:
+
+ \item The bound $B$ is obtained by reducing mod increasing primes,
+ and we stop as soon as the last \kbd{effort} primes have not yielded
+ any refinement of $B$.
+
+ \item If $C$ is defined over a number field $K$ and \kbd{skipconjs}$=1$,
+ we do not examine more than one prime of $K$ above each rational prime $p$
+ (useful if $C$ has been base-changed from $\Q$).
+ The argument \kbd{skipconjs} is ignored if the ground field of $C$ is $\Q$.
+ \bprog
+ ? C = crvinit(x^3*y+y^3+x,t,a); \\@com{Klein quartic}
+ ? crvtorsbound(C)
+ % =
+ [2 1]
+
+ [7 1]
+
+ [5 2]
+
+ ? crvtorsbound(C,1) \\@com{Try a little harder}
+ % =
+ [2 1]
+
+ [7 1]
+
+ ? C = crvinit(x^3*y+y^3+x,t,a,nfinit(polcyclo(7,b))); \\@com{Over $\Q(\zeta_7)$}
+ ? crvtorsbound(C,1)
+ % =
+ [2 6]
+
+ [7 3]
+
+ ? crvboundtorsion(C,1,1) \\@com{Much faster}
+ % =
+ [2 6]
+
+ [7 3]
+ @eprog

@@ -6988,7 +6988,7 @@ GEN crvdiffresiduediv(GEN C, GEN w);
 long crvdivdeg(GEN C, GEN D);
 GEN CrvZeta(GEN C, GEN P, long flag);
 GEN Crvh(GEN C, GEN P);
-GEN CrvTorsBound(GEN C, long effort, long skipconjs);
+GEN crvtorsbound(GEN C, long effort, long skipconjs);
 GEN crvdivisprincipal(GEN C, GEN D);
 GEN DivIsTorsion_init(GEN C, GEN BaseChange, GEN MakMin);
 GEN DivIsTorsion(GEN X, GEN D);
