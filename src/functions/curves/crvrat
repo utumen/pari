@@ -10,12 +10,13 @@ Doc: Let $C$ be a curve of genus $0$.
  \item Otherwise, returns a pair $[t(x,y),[x(t),y(t)]]$ where $[x(t),y(t)]$ is a rational parametrisation of $C$
  and $t(x,y)$ expresses the parameter $t$ as a rational function on $C$.
 
- If $P$ is present, it must be a rational point or branch of C, and the parametrisation is adjusted so that $t(P)=\infty$.
+ If $P$ is present, it must be a rational point or branch of $C$, and the parametrisation is adjusted so that $t(P)=\infty$.
 
- If $Q$ is present, it must be a rational point or branch of C and $P$ must be present, and the parametrisation is adjusted so that $t(P)=\infty$ and $t(Q)=0$.
+ If $Q$ is present, it must be a rational point or branch of $C$ and $P$ must be present, and the parametrisation is adjusted so that
+ $t(P)=\infty$ and $t(Q)=0$.
 
- If $R$ is present, it must be a rational point or branch of C and $P$ and $Q$ must both be present, and the parametrisation is adjusted so that $t(P)=\infty$,
- $t(Q)=0$, and $t(R)=1$.
+ If $R$ is present, it must be a rational point or branch of $C$ and $P$ and $Q$ must both be present, and the parametrisation is adjusted so that
+ $t(P)=\infty$, $t(Q)=0$, and $t(R)=1$.
 
  Furthermore, $P$ must be present if the ground field is neither a finite field nor a number field.
 
