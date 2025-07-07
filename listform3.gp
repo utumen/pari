@@ -10,5 +10,22 @@ treatmat(Ln)=
   print1("),mkvecsmall3(",params[1],",",params[2],",",params[3],")),");
 }
 
+mkwq(N,Q)=
+{
+  my([t,z,d]=gcdext(Q,N/Q));
+  [Q,1;-N*z,Q*t]; }
+
+dinv(d,Q)=d*Q/gcd(d,Q)^2;
+
+LHS(N,Q,d,tau)=
+{
+  my(M=mkwq(N,Q),a=M[1,1],b=M[1,2],c=M[2,1],d1=M[2,2]);
+  Q^(1/4)*(c*tau+d1)^(-1/2)*eta(d*(a*tau+b)/(c*tau+d1),1); }
+
+RHS(N,Q,d,tau)=
+{
+  my(di=dinv(d,Q));
+  eta(di*tau,1); }
+
           
                        
