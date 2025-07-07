@@ -3934,6 +3934,6 @@ ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consi
   mt_queue_end(&pt);
   vars = variables_vecsmall(F);
   D = ZX_inivals_interpol(Y,lg(vars)==3?vars[3-var]:0);
-  if(s) D = ZX_translate(D,stoi(-s));
+  if(s) D = ZX_Z_translate(D,stoi(-s));
   return gerepileupto(av,D);
 }

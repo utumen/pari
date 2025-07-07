@@ -78,7 +78,7 @@ znx_span(GEN S, ulong N)
     if(charf[i])
       H[j++] = i;
   }
-  return gerepileupto(av,H);
+  return gc_upto(av,H);
 }
 
 ulong
@@ -163,7 +163,7 @@ znx_Hlist(GEN S, ulong N)
   for(i=1;2*H[i]<=N;i++)
     H1[i] = H[i];
   setlg(H1,i);
-  return gerepilecopy(av,mkvec2(H,H1));
+  return gc_GEN(av,mkvec2(H,H1));
 }
 
 /* GammaH(N) */
@@ -249,7 +249,7 @@ ZNZ2primH(ulong N, GEN H)
     }
   }
   setlg(A,n+1);
-  return gerepilecopy(av,mkvec2(A,tag));
+  return gc_GEN(av,mkvec2(A,tag));
 }
 
 static int
@@ -362,7 +362,7 @@ GammaHCusps(ulong N, GEN H)
   setlg(Widths,nCusp);
   setlg(CuspsGal,nOrb);
   CuspsGal = gen_sort_shallow(CuspsGal,NULL,&sort_lg_rev);
-  return gerepilecopy(av,mkvecn(6,Cusps,CuspsGal,Qqexp,Mats,Widths,tag));
+  return gc_GEN(av,mkvecn(6,Cusps,CuspsGal,Qqexp,Mats,Widths,tag));
 }
 
 GEN
@@ -405,7 +405,7 @@ GammaHCusps_GalDiam_orbits(long y, GEN Cusps, GEN CuspsGal, GEN tags)
       gel(C,j) = gel(CuspsGal,gel(Diam,i)[j]);
     gel(Diam,i) = gconcat1(C);
   }
-  return gerepilecopy(av,Diam);
+  return gc_GEN(av,Diam);
 }
 
 GEN
@@ -431,7 +431,7 @@ GammaHmodN(ulong N, GEN H)
       gel(G,j++) = gcopy(Mh);
     }
   }
-  return gerepilecopy(av,G);
+  return gc_GEN(av,G);
 }
 
 GEN
@@ -460,7 +460,7 @@ XH_decomp(ulong N, GEN H)
       gel(res,2) = S;
     }
     else gel(res,1) = gel(res,2) = cgetg(1,t_VEC);
-    return gerepileupto(av,res);
+    return gc_upto(av,res);
   }
   if(gequal1(H))
   { /* Gamma1 : consider all characters */
@@ -505,7 +505,7 @@ XH_decomp(ulong N, GEN H)
   setlg(VecS,n);
   gel(res,1) = VecChi;
   gel(res,2) = VecS;
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 /* LMod */
@@ -525,7 +525,7 @@ LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ)
   res = cgetg(3,t_VEC);
   gel(res,1) = ZX_ZXY_resultant(Z,L1);
   gel(res,2) = RgM_Frobenius(Tp,0,NULL,NULL); /* Canonical form ensures integer coeffs, TODO slow in large dim */
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -544,7 +544,7 @@ ModCrv_charpoly_multi(ulong N, GEN H, GEN Vecp)
   L = cgetg(np,t_VEC);
   for(i=1;i<np;i++) gel(L,i) = mkvec2(pol_1(0),cgetg(nChi,t_VEC));
   if(nChi==1) /* Genus 0 */
-    return gerepileupto(av,L);
+    return gc_upto(av,L);
   Psort = indexsort(Vecp);
   Params = cgetg(8,t_VEC);
   for(i=1;i<nChi;i++)
@@ -578,7 +578,7 @@ ModCrv_charpoly_multi(ulong N, GEN H, GEN Vecp)
     }
     mt_queue_end(&pt);
   }
-  return gerepilecopy(av,L);
+  return gc_GEN(av,L);
 }
 
 /* Etors */
@@ -634,7 +634,7 @@ elladd_padic(GEN a4, GEN P, GEN Q, GEN T, GEN pe, GEN p, long e)
   yR = ZX_add(yR,m);
   yR = FpX_neg(yR,pe);
   R = mkvec2(xR,yR);
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 GEN
@@ -646,7 +646,7 @@ FpEll_y2_from_Fqx(GEN a4, GEN a6, GEN x, GEN T, GEN p)
   y = ZX_Z_add(y,a4); // x^2+a4
   y = Fq_mul(y,x,T,p); // x^3+a4*x
   y = ZX_Z_add(y,a6); // x^3+a4*x+a6
-  return gerepileupto(av,y);
+  return gc_upto(av,y);
 }
 
 ulong
@@ -670,13 +670,13 @@ Fp_elldivpol_lv(GEN a4, GEN a6, ulong l, ulong v, GEN p)
   if(l==2 && v==1)
   {
     D = mkpoln(4,gen_1,gen_0,a4,a6);
-    return gerepilecopy(av,D);
+    return gc_GEN(av,D);
   }
   D = Fp_elldivpol(a4,a6,upowuu(l,v),p);
   if(v==1) return D;
   D1 = Fp_elldivpol(a4,a6,upowuu(l,v-1),p);
   D = FpX_div(D,D1,p);
-  return gerepileupto(av,D);
+  return gc_upto(av,D);
 }
 
 ulong
@@ -837,7 +837,7 @@ EllSplitTors(ulong N, GEN p, GEN T, GEN Badj)
     if(a4==NULL) continue;
     r = EllTorsIsSplit(a4,a6,N,p,d,T,q,q2);
     if(r==d)
-      return gerepilecopy(av,mkvec3(a4,a6,j));
+      return gc_GEN(av,mkvec3(a4,a6,j));
     if(DEBUGLEVEL>=2)
     {
       if(r==0) printf("EllSplitTors: Unsuitable curve.\n");
@@ -887,7 +887,7 @@ EllTorsBasis_lv(GEN a4, GEN a6, GEN A4, ulong l, ulong v, GEN T, GEN p, GEN D)
   gcoeff(M,2,1) = Fq_log(FpXQE_weilpairing(FP,P,lv,A4,T,p),z1,lv,T,p);
   gcoeff(M,1,2) = Fq_log(FpXQE_weilpairing(FQ,Q,lv,A4,T,p),z,lv,T,p);
   gcoeff(M,2,2) = Fq_log(FpXQE_weilpairing(FQ,P,lv,A4,T,p),z1,lv,T,p);
-  return gerepilecopy(av,mkvecn(4,P,Q,z1,gmodulo(M,lv)));
+  return gc_GEN(av,mkvecn(4,P,Q,z1,gmodulo(M,lv)));
 }
 
 GEN
@@ -900,7 +900,7 @@ ZqE_LiftTorsPt(GEN a4, GEN a6, GEN P, GEN D, GEN T, GEN pe, GEN p, long e)
   x = ZpX_ZpXQ_liftroot(D,x,T,p,e);
   y2 = FpEll_y2_from_Fqx(a4,a6,x,T,pe);
   y = gequal0(FpX_red(y2,pe)) ? gen_0 : ZpXQ_sqrtnlift(y2,gen_2,y,T,p,e);
-  return gerepilecopy(av,mkvec2(x,y));
+  return gc_GEN(av,mkvec2(x,y));
 }
 
 GEN
@@ -939,7 +939,7 @@ EllWithTorsBasis(ulong N, GEN T, GEN pe, GEN p, long e, GEN Badj)
     gel(M,i) = gel(B,4);
   }
   M = liftint(chinese1(M));
-  return gerepilecopy(av,mkvecn(5,E,P,Q,z,M));
+  return gc_GEN(av,mkvecn(5,E,P,Q,z,M));
 }
 
 GEN
@@ -996,7 +996,7 @@ Ell_l1(GEN EN, GEN a4, GEN P, GEN T, GEN pe, GEN p, long e)
   c = Ell_l1_c(EN,a4,P,o-1,T,pe,p,e);
   c = ZX_Z_mul(c,utoi(g));
   c = FpX_red(c,pe);
-  return gerepileupto(av,c);
+  return gc_upto(av,c);
 }
 
 GEN
@@ -1035,7 +1035,7 @@ Ell_l1_worker(GEN EN, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e)
     P[1] = x;
     gel(L1y,x) = Ell_l1(EN,a4,P,T,pe,p,e);
   }
-  return gerepileupto(av,L1y);
+  return gc_upto(av,L1y);
 }
 
 GEN
@@ -1109,7 +1109,7 @@ EllMl1(GEN a4, ulong N, GEN P, GEN Q, ulong m, GEN T, GEN pe, GEN p, long e)
       gel(Ml1,workid) = done;
   }
   mt_queue_end(&pt);
-  return gerepileupto(av,Ml1);
+  return gc_upto(av,Ml1);
 }
 
 GEN
@@ -1153,7 +1153,7 @@ GetMl1(ulong N, GEN Pts, GEN PtTags, GEN T, GEN p, long e, GEN zNpref_pows, GEN 
     FP = mkvecsmall2(a*x + c*y, b*x + d*y);
     PtsFrob[i] = zM_coef_mod(PtTags,FP);
   }
-  return gerepilecopy(av,mkvecn(4,gel(E,1),Ml1,PtsFrob,zN));
+  return gc_GEN(av,mkvecn(4,gel(E,1),Ml1,PtsFrob,zN));
 }
 
 /* Divisors */
@@ -1268,7 +1268,7 @@ MRRsubspace(GEN Mqexps, GEN D, GEN B, GEN T, GEN pe, GEN p, long e)
     }
   }
   K = matkerpadic(K,T,pe,p,e);
-  return gerepileupto(av,K);
+  return gc_upto(av,K);
 }
 
 /* permutations */
@@ -1356,7 +1356,7 @@ Perms_orbits_ind(GEN S)
   setlg(Orbs,nOrbs+1);
   setlg(SOrbs,nOrbs+1);
   setlg(lOrbs,nOrbs+1);
-  return gerepilecopy(av,mkvec3(Orbs,SOrbs,lOrbs));
+  return gc_GEN(av,mkvec3(Orbs,SOrbs,lOrbs));
 }
 
 GEN
@@ -1397,7 +1397,7 @@ SubPerms_from_orbits_sup(ulong N, GEN Orbs, GEN SOrbs, GEN lOrbs, GEN I, ulong M
   setlg(Sub,m+1);
   for(i=1;i<nS;i++)
     setlg(gel(SubS,i),m+1);
-  return gerepilecopy(av,mkvec2(Sub,SubS));
+  return gc_GEN(av,mkvec2(Sub,SubS));
 }
 
 GEN
@@ -1438,7 +1438,7 @@ SubPerms_inf(GEN S, ulong M)
     Sub = SubPerms_from_orbits_sup(N,Orbs,SOrbs,lOrbs,I,m);
     if(lg(gel(Sub,1))>M) break;
   }
-  return gerepileupto(av,Sub);
+  return gc_upto(av,Sub);
 }
 
 /* qexp */
@@ -1489,7 +1489,7 @@ E1qexp(GEN v, ulong N, GEN zpows, ulong B, GEN T, GEN pe, GEN p, long e)
     }
   }
 
-  return gerepilecopy(av,E);
+  return gc_GEN(av,E);
 }
 
 GEN
@@ -1523,7 +1523,7 @@ TrE2qexp(GEN vw, ulong N, GEN TH, GEN M, ulong w, GEN zpows, ulong B, GEN T, GEN
     }
   }
 
-  return gerepilecopy(av,E);
+  return gc_GEN(av,E);
 }
 
 /* ModJac */
@@ -1555,7 +1555,7 @@ M2_worker(GEN vw, GEN Ml1, GEN TH, GEN Mpts, GEN T, GEN pe)
       Cs = ZX_add(Cs,ZX_mul(RgM_Coef_mod(Ml1,vM),RgM_Coef_mod(Ml1,wM)));
     }
     Cs = Fq_red(Cs,T,pe);
-    gel(C,s) = gerepileupto(avs,Cs);
+    gel(C,s) = gc_upto(avs,Cs);
   }
   return C;
 }
@@ -1583,7 +1583,7 @@ M2mat(GEN M2gens, GEN Ml1, GEN TH, GEN MPts, GEN T, GEN pe)
     if(done) gel(M2,workid) = done;
   }
   mt_queue_end(&pt);
-  return gerepilecopy(av,M2);
+  return gc_GEN(av,M2);
 }
 
 GEN
@@ -1601,7 +1601,7 @@ FqCSer_mul(GEN A, GEN B, ulong n, GEN T, GEN p)
     for(i=0;i<k;i++)
       Ck = ZX_add(Ck,ZX_mul(gel(A,i+1),gel(B,k+1-i)));
     Ck = Fq_red(Ck,T,p);
-    gel(C,k+1) = gerepileupto(av,Ck);
+    gel(C,k+1) = gc_upto(av,Ck);
   }
   return C;
 }
@@ -1618,7 +1618,7 @@ M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe)
   pageV2  = cgetg(d,t_MAT);
   for(j=1;j<d;j++)
     gel(pageV2,j) = FqCSer_mul(gel(pageV1,gel(V2gens,j)[1]),gel(pageV1,gel(V2gens,j)[2]),sprec,T,pe);
-  return gerepileupto(av,pageV2);
+  return gc_upto(av,pageV2);
 }
 
 GEN
@@ -1985,7 +1985,7 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   gel(J,13) = DivMul(gel(V1,1),V1,T,pe);
   gel(J,16) = PtsFrob;
   gel(J,17) = UseTp ? mkvec(mkvec2(PtsDiamp,gen_0)) : cgetg(1,t_VEC);
-  return gerepilecopy(av,J);
+  return gc_GEN(av,J);
 }
 
 GEN
@@ -2021,7 +2021,7 @@ PicTp(GEN J, GEN W, GEN l)
   }
   W2 = PicMul(J,W2,p,2);
   W3 = PicAdd(J,W1,W2);
-  return gerepileupto(av,W3);
+  return gc_upto(av,W3);
 }
 
 /* mfgalrep */
@@ -2085,7 +2085,7 @@ mfyt(GEN pf, GEN qf, GEN l, GEN coefs)
     if(V[i]==0) continue;
     break;
   }
-  return gerepilecopy(av,mkvec2(gel(Y,i),gel(T,i)));
+  return gc_GEN(av,mkvec2(gel(Y,i),gel(T,i)));
 }
 
 GEN
@@ -2225,7 +2225,7 @@ mfgalrep_bestp(GEN f, GEN l, GEN coefs, GEN prange, long UseTp)
   gel(res1,1) = gcopy(ilN);
   gel(res1,2) = gcopy(H);
   gel(res,2) = i1==2 ? gcopy(listp) : lexsort(listp);
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 long
@@ -2439,7 +2439,7 @@ PicTors_TpEigen(GEN J, GEN l, GEN ap, GEN epsp, GEN chi)
           gel(B,1) = EBT;
           gel(B,2) = FrobMat;
           gel(B,3) = mkvec(DiamMat);
-          return gerepilecopy(av,B);
+          return gc_GEN(av,B);
         }
         if(++iFrob==dB) break;
       }
@@ -2528,5 +2528,5 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     else R = PicTorsGalRep(J,l,chi,0);
     nwatch++;
   } while(R==NULL);
-  return gerepileupto(av,R);
+  return gc_upto(av,R);
 }
