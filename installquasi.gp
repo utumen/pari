@@ -13,3 +13,6 @@ install(period_pol,GGp);
 install(mfperiod,"GDGDGD0,L,p");
 install(treatperpols,GGG);
 install(rationalizeper,Gp);
+install(matatkinlehner,LL);
+install(mfatkineigen,GGL);
+install(mfatkineigens,GG);

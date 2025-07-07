@@ -25,7 +25,25 @@ test(N,k,M=0,fl=0)=
     )
   );
   return(if(fl,RES,[pers,res]));
-}          
+}
+
+test2(mf,f,M=0,fl=0)=
+{
+  my([N,k]=mfparams(mf),mf4=mfinit([N,k]));
+  my(RES=[],res=[],pers=[],P,fper,Fper,r,h,n);
+  forprime(p=2,oo,
+    if(N%p,
+      my(ap=mfcoef(f,p),Tp=mfheckemat(mf4,p));
+      if(#matker(Tp-ap)==1,
+        print("choosing p = ", p);
+        P = if(M, mfperiod([N,k],[p,ap],M), mfperiod([N,k],[p,ap]));
+        [fper,Fper,r,f,F,h,n] = P;
+        pers = [fper[4],Fper[4];fper[3],Fper[3]];
+      )
+    )
+  );
+  return(if(fl,P,[pers,r]));
+}
 
 gammarandom(N,k=0)=
 {
@@ -58,6 +76,7 @@ normalizeres(P,k)=
   [Pm,Pp,om,op,em,ep,r];
 }
 
+/*
 matatkin(N,Q)=
 {
   if(N%Q,error("Q does not divide N"));
@@ -81,16 +100,17 @@ mfatkineigens(mf,f)=
   VQ=vector(lfa,i,lipr[i]^liex[i]);
   VAQ=vector(lfa,i,mfatkineigen(mf,f,VQ[i]));
   [VQ,VAQ]; }
-  
+*/
+
 mfsmallspace(mf,f)=
 {
   my([N,k,chi]=mfparams(f),[VQ,VAQ]=mfatkineigens(mf,f),lx=#VQ);
   forstep(k=2,12,2,
     my(mf4=mfinit([N,k,chi]),K=[],B=mfbasis(mf4));
     for(i=1,lx,
-      my(Q=VQ[i],MQ=mkatkininit(mf4,Q)[2]);
+      my(Q=VQ[i],MQ=mfatkininit(mf4,Q)[2]);
       my(Ki=matker(MQ-VAQ[i]));
-      if(i==1,K=Ki,K=matintersect(K,Ki))4
+      if(i==1,K=Ki,K=matintersect(K,Ki));
     );
     my(lk=#K);
 ); }
