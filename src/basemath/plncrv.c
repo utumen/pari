@@ -2149,7 +2149,7 @@ check_crv_pt(GEN P)
   long n = lg(P);
   if(n>4)
     check_crv_branch(P);
-  if(n<2)
+  if(n<3)
     pari_err_TYPE("check_crv_pt",P);
 }
 
