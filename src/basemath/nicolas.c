@@ -70,7 +70,7 @@ ConvexHullEqn(GEN Pts)
   for(i=1;i<=nU;i++) gel(V,i+nL-1) = gel(U,i);
   H = cgetg(h-1,t_VEC); /* Whole hull, as line equations */
   for(i=1;i<h-1;i++) gel(H,i) = sEqnLineJoin(gel(V,i),gel(V,i+1),0);
-  return gerepileupto(av,H);
+  return gc_upto(av,H);
 }
 
 GEN
@@ -94,7 +94,7 @@ RgXY_Support(GEN f)
     }
   }
   setlg(S,n);
-  return gerepilecopy(av,S);
+  return gc_GEN(av,S);
 }
 
 GEN
@@ -131,7 +131,7 @@ RgXY_NewtonPolygon(GEN f)
     istart = iend; iend = nV;
   }
   setlg(P,nP);
-  return gerepilecopy(av,P);
+  return gc_GEN(av,P);
 }
 
 /* Newton on power series */
@@ -154,7 +154,7 @@ RgXYn_eval(GEN f, GEN a, long x, long y, ulong n)
     if(typ(c)!=t_POL || gvar(c)!=y) c = scalarpol(c,y);
     res = RgX_add(res,c);
   }
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -175,7 +175,7 @@ RgXYn_root0(GEN f, long x, long y, ulong n)
     dz = gvar(dz)==y ? RgXn_div(z,dz,l) : gdiv(z,dz);
     s = gsub(s,dz);
   }
-  return gerepileupto(av,s);
+  return gc_upto(av,s);
 }
 
 /* Polynomials */
@@ -235,7 +235,7 @@ RgX_homogenise(GEN f, GEN z, long D)
   {
     if(D==-1) return gcopy(f);
     F = gmul(f,gpowgs(z,D));
-    return gerepileupto(av,F);
+    return gc_upto(av,F);
   }
   F = gcopy(f);
   d = degree(f);
@@ -244,7 +244,7 @@ RgX_homogenise(GEN f, GEN z, long D)
   {
     gel(F,i+2) = RgX_homogenise(gel(f,i+2),z,D-i);
   }
-  return gerepilecopy(av,F);
+  return gc_GEN(av,F);
 }
 
 GEN
@@ -279,14 +279,14 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   if(degpol(D1)==dG)
   {
     N1 = RgXY_swap(N1,dx-dG,vy);
-    return gerepilecopy(av,N1);
+    return gc_GEN(av,N1);
   }
   D1 = RgX_div(D1,G);
   setvarn(D1,vx);
   R = cgetg(3,t_RFRAC);
   gel(R,1) = RgXY_swap(N1,dx-dG,vy);
   gel(R,2) = D1;
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 GEN
