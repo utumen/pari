@@ -4247,7 +4247,8 @@ crvdiffdiv(GEN C, GEN w, long print, GEN dxdiv)
 {
   check_crv(C);
   check_crv_fn(C,w);
-  check_crv_div(dxdiv);
+  if(dxdiv)
+    check_crv_div(dxdiv);
   GEN D = DiffDiv(C,w,dxdiv);
   if(print)
     DivPrint(C,D,print);
