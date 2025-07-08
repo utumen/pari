@@ -16,3 +16,4 @@ install(rationalizeper,Gp);
 install(matatkinlehner,LL);
 install(mfatkineigen,GGL);
 install(mfatkineigens,GG);
+install(gammarandom,"LD0,L,")

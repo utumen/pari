@@ -679,7 +679,7 @@ findper(GEN fper, long re, GEN cdktp, long* ptnum)
     per = re ? greal(tmp) : gmul(gen_I(), gimag(tmp));
     if (gexpo(per) > -p2) { *ptnum = wt; return per; }
   }
-  return pererr();
+  return NULL;
 }
 
 /* Returns [[Re(fper)/wp, I*Im(fper)/wm, wp, wm],[Re(Fpernew)/ep, I*Im(Fpernew)/wm, ep, em], r] */
@@ -691,20 +691,20 @@ treatperpols(GEN fper, GEN Fper, GEN cdktp)
   GEN tmp, wp, wm, ep, em, r, rp, rm, bnd = greal(Fper), pro;
   if (k <= 0) pari_err_DOMAIN("treatperpols", "k", "<=", gen_0, stoi(k));
   if (odd(k)) pari_err_IMPL("k odd in mfperiod");
-  wp = findper(fper, 1, cdktp, &nump);
-  wm = findper(fper, 0, cdktp, &numm);
+  wp = findper(fper, 1, cdktp, &nump); if (!wp) return NULL;
+  wm = findper(fper, 0, cdktp, &numm); if (!wm) return NULL;
   if (k == 2)
   {
     tmp = polcoef(Fper, 0, vt);
     ep = greal(tmp); em = gmul(gen_I(), gimag(tmp));
-    if (minss(gexpo(ep), gexpo(em)) < -prec/2) return pererr();
+    if (minss(gexpo(ep), gexpo(em)) < -prec/2) return NULL;
     r = gdiv(gsub(gmul(wp, em), gmul(ep, wm)), PiI2(prec));
     tmp = pol_1(vt);
     return mkvec3(mkvec4(tmp, tmp, wp, wm), mkvec4(tmp, tmp, ep, wm), r);
   }
   rp = gdiv(greal(fper), wp); rm = gmul(gen_I(), gdiv(gimag(fper), wm));
-  ep = findper(Fper, 1, cdktp, &nvmp);
-  em = findper(Fper, 0, cdktp, &nvmm);
+  ep = findper(Fper, 1, cdktp, &nvmp); if (!ep) return NULL;
+  em = findper(Fper, 0, cdktp, &nvmm); if (!em) return NULL;
   if (nvmm != numm)
   { em = gdiv(em, polcoef(rm, nvmm, vt)); bnd = gsub(bnd, gmul(em, rm)); }
   if (k == 4)
@@ -715,7 +715,7 @@ treatperpols(GEN fper, GEN Fper, GEN cdktp)
     if (minss(gexpo(ep), gexpo(pro)) < -prec/2)
     {
       ep = proj42(greal(Fper), cdktp); pro = proj42(rp, cdktp);
-      if (minss(gexpo(ep), gexpo(pro)) < -prec/2) pererr();
+      if (minss(gexpo(ep), gexpo(pro)) < -prec/2) return NULL;
     }
     ep = gdiv(ep, pro);
   }
@@ -783,6 +783,17 @@ rationalizeper(GEN f1F1r, long prec)
 }
 
 GEN
+gammarandom(long N, long k)
+{
+  pari_sp av = avma;
+  long a, b, c, d;
+  if (!k) k = itos(genrand(stoi(10))) + 1;
+  c = k*N; a = 0; while(cgcd(a, c) != 1) a = itos(genrand(stoi(c)));
+  (void)cbezout(a, c, &d, &b);
+  return gc_GEN(av, mkvecsmall4(a, -b, c, d));
+}
+
+GEN
 mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
 {
   pari_sp av = avma;
@@ -812,6 +823,7 @@ mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
   fper = period_pol(fserint, M, prec);
   Fper = period_pol(Fserint, M, prec);
   f1F1r = treatperpols(fper, Fper, cdktp);
+  if (!f1F1r) return pererr();
   if (flrat) f1F1r = rationalizeper(f1F1r, prec);
   return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
 }
