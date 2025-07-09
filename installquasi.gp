@@ -1,6 +1,6 @@
 install(mfperiodsgamma,GGGp);
 install(mfatkinker,"GLLD0,L,p");
-install(mfbasisstar,G);
+install(mfbasisstar,GDG);
 install(mfveccoefs,GL);
 install(formmaxord,L);
 install(formmaxordstar,L);
@@ -8,6 +8,7 @@ install(formmaxordstar_i,LL);
 install(formmaxordstarmake,L);
 install(matechelon,G);
 install(forms_without_residues,"LL");
+install(forms_without_residuesstar,"LL");
 install(hecke_matrix,GL);
 install(period_pol,GGp);
 install(mfperiod,"GDGDGD0,L,p");

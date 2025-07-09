@@ -53,7 +53,7 @@ GEN
 mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
 {
   pari_sp av = avma;
-  GEN Nk = mfparams(f), N = gel(Nk, 1), c, d;
+  GEN Nk = mfparams(mf), N = gel(Nk, 1), c, d;
   GEN FS, R, RR, RI;
   long k = itos(gel(Nk, 2));
   if (typ(ga) == t_MAT) { c = gcoeff(ga, 2, 1); d = gcoeff(ga, 2, 2); }
@@ -94,7 +94,7 @@ mfatkinker(GEN mf, long Q, long eps, long fl, long prec)
   long N, lm, lz, i;
   mf = checkMF(mf); Nk = mfparams(mf); N = itos(gel(Nk, 1));
   if (N%Q||cgcd(N/Q,Q) != 1) pari_err(e_MISC,"incorrect Q in mfatkinker");
-  M = mfatkininit(mf, Q, prec);
+  M = gel(mfatkininit(mf, Q, prec), 2);
   cM = content(M); lm = lg(M);
   M = gdiv(M, content(M));
   Z = ZM_ker(gsub(M, gmul(gdivsg(eps, cM), matid(lm - 1))));
@@ -152,14 +152,64 @@ makevQ(long N)
   return vQ;
 }
 
+
 GEN
-mfbasisstar(GEN mf)
+matatkinlehner(long N, long Q)
+{
+  long g, u, v;
+  if (N%Q) pari_err(e_MISC, "Q\nmid N in matatkinlehner");
+  g = cbezout(Q, N/Q, &u, &v);
+  if (g != 1) pari_err(e_MISC, "(Q,N/Q)!=1 in matatkinker");
+  return mkvecsmall4(Q*u, 1, -N*v, Q);
+}
+
+GEN
+mfatkineigen(GEN mf, GEN F, long Q)
 {
   pari_sp av = avma;
-  GEN vQ, vatk;
+  GEN Nk = mfparams(mf), M, J, t, tg, E, tmp;
+  long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2)), prec = DEFAULTPREC;
+  M = matatkinlehner(N, Q);
+  t = gdiv(gen_I(), mppi(prec));
+  J = gaddsg(M[4], gmulsg(M[3], t));
+  tg = gdiv(gaddsg(M[2], gmulsg(M[1], t)), J);
+  E = mfeval(mf, F, mkvec2(t, tg), prec);
+  tmp = gmul(gpowgs(J, -k), gdiv(gel(E, 2), gel(E, 1)));
+  tmp = ground(gmul(gpow(stoi(Q), sstoQ(k, 2), prec), tmp));
+  return gc_upto(av, tmp);
+}
+
+GEN
+mfatkineigens(GEN mf, GEN F)
+{
+  pari_sp av = avma;
+  GEN Nk = mfparams(mf), fa = factoru(itos(gel(Nk, 1)));
+  GEN lipr = gel(fa, 1), liex = gel(fa, 2), VQ, VAQ;
+  long lfa = lg(lipr), i;
+  VQ = cgetg(lfa, t_VECSMALL);
+  VAQ = cgetg(lfa, t_VEC);
+  for (i = 1; i < lfa; i++)
+  {
+    VQ[i] = upowuu(lipr[i], liex[i]);
+    gel(VAQ, i) = mfatkineigen(mf, F, VQ[i]);
+  }
+  return gc_GEN(av, mkvec2(VQ, VAQ));
+}
+
+GEN
+mfbasisstar(GEN mf, GEN F)
+{
+  pari_sp av = avma;
+  GEN vQ, vatk, vqatk;
   long N;
   mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
-  vQ = makevQ(N); vatk = const_vecsmall(lg(vQ) - 1, 1);
+  if (!F)
+  { vQ = makevQ(N); vatk = const_vecsmall(lg(vQ) - 1, 1); }
+  else
+  {
+    vqatk = mfatkineigens(mf, F); vQ = gel(vqatk, 1);
+    vatk = gtovecsmall(gel(vqatk, 2));
+  }
   return gc_upto(av, mfbasisstar_i(mf, vQ, vatk));
 }
 
@@ -197,7 +247,7 @@ formmaxordstar_ii(long N, long vanord, long wt)
   GEN lkern, tmp, B, K;
   long dim = MF_get_dim(mf);
   if (!dim || mfsturm_mf(mf) < vanord) return NULL;
-  B = mfbasisstar(mf); if (lg(B) == 1) return NULL;
+  B = mfbasisstar(mf, NULL); if (lg(B) == 1) return NULL;
   tmp = shallowtrans(mfveccoefs(B, vanord));
   K = ker(shallowtrans(vecsplice(tmp, vanord + 1)));
   if (lg(K) == 1) return NULL;
@@ -826,47 +876,4 @@ mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
   if (!f1F1r) return pererr();
   if (flrat) f1F1r = rationalizeper(f1F1r, prec);
   return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
-}
-
-GEN
-matatkinlehner(long N, long Q)
-{
-  long g, u, v;
-  if (N%Q) pari_err(e_MISC, "Q\nmid N in matatkinlehner");
-  g = cbezout(Q, N/Q, &u, &v);
-  if (g != 1) pari_err(e_MISC, "(Q,N/Q)!=1 in matatkinker");
-  return mkvecsmall4(Q*u, 1, -N*v, Q);
-}
-
-GEN
-mfatkineigen(GEN mf, GEN F, long Q)
-{
-  pari_sp av = avma;
-  GEN Nk = mfparams(F), M, J, t, tg, E, tmp;
-  long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2)), prec = DEFAULTPREC;
-  M = matatkinlehner(N, Q);
-  t = gdiv(gen_I(), mppi(prec));
-  J = gaddsg(M[4], gmulsg(M[3], t));
-  tg = gdiv(gaddsg(M[2], gmulsg(M[1], t)), J);
-  E = mfeval(mf, F, mkvec2(t, tg), prec);
-  tmp = gmul(gpowgs(J, -k), gdiv(gel(E, 2), gel(E, 1)));
-  tmp = ground(gmul(gpow(stoi(Q), sstoQ(k, 2), prec), tmp));
-  return gc_upto(av, tmp);
-}
-
-GEN
-mfatkineigens(GEN mf, GEN F)
-{
-  pari_sp av = avma;
-  GEN Nk = mfparams(F), fa = factoru(itos(gel(Nk, 1)));
-  GEN lipr = gel(fa, 1), liex = gel(fa, 2), VQ, VAQ;
-  long lfa = lg(lipr), i;
-  VQ = cgetg(lfa, t_VECSMALL);
-  VAQ = cgetg(lfa, t_VEC);
-  for (i = 1; i < lfa; i++)
-  {
-    VQ[i] = upowuu(lipr[i], liex[i]);
-    gel(VAQ, i) = mfatkineigen(mf, F, VQ[i]);
-  }
-  return gc_GEN(av, mkvec2(VQ, VAQ));
 }
