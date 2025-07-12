@@ -1,6 +1,37 @@
 Function: crvzeta
 Section: curves
-C-Name: CrvZeta
+C-Name: crvzeta
 Prototype: GDGD0,L,
-Help: crvzeta(C,{P},{flag=0}): Zeta function of the curve C defined over a finite field of size q, or of the mod P reduction of C if P is provided. The meaning of flag is as follows: if flag=1, we return the zeta function as the full rational fraction L(x)/((1-x)*(1-q*x)); if flag is zero, we merely return the reciprocal polynomial of L(x), which is a monic polynomial of degree 2g whose constant term is q^{2*g} and whose complex roots all have absolute value sqrt(q), where g is the genus of C.
-Doc: TODO
+Help: crvzeta(C,{P},{frac=0}): Zeta function of the curve C.
+Doc: Let $C$ be a curve of genus $g$, and let $K$ be the ground field of $C$.
+
+ \item If $K$ is finite, returns the zeta function of $C/K$.
+ In this case, the parameter \kbd{P} must not be provided.
+
+ \item If $K$ is $\Q$ or a number field, the parameter \kbd{P} must be a
+ prime of $K$, and we obtain the zeta function of the mod $P$ reduction of $C$.
+ If $C$ has bad reduction at $P$, or if this reduction cannot be computed,
+ the sentinel value $0$ is returned.
+
+ Other ground fields $K$ are not supported.
+
+ If \kbd{frac}$!=0$, the output is the full Zeta function as a rational fraction
+ $Z(C,x) = \dfrac{P(x)}{(1-x)(1-qx)}$ where
+ $P(x) = \det(1-x{\rm Frob} \, \vert \, {\rm Jac}(C)) \in \Z[x]$
+ has degree $2g$, leading coefficient $q^{2g}$, and constant term $1$,
+ and $q$ is the size of the residue field.
+
+ If \kbd{frac}$=0$, only returns the L-factor of $C$, that is to say the
+ \emph{reverse} of the numerator $P(x)$, which is a monic polynomial in $\Z[x]$
+ of degree $2g$ with constant term $q^{2g}$.
+
+ \bprog
+ ? C=crvinit(x^4+y^4+x*y,t,a);
+ ? crvzeta(C,5)
+ % = x^4 + 10*x^2 + 25
+ ? crvzeta(C,5,1)
+ % = (25*x^4 + 10*x^2 + 1)/(5*x^2 - 6*x + 1)
+ ? C5=crvred(C,5);
+ ? crvzeta(C5)
+ % = x^4 + 10*x^2 + 25
+ @eprog
