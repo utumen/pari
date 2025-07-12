@@ -6986,7 +6986,7 @@ GEN crvdiffdiv(GEN C, GEN w, long prec, GEN Ddx);
 GEN crvdiffresidue(GEN C, GEN w, GEN P);
 GEN crvdiffresiduediv(GEN C, GEN w);
 long crvdivdeg(GEN C, GEN D);
-GEN CrvZeta(GEN C, GEN P, long flag);
+GEN crvzeta(GEN C, GEN P, long frac);
 GEN Crvh(GEN C, GEN P);
 GEN crvtorsbound(GEN C, long effort, long skipconjs);
 GEN crvdivisprincipal(GEN C, GEN D);

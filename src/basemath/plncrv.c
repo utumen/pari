@@ -4791,6 +4791,40 @@ CrvZeta(GEN C, GEN p, long frac)
 }
 
 GEN
+crvzeta(GEN C, GEN p, long frac)
+{
+  check_crv(C);
+  switch(CrvK_GetType(CrvGetK(C),NULL))
+  {
+    case FIELD_Q:
+      if(p)
+      {
+        if(typ(p)==t_INT)
+          break;
+        pari_err_TYPE("crvzeta",p);
+      }
+      else
+        pari_err_DOMAIN("crvzeta","P","=",gen_0,gen_0);
+    case FIELD_NF:
+      if(p)
+      {
+        checkprid(p);
+        break;
+      }
+      else
+        pari_err_DOMAIN("crvzeta","P","=",gen_0,gen_0);
+    case FIELD_Fp:
+    case FIELD_Fq:
+      if(p)
+        pari_err_DOMAIN("crvzeta","P","!=",gen_0,p);
+      break;
+    default:
+      pari_err_DOMAIN("crvzeta","K","!=",strtoGENstr("finite field or a number field"),CrvGetK(C));
+  }
+  return CrvZeta(C,p,frac);
+}
+
+GEN
 CrvZeta_Basechange(GEN L, ulong d)
 {
   pari_sp av = avma;
