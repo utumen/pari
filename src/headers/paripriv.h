@@ -947,6 +947,7 @@ GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, 
 GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
 GEN VecExtend1_shallow(GEN V, GEN X);
 GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B);
+GEN CrvZeta(GEN C, GEN P, long frac);
 GEN ZXY_disc_1(GEN A, GEN F, ulong var);
 GEN CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a);
 ulong CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l, long Fq);
