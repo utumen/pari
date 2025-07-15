@@ -3516,6 +3516,7 @@ GEN     thetanullk(GEN q, long k, long prec);
 long    sp2g_nb_fundamental(long g);
 GEN     sp2g_fundamental(long j, long g);
 GEN     siegel_transform(GEN mat, GEN tau);
+GEN     siegel_sqrtdet(GEN tau, long prec);
 GEN     sp2g_reduce(GEN tau, long prec);
 GEN     sp2g_decompose(GEN mat);
 GEN     sp2g_theta_transform(GEN mat);

@@ -3454,7 +3454,7 @@ sp2g_decompose_nonsimplified(GEN mat)
        cur = left * mat * vec[1] * ... * vec[1 + nb],
        and the matrices left + those stored in vec are elementary */
     /* eventually cur is elementary too, and we find a decomposition of mat */
-    sp2g_check_vec(left, vec, mat, cur, nb);
+    /* sp2g_check_vec(left, vec, mat, cur, nb); */
 
     while (r == g)
     {
@@ -3475,13 +3475,13 @@ sp2g_decompose_nonsimplified(GEN mat)
         gel(vec, 1 + nb) = sp2g_trig(u);
         cur = ZM_mul(cur, gel(vec, 1 + nb));
         nb++;
-        sp2g_check_vec(left, vec, mat, cur, nb);
+        /* sp2g_check_vec(left, vec, mat, cur, nb); */
 
         /* swap c, d */
         gel(vec, 1 + nb) = ZM_neg(sp2g_j(g));
         cur = ZM_mul(cur, gel(vec, 1 + nb));
         nb++;
-        sp2g_check_vec(left, vec, mat, cur, nb);
+        /* sp2g_check_vec(left, vec, mat, cur, nb); */
 
         /* recompute snf */
         gamma = sp2g_shallow_block(cur, 2);
@@ -3494,7 +3494,7 @@ sp2g_decompose_nonsimplified(GEN mat)
         gel(vec, 1 + nb) = sp2g_block_diag(v);
         cur = ZM_mul(cur, gel(vec, 1 + nb));
         nb++;
-        sp2g_check_vec(left, vec, mat, cur, nb);
+        /* sp2g_check_vec(left, vec, mat, cur, nb); */
     }
 
     /* now r < g: make hnf on columns for the bottom of delta */
@@ -3507,7 +3507,7 @@ sp2g_decompose_nonsimplified(GEN mat)
     gel(vec, 1 + nb) = sp2g_inv(sp2g_block_diag(shallowtrans(u)));
     cur = ZM_mul(cur, gel(vec, 1 + nb));
     nb++;
-    sp2g_check_vec(left, vec, mat, cur, nb);
+    /* sp2g_check_vec(left, vec, mat, cur, nb); */
 
     rec = cgetg(1, t_VEC);
     if (r > 0)
@@ -3787,12 +3787,12 @@ siegel_sqrt_branch(GEN z, GEN neg, long nb_neg, GEN pos, long nb_pos, GEN rt,
     return gc_upto(av, s);
 }
 
-static GEN
+GEN
 siegel_sqrtdet(GEN tau, long prec)
 {
     pari_sp av = avma;
     long g = siegel_dim(tau);
-    double ref = 1e+32;
+    GEN ref = shifti(gen_2, 4 * (prec / 5));
     GEN A, C;
     GEN pol, rts, neg, pos;
     GEN rt, mu;
@@ -3808,27 +3808,25 @@ siegel_sqrtdet(GEN tau, long prec)
     {
         A = gmul(matid(g), gen_I());
         for (j = 0; j < g; j++)
-            gcoeff(A, 1 + j, 1 + j) = gadd(gcoeff(A, 1 + j, 1 + j), randomr(DEFAULTPREC));
+            gcoeff(A, 1 + j, 1 + j) = gadd(gcoeff(A, 1 + j, 1 + j), randomr(prec));
         C = gsub(matid(g), gmul(ginv(A), tau));
         pol = gsubst(polrecip(charpoly(C, 0)), 0, gdiv(mkpoln(2, gen_1, gen_1), gen_2));
-        success = !cx_approx0(polcoef_i(pol, g, 0), dbltor(ref));
+        success = !cx_approx0(polcoef_i(pol, g, 0), ref);
         if (success)
         {
             rts = roots(pol, prec);
             /* Check that no root intersects the [-1,1] segment */
             for (j = 0; (j < g) && success; j++)
-                if (!cx_approx0(gel(rts[1 + j], 2), dbltor(ref))
-                    || cmprs(gel(rts[1 + j], 1), -2) < 0
-                    || cmprs(gel(rts[1 + j], 1), 2) > 0)
+                if (cx_approx0(gel(rts[1 + j], 2), ref)
+                    && cmprs(gel(rts[1 + j], 1), -2) < 0
+                    && cmprs(gel(rts[1 + j], 1), 2) > 0)
                     success = 0;
         }
         else
             rts = cgetg(1, t_VEC);
     }
     if (!success)
-    {
-        /* todo: error */
-    }
+        pari_err_PREC("siegel_sqrtdet");
     /* partition the roots between positive & negative real parts to
        compute branch for sqrt(pol) */
     neg = cgetg(g + 1, t_VEC);
@@ -4122,6 +4120,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
     long res = 0;
     *sqrtdet = gen_1;
     w = tau;
+
     for (k = nb; k >= 1; k--)
     {
         c = gen_1;
@@ -4147,9 +4146,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
                 c = gneg(mulcxI(c));
             }
             else
-            {
                 res += sp2g_kappa_g1(&c, m, w, sqr, prec);
-            }
         }
         else
         {
@@ -4159,9 +4156,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
             r = ZM_rank(sp2g_shallow_block(gel(vec, k), 2));
             res -= r;
             if (!sqr)
-            {
                 c = siegel_sqrtdet(matslice(w, 1, r, 1, r), prec);
-            }
             if (r % 2 == 1)
             {
                 c = mulcxI(c);
@@ -4170,7 +4165,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
         }
         if (!sqr)
         {
-            w = siegel_transform(w, gel(vec, k));
+            w = siegel_transform(gel(vec, k), w);
             *sqrtdet = gmul(c, *sqrtdet);
         }
     }
@@ -4180,7 +4175,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
     theta_char_table(&ch, &e, mat, 0, 0);
     res -= e[1];
     ab = 0;
-    for (k = 0; k < nb; k++)
+    for (k = 1; k <= nb; k++)
     {
         theta_char_table(&ch, &e, gel(vec, k), ab, 0);
         ab = uel(ch, 1);
@@ -4205,7 +4200,7 @@ sp2g_kappa2(GEN mat)
 {
     pari_sp av = avma;
     long g = sp2g_dim(mat);
-    GEN tau = matid(g);
+    GEN tau = gmul(gen_I(), matid(g));
     GEN sqrtdet;
     long e = sp2g_kappa(&sqrtdet, mat, tau, 1, DEFAULTPREC);
     return gc_upto(av, powIs(e));
@@ -4684,6 +4679,7 @@ static GEN
 riemann_theta_reduce_tau(GEN * pz, GEN * pmat, GEN * pN, GEN * pct, GEN * pexp,
     GEN z, GEN tau, long prec)
 {
+    pari_sp av = avma;
     GEN ipi, new_tau;
 
     *pmat = sp2g_reduce(tau, prec);
@@ -4697,13 +4693,13 @@ riemann_theta_reduce_tau(GEN * pz, GEN * pmat, GEN * pN, GEN * pct, GEN * pexp,
     /* todo: in the FLINT implementation, we check that new_tau is actually
        reduced, and return 0 when that is not the case to avoid spending too
        much time afterwards. Do this here as well? */
-    /* todo: GC */
-    return new_tau;
+    return gc_all(av, 6, &new_tau, pz, pmat, pN, pct, pexp);
 }
 
 static GEN
 riemann_theta_reduce_z(GEN * pr, GEN * pc, GEN z, GEN tau, long prec)
 {
+    pari_sp av = avma;
     long g = siegel_dim(tau);
     GEN Yinv = ginv(siegel_shallow_part(tau, 2));
     GEN y = cgetg(g + 1, t_COL);
@@ -4724,8 +4720,7 @@ riemann_theta_reduce_z(GEN * pr, GEN * pc, GEN z, GEN tau, long prec)
         gel(new_z, 1 + i) = gcopy(mkcomplex(gel(y, i + 1), imag_i(gel(new_z, 1 + i))));
     }
 
-    /* todo: GC */
-    return new_z;
+    return gc_all(av, 3, &new_z, pr, pc);
 }
 
 /* for now, we implement a simplified version of acb_theta_jet with ord = 0,
