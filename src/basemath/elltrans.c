@@ -3867,6 +3867,7 @@ theta_char_bit(ulong ab, long j, long n)
 static void
 theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
 {
+    pari_sp av = avma;
     long g = sp2g_dim(mat);
     long n2 = 1UL << (2 * g);
     long start = (all ? 0 : ab);
@@ -3874,6 +3875,7 @@ theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
     GEN a, b, c, d, cdt, abt, mat_tp, diags, alphabeta, alpha, beta, eps;
     GEN ch, e;
     long i;
+
     *pch = cgetg(1 + end - start, t_VECSMALL);
     *pe = cgetg(1 + end - start, t_VECSMALL);
     ch = *pch;
@@ -3893,12 +3895,12 @@ theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
     for (i = 0; i < g; i++)
     {
         gel(diags, i + 1) = gneg(gcoeff(cdt, i + 1, i + 1));
-        gel(diags, g + i + 1) = gneg(gcoeff(abt, g + i + 1, g + i + 1));
+        gel(diags, g + i + 1) = gneg(gcoeff(abt, i + 1, i + 1));
     }
 
     for (ab = start; ab < end; ab++)
     {
-        ch[ab - start] = 0;
+        ch[1 + ab - start] = 0;
 
         /* Turn ab into a 2g x 1 fmpz matrix, set alphabeta = diags + ab */
         for (i = 0; i < 2 * g; i++)
@@ -3917,8 +3919,8 @@ theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
         /* Convert alphabeta mod 2 to ulong */
         for (i = 0; i < 2 * g; i++)
         {
-            ch[ab - start] = ch[ab - start] << 1;
-            ch[ab - start] += Mod2(gel(alphabeta, 1 + i));
+            ch[1 + ab - start] = ch[1 + ab - start] << 1;
+            ch[1 + ab - start] += Mod2(gel(alphabeta, 1 + i));
         }
         /* Adjust sign of eps and reduce mod 8 */
         for (i = 0; i < g; i++)
@@ -3929,9 +3931,10 @@ theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
                 eps = gadd(eps, stoi(4));
             }
         }
-        e[ab - start] = Mod8(eps);
+        e[1 + ab - start] = Mod8(eps);
     }
-    /* todo: GC */
+
+    gc_all(av, 2, pch, pe);
 }
 
 GEN
@@ -3942,7 +3945,6 @@ sp2g_theta_transform(GEN mat)
     theta_char_table(&ch, &e, mat, 0, 1);
     return gc_GEN(av, mkvec2(ch, e));
 }
-
 
 static long
 theta_g1_epsilon_arg(GEN a, GEN b, GEN c, GEN d)
