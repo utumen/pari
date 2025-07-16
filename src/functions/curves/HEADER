@@ -4,5 +4,14 @@ Section: curves
 Doc:
  \section{General algebraic curves}
 
- TODO
+ TODO:
 
+ \item plane curve, normal curve, genus
+
+ \item branches, points and their representation
+
+ \item divisors, degree and their representation
+
+ \item functions, degree, divisor and their representation
+
+ \item \dots

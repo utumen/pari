@@ -2781,7 +2781,7 @@ DivDeg(GEN C, GEN D)
 long
 crvdivdeg(GEN C, GEN D)
 {
-  check_crv(C);
+  check_crv(C); //FIXME checked twice
   check_crv_div(D);
   return DivDeg(C,D);
 }

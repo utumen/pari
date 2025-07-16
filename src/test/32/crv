@@ -32,6 +32,7 @@ Regular points at infinity:
 
 No singularities
 
+1
 g over F13
 genus 2
 1
@@ -55,6 +56,7 @@ one variable
 1
 line
 genus 0
+1
 1
 1
 wild ramification
@@ -100,4 +102,22 @@ bad inputs
   ***   at top-level: crvfndiv(Cf,f^2+(x-2*y^2)*f)
   ***                 ^----------------------------
   *** crvfndiv: domain error in FnDiv: f = 0
+  ***   at top-level: crvdivdeg(Cf,[[0,0],1])
+  ***                 ^-----------------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_VEC).
+  ***   at top-level: crvdivdeg(Cf,[]~)
+  ***                 ^-----------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_COL).
+  ***   at top-level: crvdivdeg(Cf,[;])
+  ***                 ^-----------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_MAT).
+  ***   at top-level: crvdivdeg(Cf,Mat([[0,1]]))
+  ***                 ^--------------------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_MAT).
+  ***   at top-level: crvdivdeg(Cf,matrix(0,1))
+  ***                 ^-------------------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_MAT).
+  ***   at top-level: crvdivdeg(Cf,matrix(0,3))
+  ***                 ^-------------------------
+  *** crvdivdeg: incorrect type in check_crv_div (t_MAT).
 Total time spent: 182
