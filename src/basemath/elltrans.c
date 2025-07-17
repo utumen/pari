@@ -2933,18 +2933,6 @@ siegel_dim(GEN tau)
 }
 
 static GEN
-siegel_shallow_part(GEN tau, long n)
-{
-    long g = siegel_dim(tau);
-    long i, j;
-    GEN res = zeromatcopy(g, g);
-    for (i = 0; i < g; i++)
-        for (j = 0; j < g; j++)
-            gcoeff(res, 1 + i, 1 + j) = gel(gcoeff(tau, 1 + i, 1 + j), n);
-    return res;
-}
-
-static GEN
 siegel_cplx(GEN c, long prec)
 {
     c = gtofp(c, prec);
@@ -2985,9 +2973,9 @@ siegel_check(GEN tau, long prec)
                     gsprintf("symmetric"), tau);
             }
         }
-    if (!gequalgs(gel(qfsign(siegel_shallow_part(res, 2)), 1), g))
+    if (!gequalgs(gel(qfsign(imag_i(res)), 1), g))
     {
-        pari_err_DOMAIN("siege_check", "imaginary part", "is not",
+        pari_err_DOMAIN("siegel_check", "imaginary part", "is not",
             gsprintf("positive definite"), tau);
     }
     return gc_GEN(av, res);
@@ -3043,12 +3031,12 @@ sp2g_reduce(GEN tau, long prec)
            source code in acb_siegel_reduce */
         w = siegel_transform(mat, tau);
         /* reduce imaginary part */
-        m = sp2g_block_diag(shallowtrans(lllgram(siegel_shallow_part(w, 2))));
+        m = sp2g_block_diag(shallowtrans(lllgram(imag_i(w))));
         w = siegel_transform(m, w);
         mat = ZM_mul(m, mat);
         /* reduce real part */
         m = matid(2 * g);
-        re = siegel_shallow_part(w, 1);
+        re = real_i(w);
         for (i = 0; i < g; i++)
             for (j = i; j < g; j++)
             {
@@ -3226,8 +3214,8 @@ theta_char_table(GEN * pch, GEN * pe, GEN mat, ulong ab, int all)
         eps = gsub(eps, RgV_dotproduct(RgM_RgC_mul(b, alpha), RgM_RgC_mul(d, alpha)));
         eps = gsub(eps, RgV_dotproduct(RgM_RgC_mul(a, beta), RgM_RgC_mul(c, beta)));
         eps = gadd(eps, gmul(gen_2,
-                RgV_dotproduct(vecslice(diags, g + 1, 2 * g),
-                    gsub(RgM_RgC_mul(d, alpha), RgM_RgC_mul(c, beta)))));
+                gneg(RgV_dotproduct(vecslice(diags, g + 1, 2 * g),
+                        gsub(RgM_RgC_mul(d, alpha), RgM_RgC_mul(c, beta))))));
 
         /* Convert alphabeta mod 2 to ulong */
         for (i = 0; i < 2 * g; i++)
@@ -3496,7 +3484,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
         ab = uel(ch, 1);
         res += e[1];
     }
-    gc_upto(av, *sqrtdet);
+    gc_all(av, 1, sqrtdet);
     return res;
 }
 
@@ -3599,7 +3587,7 @@ agm_mul(GEN v0, GEN v, GEN d0, GEN d, long g, long prec)
   w  = Hadamard(gprec_w(v,hprec));
   for (i = 1; i <= n; i++)
     gel(w,i) = gmul(gel(w,i), gel(w0,i));
-  return gc_upto(av, gprec_w(gmul2n(Hadamard(w), -g), prec));
+  return gc_upto(av, gprec(gmul2n(Hadamard(w), -g), prec));
 }
 
 static GEN
@@ -4004,6 +3992,7 @@ riemann_theta_reduce_tau(GEN * pz, GEN * pmat, GEN * pN, GEN * pct, GEN * pexp,
     *pmat = sp2g_reduce(tau, prec);
     *pct = shallowtrans(ginv(siegel_cocycle(*pmat, tau)));
     new_tau = siegel_transform(*pmat, tau);
+    *pmat = sp2g_inv(*pmat);
     ipi = gdiv(PiI2(prec), gen_2);
     *pN = gmul(ipi, gmul(sp2g_shallow_block(*pmat, 2), *pct));
     *pz = RgM_RgC_mul(*pct, z);
@@ -4020,7 +4009,7 @@ riemann_theta_reduce_z(GEN * pr, GEN * pc, GEN z, GEN tau, long prec)
 {
     pari_sp av = avma;
     long g = siegel_dim(tau);
-    GEN Yinv = ginv(siegel_shallow_part(tau, 2));
+    GEN Yinv = ginv(gimag(tau));
     GEN y = cgetg(g + 1, t_COL);
     GEN new_z;
     long i;
@@ -4071,10 +4060,10 @@ riemann_theta(GEN z, GEN tau, long prec)
     res = cgetg(1 + nbth, t_VEC);
     for (i = 0; i < nbth; i++)
     {
-        t = gmul(sqrtdet, gel(units, 1 + (kappa + e[1 + i]) % nbu));
-        gel(res, 1 + i) = gmul(t, gel(aux, uel(ch, i)));
+        t = gmul(sqrtdet, gel(units, 1 + umodsu(kappa + e[1 + i], nbu)));
+        gel(res, 1 + i) = gmul(t, gel(aux, 1 + ch[1 + i]));
     }
-    res = gmul(res, expIPiC(qfeval(N, z), prec));
+    res = gmul(res, gexp(qfeval(N, z), prec));
     return gc_upto(av, res);
 }
 
