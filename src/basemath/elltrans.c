@@ -4525,8 +4525,9 @@ setup(GEN z, GEN tau, long m, GEN dist_0, GEN dist_z)
     roots_z = setup_1(z1, tau1, m, dist_z, epsilon, prec);
     s_z = !!roots_z;
     s_0 = s_z && s_0;
-  } else
-    roots_z = cgetg(1,t_VEC);
+  }
+  else
+    roots_z = roots_0;
   if (s_0)
     return(mkvec5(gen_1, zerocol(g), epsilon, roots_0, roots_z));
 
@@ -4545,8 +4546,9 @@ setup(GEN z, GEN tau, long m, GEN dist_0, GEN dist_z)
       roots_z = setup_2(z1, t, tau1, m, dist_z, epsilon, prec);
       s_z = !! roots_z;
       s_0 = s_z && s_0;
-    } else
-      roots_z = cgetg(1,t_VEC);
+    }
+    else
+      roots_z = roots_0;
     if (s_0)
       return mkvec5(gen_2, t, epsilon, roots_0, roots_z);
     epsilon = gmul2n(epsilon, -20);
@@ -4561,7 +4563,7 @@ riemann_theta_no_reduction(GEN z, GEN tau, long prec)
 {
   pari_sp av = avma;
   GEN stp, t, epsilon, roots_0, roots_z, dist_0, dist_z, th_z = gen_0,
-     next_th_0, c, taup, zp;
+      next_th_0, c, taup, zp;
   long m, hprec, k, a, b, g = lg(tau)-1, n = 1UL<<g;
   if (typ(z)!=t_COL) pari_err_TYPE("riemann_theta",z);
   if (typ(tau)!=t_MAT) pari_err_TYPE("riemann_theta",tau);
@@ -4573,11 +4575,10 @@ riemann_theta_no_reduction(GEN z, GEN tau, long prec)
   dist_0 = distances(zerocol(g), tau, prec);
   if (!gequal0(imag_i(z)))
     dist_z = distances(z, tau, prec);
-  else if (!gequal0(z))
-    dist_z = dist_0;
   else
-    dist_z = gen_0;
+    dist_z = dist_0;
   stp = setup(z, tau, m, dist_0, dist_z);
+
   t = gel(stp,2);
   epsilon = gel(stp,3);
   roots_0 = gel(stp,4);
@@ -4591,32 +4592,25 @@ riemann_theta_no_reduction(GEN z, GEN tau, long prec)
     GEN roots_z_1;
     GEN th_0 = sum_thetatilde_a0(zerocol(g), gmul2n(taup,m), gmul2n(dist_0,m), prec);
     if (!gequal0(z))
-    {
       th_z = sum_thetatilde_a0(gmul2n(zp,m), gmul2n(taup,m), gmul2n(dist_z,m),prec);
-      for (k = 1;  k < m; k++)
-      {
-        GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
-        GEN dist_z_mk1 = gmul2n(dist_z, m - k + 1);
-        GEN roots_0_mk1 = gel(roots_0,m - k + 1);
-        GEN roots_z_mk1 = gel(roots_z,m - k + 1);
+    for (k = 1;  k < m; k++)
+    {
+      GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
+      GEN dist_z_mk1 = gmul2n(dist_z, m - k + 1);
+      GEN roots_0_mk1 = gel(roots_0,m - k + 1);
+      GEN roots_z_mk1 = gel(roots_z,m - k + 1);
+      if (!gequal0(z))
         th_z = agm_mul(th_0, th_z, dist_0_mk1, dist_z_mk1, g, prec);
-        th_0 = agm_mul(th_0, th_0, dist_0_mk1, dist_0_mk1, g, prec);
-        for (a = 1; a <= n; a++)
-        {
-          gel(th_0,a) = agm_nearest_root(gel(th_0,a), gel(roots_0_mk1,a), NULL, prec);
+      th_0 = agm_mul(th_0, th_0, dist_0_mk1, dist_0_mk1, g, prec);
+      for (a = 1; a <= n; a++)
+      {
+        gel(th_0,a) = agm_nearest_root(gel(th_0,a), gel(roots_0_mk1,a), NULL, prec);
+        if (!gequal0(z))
           gel(th_z,a) = agm_nearest_root(gel(th_z,a), gel(roots_z_mk1,a), NULL, prec);
-        }
       }
     }
-    else
-      for (k = 1;  k < m; k++)
-      {
-        GEN dist_0_mk1 = gmul2n(dist_0, m - k + 1);
-        GEN roots_0_mk1 = gel(roots_0,m - k + 1);
-        th_0 = agm_mul(th_0, th_0, dist_0_mk1, dist_0_mk1, g, prec);
-        for (a = 1; a <= n; a++)
-          gel(th_0,a) = agm_nearest_root(gel(th_0,a), gel(roots_0_mk1,a), NULL, prec);
-      }
+    if (gequal0(z))
+        th_z = th_0;
     th_z = agm_mul_all(th_0, th_z, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
     roots_z_1 = gel(roots_z,1);
     for (a = 0; a < n; a++)
@@ -4663,13 +4657,23 @@ riemann_theta_no_reduction(GEN z, GEN tau, long prec)
         gel(th_0,a) = gdiv(gel(th_0,a), gel(th_0_2t,a));
       }
     }
+    if (gequal0(z))
+    {
+      th_z_t = th_0_t;
+      th_z_2t = th_0_2t;
+    }
     th_z    = agm_mul_all(th_0_t, th_z_t, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
     th_z_2t = agm_mul_all(th_0, th_z_2t, gmul2n(dist_0,1), gmul2n(dist_z,1), g, prec);
-    for (a = 1; a <= (n<<g); a++)
-    {
-      gel(th_z_2t,a) = agm_nearest_root(gel(th_z_2t,a), gmael(roots_z,1,a), NULL, prec);
-      gel(th_z,a) = gdiv(gel(th_z,a), gel(th_z_2t,a));
-    }
+    for (a = 0; a < n; a++)
+      for (b = 0; b < n; b++)
+        if (gequal0(z) && thuemorseu(a&b))
+          gel(th_z,1 + (a<<g) + b) = gen_0;
+        else
+        {
+          gel(th_z_2t, 1 + (a<<g) + b) = agm_nearest_root(gel(th_z_2t, 1 + (a<<g) + b),
+            gmael(roots_z,1, 1 + (a<<g) + b), NULL, prec);
+          gel(th_z, 1 + (a<<g) + b) = gdiv(gel(th_z, 1 + (a<<g) + b), gel(th_z_2t, 1 + (a<<g) + b));
+        }
   }
   c  = gexp(gmul(mppi(prec), qfeval(RgM_inv(imag_i(tau)), imag_i(z))), prec);
   return gc_upto(av, gmul(th_z, c));
