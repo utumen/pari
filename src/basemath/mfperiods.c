@@ -70,6 +70,7 @@ mfperiodsgamma(GEN mf, GEN f, GEN ga, long prec)
   return gc_GEN(av, mkvec2(RI, RR));
 }
 
+/* Include if patch lim/40 not included */
 #if 0
 GEN
 mymfatkininit(GEN mf, long Q, long flag, long prec)
@@ -110,26 +111,49 @@ mfatkinker(GEN mf, long Q, long eps, long fl, long prec)
 GEN
 mfveccoefs(GEN B, long m)
 {
-  pari_sp av = avma;
   GEN M;
   long lB = lg(B), j;
   M = cgetg(lB, t_MAT);
   for (j = 1; j < lB; j++)
     gel(M, j) = shallowtrans(mfcoefs(gel(B, j), m, 1));
-  return gc_upto(av, M);
+  return M;
+}
+
+long
+matsturm(GEN M)
+{
+  pari_sp av = avma;
+  long d = lg(M) - 1, lim, st;
+  if (d == 0 || typ(M) != t_MAT) pari_err_TYPE("matsturm", M);
+  lim = lg(gel(M, 1)) - 1;
+  for (st = d; st <= lim; st++)
+  {
+    long r = rank(matslice(M, 1, st, 1, d));
+    if (r == d) return gc_long(av, st - 1);
+  }
+  pari_err(e_MISC, "not enough coefs in matsturm");
+  return 0; /* LCOV_EXCL_LINE */
+}
+
+long
+mfpartsturm(GEN B, long stfull)
+{
+  pari_sp av = avma;
+  GEN R = mfveccoefs(B, stfull);
+  return gc_long(av, matsturm(R));
 }
 
 /* vQ is the vecsmall of p_i^e_i and vatk is a vecsmall of +-1
    corresponding to the desired Atkin-Lehner eigenvalues for p_i^e_i */
 static GEN
-mfbasisstar_i(GEN mf, GEN vQ, GEN vatk)
+mfbasisstar_i(GEN mf, GEN vqatk)
 {
   long i;
-  GEN Z = NULL , B, BR;
+  GEN Z = NULL , B, BR, vQ = gel(vqatk, 1), vatk = gel(vqatk, 2);
   B = mfbasis(mf, 4);
   for (i = 1; i < lg(vQ); i++)
   {
-    GEN ZQ = mfatkinker(mf, vQ[i], vatk[i], 0, MEDDEFAULTPREC);
+    GEN ZQ = mfatkinker(mf, vQ[i], itos(gel(vatk, i)), 0, MEDDEFAULTPREC);
     Z = i == 1 ? ZQ : intersect(Z, ZQ);
   }
   if (Z)
@@ -200,17 +224,16 @@ GEN
 mfbasisstar(GEN mf, GEN F)
 {
   pari_sp av = avma;
-  GEN vQ, vatk, vqatk;
+  GEN vqatk;
   long N;
   mf = checkMF(mf); N = itos(gel(mfparams(mf), 1));
   if (!F)
-  { vQ = makevQ(N); vatk = const_vecsmall(lg(vQ) - 1, 1); }
-  else
   {
-    vqatk = mfatkineigens(mf, F); vQ = gel(vqatk, 1);
-    vatk = gtovecsmall(gel(vqatk, 2));
+    GEN vQ = makevQ(N);
+    vqatk = mkvec2(vQ, const_vec(lg(vQ) - 1, gen_1));
   }
-  return gc_upto(av, mfbasisstar_i(mf, vQ, vatk));
+  else vqatk = mfatkineigens(mf, F);
+  return gc_upto(av, mfbasisstar_i(mf, vqatk));
 }
 
 /************************************************************************/
@@ -472,34 +495,39 @@ forms_without_residues(long N, long k)
 }
 
 GEN
-forms_without_residuesstar(long N, long k)
+forms_without_residuesstar(GEN F)
 {
   pari_sp ltop = avma;
-  GEN h;
-  long dim = itou(mfdim(mkvec2s(N, k), 1)), expected_dim = dim << 1;
-  long wth, vanordh, n;
-  if (!dim) return gen_0;
+  GEN h, Nk = mfparams(F), B0, mf0, vqatk;
+  long N = itou(gel(Nk, 1)), k = itou(gel(Nk, 2));
+  /*  long dim = itou(mfdim(mkvec2s(N, k), 1)), expected_dim = dim << 1; */
+  long wth, vanordh, n, dim, expected_dim;
+  mf0 = mfinit(mkvec2s(N, k), 1);
+  B0 = mfbasisstar(mf0, F);
+  dim = lg(B0) - 1; if (!dim) return gen_0;
   expected_dim = dim << 1;
   h = formmaxordstar(N);
   wth = itou(gel(mfparams(h), 2));
   vanordh = itos(mfcuspval(mfinit(h,4), h, mkoo(), MEDDEFAULTPREC));
+  vqatk = mfatkineigens(mf0, F);
   for (n = 1; ; n++)
   {
     GEN space1, space2, den_sers, space1_sers, space2_sers, M1, M2;
     GEN ker1, ker2, coefs1, coefs1_ech, coefs2, pivcols;
-    GEN coefsnum, lcombs, formsnum;
+    GEN coefsnum, lcombs, formsnum, mftmp;
     long sturm_bd, lM1, lM2, i, j, lcols, ct, requiredord, lker2, llc;
     if (gequal0(mfdim(mkvec2s(N, k + n*wth), 1))) continue;
-    space1 = mfinit(mkvec2s(N, k + n*wth), 1);
-    space2 = mfinit(mkvec2s(N, 2 - k + n*wth), 4);
-    sturm_bd = mfsturm(space1);
+    mftmp = mfinit(mkvec2s(N, k + n*wth), 1);
+    space1 = mfbasisstar_i(mftmp, vqatk);
+    space2 = mfbasisstar_i(mfinit(mkvec2s(N, 2 - k + n*wth), 4), vqatk);
+    sturm_bd = mfpartsturm(space1, mfsturm(mftmp));
     requiredord = maxss(sturm_bd, n*vanordh);
     den_sers = gpowgs(gtoser(mfcoefs(h, requiredord + vanordh, 1), 0, 0), n);
-    M1 = mfcoefs(space1, requiredord, 1); lM1 = lg(M1);
+    M1 = mfveccoefs(space1, requiredord); lM1 = lg(M1);
     space1_sers = cgetg(lM1, t_VEC);
     for (j = 1; j < lM1; j++)
       gel(space1_sers, j) = gdiv(gtoser(gel(M1, j), 0, 0), den_sers);
-    M2 = mfcoefs(space2, requiredord, 1); lM2 = lg(M2);
+    M2 = mfveccoefs(space2, requiredord); lM2 = lg(M2);
     space2_sers = cgetg(lM2, t_VEC);
     for (j = 1; j < lM2; j++)
       gel(space2_sers, j) = gdiv(gtoser(gel(M2, j), 0, 0), den_sers);
@@ -580,6 +608,8 @@ hecke_matrix(GEN basis, long m)
   long wth = itou(gel(params, 2)), l, sturm;
   long lforms = lg(formsnum), i, j, nbco0, nbco1, nbco2, lbas2mk;
   if (lforms == 1) return matid(0);
+  if (cgcd(N, m) != 1)
+    pari_err(e_MISC, "m not coprime to the level in hecke_matrix");
   l = itos(mfcuspval(mfinit(h, 4), h, mkoo(), LOWDEFAULTPREC));
   wt = itou(gel(mfparams(gel(formsnum, 1)), 2)) - n*wth;
   sturm = mfsturm(mfinit(mkvec2s(N, wt + n*m*wth), 4));
@@ -849,6 +879,42 @@ mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
   pari_sp av = avma;
   long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2));
   GEN hnnum = forms_without_residues(N,k), fF = filter(hnnum, pap);
+  GEN f, F, fser, Fser, fserint, Fserint, fper, Fper, hsern;
+  GEN cdktp, X = pol_x(0), h = gel(hnnum, 1), f1F1r;
+  long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, d, ord;
+  f = gel(fF, 1); F = gel(fF, 2);
+  if(!M) M = mkmat22s(1, 0, N, 1);
+  c = itos(gcoeff(M, 2, 1)); d = itos(gcoeff(M, 2, 2));
+  cdktp = mkvecsmall5(c, d, k, vt, prec);
+  /*  ord = maxss((prec*labs(c) + 8)/9, 1000); */
+  ord = getord(h, cdktp);
+  hsern = gpowgs(gtoser(mfcoefs(h, ord, 1), 0, 0), n);
+  fser = gdiv(gtoser(mfcoefs(f, ord, 1), 0, 0), hsern);
+  Fser = gdiv(gtoser(mfcoefs(F, ord, 1), 0, 0), hsern);
+  fserint = cgetg(k, t_VEC);
+  Fserint = cgetg(k, t_VEC);
+  gel(fserint, 1) = integ(gdiv(fser, X), 0);
+  gel(Fserint, 1) = integ(gdiv(Fser, X), 0);
+  for(i = 2; i < k; i++)
+  {
+    gel(fserint, i) = integ(gdiv(gel(fserint, i - 1), X), 0);
+    gel(Fserint, i) = integ(gdiv(gel(Fserint, i - 1), X), 0);
+  }
+  fper = period_pol(fserint, M, prec);
+  Fper = period_pol(Fserint, M, prec);
+  f1F1r = treatperpols(fper, Fper, cdktp);
+  if (!f1F1r) return pererr();
+  if (flrat) f1F1r = rationalizeper(f1F1r, prec);
+  return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
+}
+
+GEN
+mfperiodstar(GEN F0, GEN pap, GEN M, long flrat, long prec)
+{
+  pari_sp av = avma;
+  GEN Nk = mfparams(F0);
+  long N = itos(gel(Nk, 1)), k = itos(gel(Nk, 2));
+  GEN hnnum = forms_without_residuesstar(F0), fF = filter(hnnum, pap);
   GEN f, F, fser, Fser, fserint, Fserint, fper, Fper, hsern;
   GEN cdktp, X = pol_x(0), h = gel(hnnum, 1), f1F1r;
   long n = itos(gel(hnnum, 2)), i, vt = fetch_user_var("tau"), c, d, ord;

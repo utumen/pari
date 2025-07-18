@@ -43,13 +43,19 @@ test2(mf,f,M=0,fl=1)=
   );
 }
 
-gammarandom(N,k=0)=
+test3(mf,f,M=0,fl=1)=
 {
-  if(k==0,k=random(10)+1);
-  my(c=k*N,a=0);
-  while(gcd(a,c)!=1,a=random(c));
-  [d,b]=gcdext(a,c);b=-b;
-  [a,b;c,d];
+  my([N,k]=mfparams(mf),mf4=mfinit([N,k]));
+  forprime(p=2,oo,
+    if(N%p,
+      my(ap=mfcoef(f,p),Tp=mfheckemat(mf4,p));
+      if(#matker(Tp-ap)==1,
+        if(DEBUG,print("choosing p = ", p));
+        P = if(M, mfperiodstar(f,[p,ap],M,fl), mfperiodstar(f,[p,ap],,fl));
+        return(P)
+      )
+    )
+  );
 }
 
 normalizeper(fper)=
@@ -74,32 +80,6 @@ normalizeres(P,k)=
   d=(op*em-om*ep)/(2*Pi*I)^(k-1);r=bestappr(d,2^(B\2));
   [Pm,Pp,om,op,em,ep,r];
 }
-
-/*
-matatkin(N,Q)=
-{
-  if(N%Q,error("Q does not divide N"));
-  my(NQ=N/Q,z,x,d);
-  [x,z,d]=gcdext(Q,NQ);
-  if(d!=1,error("Q is not coprime to N/Q"));
-  z=-z;[Q*x,1;N*z,Q]; }
-
-mfatkineigen(mf,f,Q)=
-{
-  my([N,k]=mfparams(f),M=matatkin(N,Q));
-  my(a=M[1,1],b=M[1,2],c=M[2,1],d=M[2,2],t=I/Pi);
-  my(tg=(a*t+b)/(c*t+d));
-  round(Q^(k/2)*(c*t+d)^(-k)*mfeval(mf,f,tg)/mfeval(mf,f,t));
-}
-
-mfatkineigens(mf,f)=
-{
-  my([N,k]=mfparams(f),fa=factor(N),lipr=fa[,1],liex=fa[,2]);
-  my(lfa=#lipr);
-  VQ=vector(lfa,i,lipr[i]^liex[i]);
-  VAQ=vector(lfa,i,mfatkineigen(mf,f,VQ[i]));
-  [VQ,VAQ]; }
-*/
 
 mfsmallspace(mf,f)=
 {
