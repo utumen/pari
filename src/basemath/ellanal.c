@@ -1321,8 +1321,11 @@ ellanal_globalred_all(GEN e, GEN *cb, GEN *N, GEN *tam)
 {
   GEN E = ellanal_globalred(e, cb), red = obj_check(E, Q_GLOBALRED);
   *N = gel(red, 1);
-  *tam = gel(red,2);
-  if (signe(ell_get_disc(E))>0) *tam = shifti(*tam,1);
+  if (tam)
+  {
+    *tam = gel(red,2);
+    if (signe(ell_get_disc(E))>0) *tam = shifti(*tam,1);
+  }
   return E;
 }
 
@@ -1419,6 +1422,305 @@ ellheegner(GEN E)
   if (DEBUGLEVEL) timer_printf(&ti,"heegner_find_point");
   if (cb) P = ellchangepointinv(P, cb);
   return gc_GEN(av, P);
+}
+
+/* ellheegnertwist */
+
+static void
+remplirliste(GEN Q, GEN D, GEN b, GEN d, GEN P, GEN L)
+{
+  long k, l = lg(L);
+  GEN a = mulii(d,Q), c = diviiexact(subii(sqri(b), D), shifti(a, 2));
+  GEN frm;
+  GEN P2 = sqri(P), bi = mulii(P,b), ci = mulii(P2, c);
+  if (!is_pm1(gcdii(gcdii(a, bi), ci)))
+    return;
+  frm = qfbred(mkqfb(a,bi,ci,mulii(P2, D)));
+  for (k = 1; k < l; k++)
+  {
+    GEN Lk = gel(L, k);
+    if (gequal(frm, gel(Lk,2)))
+    {
+      if (cmpii(a, gmael(Lk,1,1))<0)
+        gel(Lk,1) = mkvec3(a,b,c);
+      return;
+    }
+  }
+  vectrunc_append(L,mkvec2(mkvec3(a,b,c),frm));
+}
+
+static GEN
+listeheegner(GEN Q, GEN D, GEN P, GEN Dt)
+{
+  long i, k1;
+  GEN b = Zn_sqrt(D, shifti(Q, 2));
+  long h = itos(quadclassno(mulii(sqri(P),D))), kmin = 30 + 2*h;
+  GEN L = vectrunc_init(h+1);
+  for (k1 = 0; k1 < kmin || lg(L)-1 < h; k1++)
+  {
+    GEN bk1 = addii(b,mului(2*k1,Q));
+    GEN di = divisors(diviiexact(subii(sqri(bk1),D), shifti(Q,2)));
+    long i, l = lg(di);
+    for (i = 1; i < l; i++)
+    {
+      GEN d = gel(di, i);
+      if (!is_pm1(gcdii(d, Dt))) continue;
+      remplirliste(Q, D, bk1, d, P, L);
+    }
+  }
+  for (i = 1; i <= h; i++)
+  {
+    GEN l = gmael(L,i,1);
+    gel(L,i) = mkvec2(l, kronecker(Dt,gel(l,1))==1 ? gen_1: gen_m1);
+  }
+  return L;
+}
+
+static GEN
+findtwist(GEN E, GEN *pt_D)
+{
+  GEN d = ellminimaltwistcond(E), N, F, P, Ex, D = *pt_D;
+  long i, l;
+  D = coredisc(mulii(D,d));
+  E = elltwist(E, d);
+  ellanal_globalred_all(E, NULL, &N, NULL);
+  F = Z_factor(gcdii(absi(D),N));
+  P = gel(F,1); Ex = gel(F,2); l = lg(P);
+  for (i = 1; i < l; i++)
+  {
+    GEN p = gel(P,i), e = gel(Ex,i), q = powii(p, e);
+    if (is_pm1(gcdii(q,diviiexact(N,q)))) continue;
+    d = cmpiu(p,2)>0 ? mod4(p)== 1 ? p : negi(p) : shifti( Mod8(D)==4 ? gen_m1: Mod32(D)==8 ? gen_1:gen_m1,vali(D));
+    E = elltwist(E, d); D = coredisc(mulii(D,d));
+  }
+  *pt_D = D;
+  return ellminimalmodel(E,NULL);
+}
+
+/* ellheegnertwist */
+
+static GEN
+finddivis(GEN E, GEN T, GEN z, long n, long prec)
+{
+  pari_sp av = avma;
+  long i, j, k, l = lg(T);
+  GEN om = ellR_omega(E, prec);
+  GEN om1 = gdivgs(gel(om,1),n), om2 = gmul2n(gel(om,2),-1);
+  z = gdivgs(z, n); T = gdivgs(T,n);
+  for (i = 0; i < n; i++)
+  {
+    for (j = 1; j < l; j++)
+    {
+      GEN w = gadd(z,gel(T,j));
+      for(k = 0; k < (odd(n)?1:2); k++)
+      {
+        GEN x2, y2, P = pointell(E,w,prec);
+        if (ell_is_inf(P)) return P;
+        x2 = bestappr(real_i(gel(P,1)), int2n((prec>>1)-1));
+        if (lg(x2)==1) continue;
+        y2 = ellordinate(E, x2, prec);
+        if (lg(y2)>1) return gc_GEN(av, mkvec2(x2, gel(y2,1)));
+        w = gadd(z, om2);
+      }
+    }
+    z = gadd(z, om1);
+  }
+  return gc_NULL(av);
+}
+
+static GEN
+listepoints(GEN D, GEN L, long prec)
+{
+  GEN vDi = gsqrt(D, prec);
+  long k, l;
+  GEN V = cgetg_copy(L, &l);
+  for (k = 1; k < l; k++)
+  {
+    GEN Lk = gel(L,k), v = gel(Lk, 1);
+    gel(V,k) = mkvec2(gdiv(gsub(vDi,gel(v,2)),shifti(gel(v,1),1)),gel(Lk,2));
+  }
+  return V;
+}
+
+#if 0
+static GEN
+listfirst(GEN x)
+{ pari_APPLY_same(gmael3(x,i,1,1)); }
+
+static GEN
+_sqr(void *data /* ignored */, GEN x) { (void)data; return gsqr(x); }
+static GEN
+_mul(void *data /* ignored */, GEN x, GEN y) { (void)data; return gmul(x,y); }
+static GEN
+_one(void *data) { (void) data; return gen_1; }
+
+static GEN
+listepoints_b(GEN D, GEN L, long prec)
+{
+  GEN vDi = gsqrt(gneg(D), prec);
+  GEN den = glcm0(listfirst(L), NULL);
+  GEN q1 = expIPiQ(gneg(ginv(den)),prec);
+  GEN q2 = mpexp(negr(mulrr(mppi(prec), vDi)));
+  long i, l = lg(L), k = 1+expu(expi(den));
+  GEN T1 = gen_pow_init(q1, shifti(den,10), k, NULL, _sqr, _mul);
+  GEN T2 = gen_pow_init(q2, shifti(den,10), k, NULL, _sqr, _mul);
+  GEN M = cgetg(l, t_VEC);
+  for (i = 1; i < l; i++)
+  {
+    GEN Vm = gel(L, i), v = gel(Vm, 1), z = diviiexact(den,gel(v,1));
+    GEN A = gmul(gen_pow_table(T1, mulii(gel(v,2), z), NULL, _one, _mul),
+                 gen_pow_table(T2, z, NULL, _one, _mul));
+    gel(M,i) = mkvec3(A, gel(Vm,2), gdiv(vDi, shifti(gel(v,1),1)));
+  }
+  return M;
+}
+#endif
+
+static GEN
+heegnersum(GEN an, GEN z)
+{
+  pari_sp av = avma;
+  long i, l = lg(an);
+  GEN s = gen_0, q = z;
+  for (i = 1; i < l; i++)
+  {
+    s = gadd(s, gdivgs(gmulgs(q, an[i]),i));
+    q = gmul(q, z);
+    if (gc_needed(av, 1))
+    {
+      gc_all(av, 2, &s, &q);
+      if (DEBUGMEM>1) pari_warn(warnmem,"ellheegnertwist (i = %ld)",i);
+    }
+  }
+  return gc_GEN(av, s);
+}
+
+GEN
+heegnersum_worker(GEN l, GEN an, long prec)
+{
+  pari_sp av = avma;
+  return gc_upto(av, gmul(gel(l,2), heegnersum(an, expIPiC(gmul2n(gel(l,1),1),prec))));
+}
+
+static GEN
+sumheegner(GEN an, GEN L, long prec)
+{
+  pari_sp av = avma;
+  GEN worker = snm_closure(is_entry("_heegnersum_worker"),mkvec2(an,stoi(prec)));
+  GEN V;
+  if (DEBUGLEVEL>1) err_printf("ellheegnertwist: Computing sum with prec %ld: ",prec);
+  V = gen_parapply_percent(worker, L, DEBUGLEVEL>1);
+  if (DEBUGLEVEL>1) err_printf(" done.\n");
+  return gc_upto(av, vecsum(V));
+}
+
+static GEN
+minimag(GEN L)
+{
+  long i, l = lg(L);
+  GEN m = imag_i(gmael(L,1,1));
+  for (i = 2; i < l; i++)
+    m = gmin_shallow(m, imag_i(gmael(L,i,1)));
+  return m;
+}
+
+static GEN
+torstoz(GEN E, GEN ET, long prec)
+{
+  long n = itos(abgrp_get_no(ET));
+  GEN cyc, gen, g1, g2;
+  long o1, i;
+  GEN V = cgetg(n+1, t_VEC);
+  gel(V,1) = gen_0;
+  if (n == 1) return V;
+  cyc  = abgrp_get_cyc(ET);
+  gen  = abgrp_get_gen(ET);
+  g1 = zell(E, gel(gen,1), prec);
+  o1 = itos(gel(cyc,1));
+  for (i = 2; i <= o1; i++)
+    gel(V,i) = gmulgs(g1,i-1);
+  if (lg(cyc)==2) return V;
+  g2 = zell(E, gel(gen,2), prec);
+  for (i = o1+1; i <=n; i++)
+    gel(V,i) = gadd(g2, gel(V,i-o1));
+  return V;
+}
+
+static GEN
+findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
+{
+  long prec;
+  GEN AL, LH, EDt, ET, tam, faN;
+  AL = diviiexact(N,f);
+  if (!Zn_issquare(D,shifti(AL,2))) pari_err_BUG("findpoint");
+  LH = listeheegner(AL, D, f, Dt);
+  EDt = elltwist(E, Dt); ET= elltors(EDt);
+  tam = elltamagawa(EDt); faN = Z_factor(mulii(N,sqri(Dt)));
+  for (prec = DEFAULTPREC ;;prec*=2)
+  {
+    GEN T = torstoz(EDt, ET, prec), dv, M;
+    GEN L = listepoints(D, LH, prec+EXTRAPREC64);
+    long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
+    GEN an = ellanQ_zv(E, nb);
+    GEN z = sumheegner(an, L, prec+EXTRAPREC64);
+    long i, lD;
+    z = gmulgs(real_i(gdiv(z, gsqrt(Dt, prec))), 2*manin);
+    M = mulis(shifti(tam, omega_N_D(faN,-itos(D))), manin);
+    dv = divisors(M); lD = lg(dv);
+    for (i = 1; i < lD; i++)
+    {
+      ulong d = itou_or_0(gel(dv,lD-i));
+      if (d)
+      {
+        GEN P = finddivis(EDt, T, z, d, prec);
+        if (!P) continue;
+        if (signe(ellorder(EDt, P, NULL))) { if (i==1) { err_printf("D:%Ps oo ",D); return NULL; } }
+        else { err_printf("[D:%Ps %ld/%Ps] ", D, d, M); return P; }
+      }
+    }
+  }
+}
+
+GEN
+ellheegnertwist(GEN E, GEN d)
+{
+  pari_sp av = avma;
+  GEN Et, Ed, iso, N, D = gen_0, P, f, g, F;
+  long m;
+  if (d)
+  {
+    if (typ(d) != t_INT)
+      pari_err_TYPE("ellheegnertwist",d);
+    Et = elltwist(E,d);
+  }
+  else { d = gen_1; Et = E; }
+  if (ellrootno_global(Et) == 1)
+    pari_err_DOMAIN("ellheegnertwist", "(analytic rank)%2","=",gen_0,E);
+  E = findtwist(E, &d);
+  if (DEBUGLEVEL>1) err_printf("ellheegnertwist: using disc. %Ps\n",d);
+  m = itos(ellmaninconstant(E, 1));
+  Ed = elltwist(E,d);
+  ellanal_globalred_all(E, NULL, &N, NULL);
+  iso = ellisisom(Et, Ed);
+  f = gcdii(N,d);
+  g = diviiexact(absi(d), gcdii(d, sqri(f)));
+  F = Z_factor(shifti(diviiexact(N, f), 2));
+  for (;;)
+  {
+    for (;;)
+    {
+      D = subii(D,g);
+      if (Mod4(D)<=1 && Zn_issquare(D, F))
+      {
+        GEN r, q = dvmdii(mulii(coredisc(D), sqri(f)), d, &r);
+        if (signe(r)==0 && Mod4(q)<=1) break;
+      }
+    }
+    if (DEBUGLEVEL>1) err_printf("ellheegnertwist: using secondary disc. %Ps\n", D);
+    P = findpoint(E, N, D, d, f, m);
+    if (P) return gc_GEN(av, ellchangepointinv(P, iso));
+    if (DEBUGLEVEL) err_printf("ellheegnertwist: torsion point found for D=%Ps\n", D);
+  }
 }
 
 /* Modular degree */

@@ -1,0 +1,18 @@
+Function: ellheegnertwist
+Section: elliptic_curves
+C-Name: ellheegnertwist
+Prototype: GDG
+Help: ellheegnertwist(E,{D=1}): return a rational nontorsion point on the twist by D of the
+ elliptic curve E assumed to be of rank 1.
+Doc: Let $E$ be an elliptic curve over the rationals and $D$ a discriminant such that
+ the twist $E_D$ of $E$ by $D$ is of (analytic) rank $1$, returns a nontorsion
+ rational point on the curve,
+
+ This uses an heuristic variant of the Heegner point method that is faster for twists.
+ Whether $D$ is given or not, the algorithm will always use the best twist possible.
+
+Function: _heegnersum_worker
+Section: programming/internals
+C-Name: heegnersum_worker
+Prototype: GGL
+Help: worker for heegnersum
