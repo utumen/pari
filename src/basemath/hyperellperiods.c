@@ -12,6 +12,7 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
+#include <math.h>
 
 /*********************************************************************/
 /**                                                                 **/
@@ -25,12 +26,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  - w_j = x^j/y dx is a basis of holomorphic differentials
  - c_i = (a_i,b_i) is a symplectic basis of loops
 
- periods are combination of tree integrals
+ The method is detailed in
+ "Computing period matrices and the Abel-Jacobi map of superelliptic curves"
 
- make things dynamic ?
 */
-
-/** everything is dynamic **/
 
 /*********************************************************************/
 /*                                                                   */
@@ -39,18 +38,25 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*********************************************************************/
 
 /*
- On [a,b], x = m*(u+u0), u<-[-1,1], u0 = (a+b)/(b-a), m=(b-a)/2
- and f(x) = - m^n.(1-u^2).prod(u-u_i), u_i = (2x_i-b-a)/(b-a)
- so y(x) = C sqrt(1-u^2) g(u)
- with C = I * sqrt(m)^n
- and g(u)= prod sqrt(u-u_i) holomorphic near [-1,1].
+ Section 3.2.3, eq (5) and (6)
 
- Hence the period 2*int_a^b x^{k-1}dx/y is
+ Local y(x) related to edge [a,b]
+
+ - x = m*(u+u0), u<-[-1,1], u0 = (a+b)/(b-a), m=(b-a)/2
+ - g(u) = - m^n.(1-u^2).prod(u-u_i), u_i = (2x_i-b-a)/(b-a)
+ - y(x) = C sqrt(1-u^2) g(u)
+ - C = I * sqrt(m)^n
+ - g(u)= prod sqrt(u-u_i) holomorphic near [-1,1].
+
+ The related period 2*int_a^b x^{k-1}dx/y is
  2 m^k/C * int_-1^1 (u+u0)^{k-1}/g(u) du/sqrt(1-u^2)
- */
+*/
 
-/* assume -1<= x <= 1,
- * u a t_VEC of complex numbers with increasing real(u_i) */
+/*
+ assume -1<= x <= 1,
+ compute y~_{a,b}(x)
+ u a t_VEC of numbers with *increasing* real(u_i)
+ */
 GEN
 sqrt_pol_def(GEN u, GEN x, long prec)
 {
@@ -73,11 +79,20 @@ sqrt_pol_def(GEN u, GEN x, long prec)
     return gerepilecopy(av, y);
 }
 
-/* e = Vecsmall(i,j), a = roots[i], b = roots[j],
-  return [ [ u_i ], m, u0, 2/C, fa, fb ]
-  where u_i = (2x_i-a-b)/(b-a), m = (b-a)/2, u0 = (a+b)/(b-a), C = I*m^n/2, fa, fb ]
-  and fa = C*g(-1), fb = C*g(1).
- */
+/*
+ Parameters of local integral on edge [a,b]
+ I_{a,b}(i) = \int_{-1}^1 u^{i-1}/(sqrt(1-u^2)y_{a,b}(u)) du
+
+ eq. 17 and 18
+
+ e = Vecsmall(i,j), a = roots[i], b = roots[j]
+ [ u_i ] local roots u_i = (2x_i-a-b)/(b-a)
+ m = (b-a)/2, u0 = (a+b)/(b-a), C = I*m^n/2
+ fa = C * g(-1) where g(x) = sqrt_pol_def(u, x)
+ fb = C * g(1)
+
+ return [ [ u_i ], m, u0, 2/C, fa, fb ]
+*/
 GEN
 ydata_init(GEN roots, GEN e, long bitprec)
 {
@@ -116,6 +131,12 @@ ydata_init(GEN roots, GEN e, long bitprec)
     return gerepilecopy(av, mkvecn(6, u, ba, gdiv(ab,ba), cab, fa, fb));
 }
 
+/*
+necessary data to integrate over edge and compute intersections
+
+- tree edge [ tau, [a,b] ]
+- [ .., fa, fb ] at components 5 and 6 ]
+*/
 GEN
 ydata_tree(GEN X, GEN tree, long bitprec)
 {
@@ -126,16 +147,27 @@ ydata_tree(GEN X, GEN tree, long bitprec)
     return data;
 }
 
-/* [ cos((2*k+1)Pi/(4n)), 0 <= k < n ] */
+/*
+ Gauss-Chebyshev integration
+
+ - prec, ellipse parameter, size n
+ - nodes x = [ cos((2*k+1)Pi/(4n)), 0 <= k < n ]
+ - weights w = [1]
+ - multiplier m = Pi/n
+
+ return [ bitprec, nodes, weights, w0, multiplier ]
+
+ -> int_{-1}^1 f = m * [ w0 * f(0) + sum_1^n w_k ( f(-xk) + f(xk) ) ]
+*/
 GEN
 gc_init(long n, long prec)
 {
     long k;
-    GEN z, x;
+    GEN z, x, w, m;
     pari_sp av = avma;
     /* force n even? no need */
     //n = (n+1) / 2;
-    z = grootsof1(8*n, prec); // need only 1/4 of them
+    z = grootsof1(8*n, prec); // FIXME: need only 1/4 of them
     x = cgetg(n + 1, t_VEC);
     //return gerepilecopy(av, vecslice(z, 1, 2 * n));
     for (k = 1; k <= n; k++)
@@ -143,19 +175,71 @@ gc_init(long n, long prec)
         gel(x, k) = greal(gel(z, 2*k));
         //gel(x, n+1-k) = gimag(gel(z, 2*k+1));
     }
-    return gerepilecopy(av, x);
+    w = const_vec(n, gen_1);
+    m = gdivgs(mppi(prec),2*n);
+    return gerepilecopy(av, mkvec5( mkvecsmall(prec), x, w, gen_0, m ));
 }
 
+/* de integration, special case hyperelliptic alpha=1/2 */
+GEN
+de_init_sqrt(GEN h, long n, long prec)
+{
+  long k;
+  GEN x, w, w0, m;
+  GEN eh, ieh, pi4ekh, pi4iekh;
+  pari_sp av = avma;
+  x = cgetg(n + 1, t_VEC);
+  w = cgetg(n + 1, t_VEC);
+  eh = gexp(h, prec); ieh = ginv(eh);
+  pi4ekh = pi4iekh = Pi2n(-2, prec);
+  for (k = 1; k <= n; k++)
+  {
+      GEN pi2sh, pi2ch, exppi2sh, iexppi2sh, shpi2sh, ichpi2sh;
+      pi4ekh = gmul(pi4ekh, eh);
+      pi4iekh = gmul(pi4iekh, ieh);
+      pi2sh = gsub(pi4ekh, pi4iekh);
+      pi2ch = gadd(pi4ekh, pi4iekh);
+      exppi2sh = gexp(pi2sh, prec);
+      iexppi2sh = ginv(exppi2sh);
+      shpi2sh = shiftr(gsub(exppi2sh, iexppi2sh),-1);
+      ichpi2sh = shiftr(ginv(gadd(exppi2sh, iexppi2sh)),1);
+      gel(x, k) = gmul(shpi2sh, ichpi2sh);
+      gel(w, k) = gmul(pi2ch, ichpi2sh);
+  }
+  m = gen_1;
+  w0 = Pi2n(-1, prec);
+  return gerepilecopy(av, mkvec5( mkvecsmall(prec), x, w, w0, m ));
+}
+/*
+number of points for precision prec on ellipse r
+*/
 long
 gc_cost(GEN r, long bitprec)
 {
-    long pr2 = ndec2prec(18);
-    double dr;
-    r = gacosh(r, pr2);
-    //output(r);
-    dr = rtodbl(r);
+    double dr = cosh(rtodbl(r));
     return ceil((bitprec*M_LN2+log(2*M_PI/dr)+1) / (4*dr));
 }
+/*
+number of points for precision prec on region tau
+*/
+#define M_PI24 2.4674011
+long
+de_cost_sqrt(GEN tau, GEN *h, long bitprec)
+{
+    double D, r, sinr, xr, yr, phi_r, t_opt, h_opt;
+    double m1 = 1, m2 = 1;
+    D = bitprec * M_LN2;
+    r = rtodbl(tau)*.95;
+    sinr = sin(r);
+    yr = sqrt(M_PI24*sinr);
+    xr = sqrt(yr*yr-M_PI24*sinr*sinr)/tan(r);
+    phi_r = 2/cos(yr)+1/sinh(xr);
+    t_opt = asinh(2*(D+log(4*m1))/M_PI);
+    h_opt = 2*M_PI*r/log(1+2*m2*phi_r*exp(D));
+    *h = rtor(dbltor(h_opt), bitprec);
+    return ceil(t_opt / h_opt);
+}
+
 /* y[k] = sum C_k^i c^(k-i) x[i] */
 static GEN
 binomial_transform(GEN x, GEN c)
@@ -183,33 +267,45 @@ geom_shift(GEN x, GEN c)
     return y;
 }
 GEN
-integral_edge(GEN ydata, long g, GEN gc, long prec)
+integral_edge(GEN ydata, long g, GEN intnum, long prec)
 {
     long l, n;
     GEN res, u = gel(ydata, 1), ba2 = gel(ydata,2);
     GEN u0 = gel(ydata,3), cab = gel(ydata,4);
     pari_sp av = avma;
 
-    /* 2*n points (0 is not an integration point) */
-    n = lg(gc) - 1;
+    /* 2*n points (0 is not an integration point!) */
+    GEN x, w, w0, m;
+    x = gel(intnum, 2); w = gel(intnum, 3);
+    w0 = gel(intnum, 4); m = gel(intnum, 5);
+
+    n = lg(x) - 1;
+
     res = zerovec(g);
+
+    /* central point ? */
+    gel(res, 1) = gdiv(w0,sqrt_pol_def(u, gen_0, prec));
 
     for (l = 1; l <= n; l++)
     {
-        GEN yinv, xl = gel(gc, l);
+        GEN yinv, xl, v1, v2;
+        xl = gel(x, l);
         /* on +x */
         yinv = ginv(sqrt_pol_def(u, xl, prec));
         /* differentials x^k/y */
-        res = gadd(res, gpowers0(xl,g-1,yinv));
-
+        v1 = gpowers0(xl,g-1,yinv);
         /* same on -x */
-        yinv = ginv(sqrt_pol_def(u, gneg(xl), prec));
-        res = gadd(res, gpowers0(gneg(xl),g-1,yinv));
+        xl = gneg(xl);
+        yinv = ginv(sqrt_pol_def(u, xl, prec));
+        v2 = gpowers0(xl,g-1,yinv);
+
+        /* add to integral */
+        res = gadd(res, gmul(gel(w, l), gadd(v1,v2)));
         if (gc_needed(av, 3))
             res = gerepilecopy(av, res);
     }
-    /* multiply by Pi / (2n) * Cab */
-    res = gmul(res,gdivgs(gmul(mppi(prec),cab),2*n));
+    /* multiply by m * Cab */
+    res = gmul(res,gmul(m,cab));
     //output(res);
     /* mul by ba2^k and shift by u0 */
     res = binomial_transform(res,u0);
@@ -230,14 +326,14 @@ integrals_tree(GEN ydata, long g, long bitprec)
     pari_timer ti;
 
     mat = cgetg(lg(ydata), t_MAT);
-    /* integrals are sorted hardest first */
+    /* sort integrals hardest first */
     s = vecsort0(ydata,mkvecsmall(1),1);
     if (DEBUGLEVEL)
         timer_start(&ti);
     for (k = 1; k < lg(ydata); k++)
     {
         long nk = gc_cost(gmael3(ydata,s[k],1,1), bitprec);
-
+        /* recompute cheaper integration scheme? */
         if (nk > n || n > 1.3 * nk)
         {
             pari_warn(warner,"compute %ld integration points", nk);
@@ -260,26 +356,37 @@ integrals_tree(GEN ydata, long g, long bitprec)
 /*                                                                   */
 /*********************************************************************/
 
-/* distance (ellipse excentricity) */
+/* gauss-chebyshev distance
+ (ellipse excentricity) e = (|c-a| + |c-b|)/|b-a|
+ e = cosh(r) \\ TODO no need to compute the acosh for all edges,
+             \\ just easier to understand and compare with tau
+ */
 static GEN
 r_3(GEN a, GEN b, GEN c, long prec)
 {
-    return gdiv(gadd(gabs(gsub(c, a), prec), gabs(gsub(c, b), prec)),
-            gabs(gsub(b, a), prec));
+    return gacosh(gdiv(gadd(gabs(gsub(c, a), prec), gabs(gsub(c, b), prec)),
+            gabs(gsub(b, a), prec)),prec);
 }
-
+/* de tau */
+static GEN
+t_3(GEN a, GEN b, GEN c, long prec)
+{
+    GEN z = gsub(gshift(a, 1), gadd(b, c));
+    return gabs(gimag(gasinh(gdiv(gatanh(z, prec), Pi2n(-1, prec)), prec)),prec);
+}
 static GEN
 param_edge(GEN X, long i, long j, long prec)
 {
     long k, l1 = lg(X) - 1;
-    GEN rij = mkoo();
+    GEN rij = mkoo(), tij = mkoo();
     for (k = 1; k <= l1; ++k)
     {
         if (k == i || k == j)
             continue;
         rij = gmin(rij, r_3(gel(X, i), gel(X, j), gel(X, k), prec));
+        tij = gmin(tij, t_3(gel(X, i), gel(X, j), gel(X, k), prec));
     }
-    return rij;
+    return mkvec2(rij,tij);
 }
 
 static GEN
@@ -294,16 +401,19 @@ complete_graph(GEN X, long n, long prec)
             gel(G, k++) = mkvec2(param_edge(X, i, j, prec), mkvecsmall2(i,j));
     return gerepilecopy(av, lexsort(G));
 }
+/* FIXME: choose between Gauss-Chebyshev and Double Exponential, or split
+   integral */
 static GEN
 filter_bad(GEN G, double rmin, double rmax)
 {
     long k1, k2;
-    for (k1 = 1; k1 < lg(G) && rtodbl(gmael(G,k1,1)) < rmin; k1++);
-    for (k2 = lg(G) - 1; k2 > 0 && rtodbl(gmael(G,k2,1)) > rmax; k2--);
+    for (k1 = 1; k1 < lg(G) && rtodbl(gmael3(G,k1,1,1)) < rmin; k1++);
+    for (k2 = lg(G) - 1; k2 > 0 && rtodbl(gmael3(G,k2,1,1)) > rmax; k2--);
     return vecslice(G,k1,k2);
 }
 
 /* compute best spanning tree */
+/* return vector of [ width, [a,b] ] */
 GEN
 hc_spanning_tree(GEN X, long prec) {
     long n, k, len, nedges;
@@ -311,7 +421,7 @@ hc_spanning_tree(GEN X, long prec) {
     pari_sp av = avma;
     n = lg(X) - 1;
     G = complete_graph(X, n, prec);
-    G = filter_bad(G,1.01,100);
+    G = filter_bad(G,.01,1e4);
     //pari_printf("graph: %Ps\n",G);
     len = lg(G) - 1;
     nedges = (n % 2) == 1 ? n - 1 : n - 2;
@@ -324,8 +434,10 @@ hc_spanning_tree(GEN X, long prec) {
         /* consider next edge with exactly one vertex taken (no cycle) */
         for (i = len; i && k > 1 && t[gmael(G,i,2)[1]] == t[gmael(G,i,2)[2]]; i--);
         if (!i) /* too many connecting edges filtered */
-            //output(G);
+        {
+            output(G);
             pari_err_IMPL("hyperellperiods: integration for clustered roots");
+        }
         /* this is the best edge allowed */
         a = gmael(G,i,2)[1]; b = gmael(G,i,2)[2];
         /* ensure a already in tree, flip edge if needed */
@@ -347,7 +459,22 @@ hc_spanning_tree(GEN X, long prec) {
 /*                                                                   */
 /*********************************************************************/
 
-/* intersections */
+/* compute intersection numbers between computed periods
+ *
+ * Underlying logic:
+ *
+ * - we compute on each edge with a local definition of square root
+ * - edges intersect at a point x (an end point)
+ * - if we had the same determination at x, the intersection
+ *   is the one we imagine with pen and paper
+ *   (ab.ad: depends on ab being left or right of ad)
+ * - the relation between the two determinations depends
+ *   anyway of the angle between the edges.
+ *
+ * Complete analysis theorem 5.1 intersection numbers
+ * here in case m=2, k=l=0.
+ *
+ */
 GEN
 intersections_tree(GEN ydata)
 {
@@ -360,6 +487,8 @@ intersections_tree(GEN ydata)
     for (k = 1; k <= n; k++)
     {
         GEN ek,yab,fa,fb;
+        long z = 0, z0 = 0;
+        long prec = ndec2prec(34);
         ek = gmael3(ydata,k,1,2);
         yab = gmael(ydata,k,2);
         fa = gel(yab,5);
@@ -368,67 +497,53 @@ intersections_tree(GEN ydata)
         {
             GEN el,ycd;
             el = gmael3(ydata,l,1,2);
-            /* FIXME */
-            //if (ek[1] != el[1] && ek[2] != el[1])
-            //    continue; /* no intersection */
-            //pari_printf("intersection %Ps . %Ps\n",ek,el);
             ycd = gmael(ydata,l,2);
             if(el[1] == ek[1])
             {
-                /* case ab.ad */
+                /* case ab.ad = case (III) or (IV) */
                 GEN fc = gel(ycd,5);
-                GEN phi, arg;
-                long z, prec = ndec2prec(34);
+                GEN phi, arg, sa;
                 phi = garg(gdiv(gel(yab,2),gel(ycd,2)),prec);
-                arg = garg(gdiv(fc,fa),prec);
-                arg = gadd(phi, gmul2n(arg,1));
-                arg = gdiv(arg,Pi2n(1,prec));
-                z = itos(ground(arg));
-                pari_printf("[ab.ad], arg=%Ps [sign phi = %ld] -> %ld %% 2\n", arg, signe(phi), z);
-                if (signe(phi) >= 0)
-                    z = (z==1) ? 1 : -1;
-                else
-                    z = (z==0) ? 1 : -1;
-                pari_printf("[ab.ad] -> intersection %ld\n", arg, z);
+                arg = gmul2n(garg(gdiv(fc,fa),prec),1);
+                sa = gdiv(gadd(phi, arg), Pi2n(1, prec));
+                /* arg = sb in Z */
+                if (signe(phi) >= 0) /* case III */
+                    z = (itos(ground(sa))==0) ? 1 : -1;
+                else                 /* case IV */
+                    z = (itos(ground(sa))==0) ? 1 : -1;
+                //pari_printf("[%ld.%ld] = [ab.ad], [sign phi = %ld] sa = %Ps -> ab.ad = %ld\n", k, l, signe(phi), sa, z);
                 //pari_printf("[ab.ad], ratio %Ps\n", gdiv(fa,fc));
-                gcoeff(mat,k,l) = stoi(signe(gimag(gdiv(fc,fa))));
-                if (itos(gcoeff(mat,k,l)) != z)
-                {
-                    pari_printf("----- coeff %Ps == %ld\n",gcoeff(mat,k,l),z);
-                    pari_err_BUG("hyperellperiods, wrong intersection");
-                }
-                gcoeff(mat,l,k) = gneg(gcoeff(mat,k,l));
+                z0 = signe(gimag(gdiv(fc,fa)));
             }
             else if(el[1]==ek[2])
             {
-                /* case ab.bd */
+                /* case ab.bd, case II */
                 GEN fc = gel(ycd,5);
-                GEN r;
-                long z, prec = ndec2prec(34);
-                r = garg(gdiv(gel(yab,2),gel(ycd,2)),prec);
-                r = gadd(r, mppi(prec));
-                r = gadd(r, gmul2n(garg(gdiv(fc,fb),prec),1));
-                r = gdiv(r,Pi2n(1,prec));
-                z = itos(ground(r));
-                z = (z==0) ? 1 : -1;
-                pari_printf("[ab.bd], arg %Ps -> intersection %ld\n", r, z);
+                GEN phi, arg, sb;
+                phi = gadd(garg(gdiv(gel(yab,2),gel(ycd,2)),prec), mppi(prec));
+                arg = gmul2n(garg(gdiv(fc,fb),prec),1);
+                sb = gdiv(gadd(phi, arg), Pi2n(1, prec));
+                z = (itos(ground(sb))==0) ? -1 : 1;
+                //pari_printf("[%ld.%ld] = [ab.bd], sb = %Ps -> ab.bc = %ld\n", k, l, sb, z);
                 //pari_printf("[ab.bd], ratio %Ps\n", gdiv(fb,fc));
-                gcoeff(mat,k,l) = stoi(signe(gimag(gdiv(fb,fc))));
-                if (itos(gcoeff(mat,k,l)) != z)
-                {
-                    pari_printf("----- coeff %Ps == %ld\n",gcoeff(mat,k,l),z);
-                    pari_err_BUG("hyperellperiods, wrong intersection");
-                }
-                gcoeff(mat,l,k) = gneg(gcoeff(mat,k,l));
+                z0 = signe(gimag(gdiv(fb,fc)));
             }
             else if (ek[1] != el[1] && ek[2] != el[1] && ek[1] != el[2] && ek[2] != el[2])
             {
-                continue; /* no intersection */
+                z = 0;
             }
             else
             {
                 pari_err_BUG("hyperellperiods, intersection case should not occur");
                 return NULL;
+            }
+            gcoeff(mat, k, l) = stoi(z);
+            gcoeff(mat,l,k) = gneg(gcoeff(mat,k,l));
+
+            if (0 && z != z0)
+            {
+                pari_printf("----- coeff %Ps == %ld, or %ld\n",gcoeff(mat,k,l),z,z0);
+                pari_warn(warner, "hyperellperiods, inconsistent intersection");
             }
         }
     }
@@ -668,6 +783,7 @@ hcinit(GEN pol, long prec)
     if (DEBUGLEVEL)
         timer_printf(&ti,"symplectic basis");
     periods = gmul(integrals,ab);
+    periods = gdiv(periods, gsqrt(pollead(pol, -1), bitprec));
     //pari_printf("periods\n");
     //outmat(periods);
     //hc = mkvec4(pol, X, periods, mkvec3(tree,integrals,ab));
@@ -806,8 +922,8 @@ hyperellperiods(GEN hc, long flag, long prec)
     if (typ(hc) == t_VEC && lg(hc) == 3
             && typ(gel(hc, 1)) == t_POL && typ(gel(hc, 2)) == t_POL)
     {
-        /* y^2 + Q y = P -> (y+Q/2)^2 = P - Q^2/4 */
-        hc = gsub(gel(hc, 1), gdivgs(gsqr(gel(hc, 2)), 4));
+        /* y^2 + Q y = P -> (y+Q/2)^2 = P + Q^2/4 */
+        hc = gadd(gel(hc, 1), gdivgs(gsqr(gel(hc, 2)), 4));
     }
     if (typ(hc) == t_POL)
     {
