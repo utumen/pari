@@ -22,15 +22,23 @@ testdivs(C) =
 {
   my(D,D1,D2);
   D = crvfndiv(C,x);
-  if(crvfndiv(C,1+0*x)!=matrix(0,2),return(0));
-  if(crvfndiv(C,1+0*y)!=matrix(0,2),return(0));
-  if(crvfndiv(C,1+0*y+0*x)!=matrix(0,2),return(0));
-  if(crvfndiv(C,1)!=matrix(0,2),return(0));
-  if(crvdivdeg(C,D)!=0, return(0));
-  if(crvdivdeg(C,matrix(0,2))!=0, return(0));
+  if(crvfndiv(C,1+0*x)!=matrix(0,2),return(-1));
+  if(crvfndiv(C,1+0*y)!=matrix(0,2),return(-2));
+  if(crvfndiv(C,1+0*y+0*x)!=matrix(0,2),return(-3));
+  if(crvfndiv(C,1)!=matrix(0,2),return(-4));
+  if(crvdivdeg(C,D)!=0, return(-5));
+  if(crvdivdeg(C,matrix(0,2))!=0, return(-6));
   D1 = Mat(D[1,]);
-  if(sign(crvdivdeg(C,D1))!=sign(D1[1,2]), return(0));
-  if(abs(crvdivdeg(C,D1))<abs(D1[1,2]), return(0)); \\ points can have deg>1
+  if(sign(crvdivdeg(C,D1))!=sign(D1[1,2]), return(-7));
+  if(abs(crvdivdeg(C,D1))<abs(D1[1,2]), return(-8)); \\ points can have deg>1
+  if(crvdivadd(C,D1,matrix(0,2))!=D1, return(-9));
+  if(crvdivadd(C,matrix(0,2),D1)!=D1, return(-10));
+  D2 = crvfndiv(C,y);
+  D2 = D2[1..ceil(#D2~/2),1..2];
+  D = crvdivadd(C,D1,D2);
+  if(crvdivdeg(C,D)!=crvdivdeg(C,D1)+crvdivdeg(C,D2), return(-11));
+  \\if(crvdivadd(C,D2,D1) != D, return(-12)); \\FIXME
+  if(crvdivsub(C,crvdivadd(C,D2,D1),D)==matrix(2,0), return(-13));
   1
 };
 
@@ -89,6 +97,16 @@ print("wild ramification");
 Cfail = crvinit(y^4-x^2-2,t,a,Mod(1,2));
 testnocrv(Cfail)
 
+print("bigger equation"); \\source MO 484736
+eq = 3*x^2*y^2 + 2*x^3*z + 4*y^3*z + 12*x*y*z^2 + 2*z^4;
+eqaff = subst(eq,z,1);
+Ceq = crvinit(eqaff,t,a);
+testcrv(Ceq)
+testdivs(Ceq)
+
+
+
+
 print("\n\nbad inputs");
 crvinit(y^3-x^2-1,a,t);
 crvinit(a^3-b^2-1,x,t);
@@ -113,7 +131,7 @@ crvdivdeg(Cf,matrix(0,1));
 crvdivdeg(Cf,matrix(0,3));
 crvfndiv(Cf,x*y*t);
 \\crvdivdeg(Cf,Mat([[x,y],1])) \\FIXME (should be an error)
-
-
-
+crvdivadd([],matrix(0,2),matrix(0,2));
+crvdivadd(Cf,matrix(0,2),[]~);
+crvdivadd(Cf,[]~,matrix(0,2));
 
