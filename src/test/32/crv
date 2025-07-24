@@ -61,6 +61,10 @@ genus 0
 1
 wild ramification
 1
+bigger equation
+genus 3
+1
+1
 
 
 bad inputs
@@ -120,4 +124,13 @@ bad inputs
   ***   at top-level: crvdivdeg(Cf,matrix(0,3))
   ***                 ^-------------------------
   *** crvdivdeg: incorrect type in check_crv_div (t_MAT).
-Total time spent: 182
+  ***   at top-level: crvdivadd([],matrix(0,2),matrix(0,2))
+  ***                 ^-------------------------------------
+  *** crvdivadd: incorrect type in check_crv [please apply crvinit()] (t_VEC).
+  ***   at top-level: crvdivadd(Cf,matrix(0,2),[]~)
+  ***                 ^-----------------------------
+  *** crvdivadd: incorrect type in check_crv_div (t_COL).
+  ***   at top-level: crvdivadd(Cf,[]~,matrix(0,2))
+  ***                 ^-----------------------------
+  *** crvdivadd: incorrect type in check_crv_div (t_COL).
+Total time spent: 184
