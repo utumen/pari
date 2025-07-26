@@ -3221,8 +3221,9 @@ nextb(GEN b, long r1, long r2, long k, long k1, long k2)	  /* vec */
 /* s = S[i] */
 /* r1,r2,b,c,sqrt2,best,bestT */
 static GEN
-treats(GEN s, GEN data, GEN *ptbest, long prec)
+treats(GEN s, GEN data, GEN best, long prec)
 {
+  pari_sp av = avma;
   GEN v1, T = gen_1, X = pol_x(0);
   GEN r1r2D = gel(data, 1), b = gel(data, 2), c = gel(data, 3);
   GEN sqrt2 = gel(data, 4), bestT = NULL;
@@ -3242,13 +3243,14 @@ treats(GEN s, GEN data, GEN *ptbest, long prec)
   {
     GEN nlp;
     nlp = gsupnorm(T, prec);
-    if (gcmp(nlp, *ptbest) < 0)
+    if (gcmp(nlp, best) < 0)
     {
-      *ptbest = nlp; bestT = T;
+      affii(nlp, best); bestT = T;
       if (DEBUG) pari_printf("\t%Ps %Ps\n", b, T);
     }
   }
-  return bestT;
+  if(bestT) return gc_GEN(av, bestT);
+  else { set_avma(av); return NULL; }
 }
 
 GEN
@@ -3287,7 +3289,7 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
       data = mkvec4(mkvecsmall3(r1, r2, DEBUG), b, c, sqrt2);
       for (i = 1; i < lg(S); i++)
       {
-        GEN bestTnew = treats(gel(S, i), data, &best, prec);
+        GEN bestTnew = treats(gel(S, i), data, best, prec);
         if (bestTnew) bestT = bestTnew;
       }
       tmp = nextb(b, r1, r2, k, k1, k2);
