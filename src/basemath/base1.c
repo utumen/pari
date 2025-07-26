@@ -3062,3 +3062,243 @@ rnfpolredbest(GEN nf, GEN R, long flag)
   if (flag < 0 || flag > 3) pari_err_FLAG("rnfpolredbest");
   return rnfpolred_i(nf,R,flag, 1);
 }
+
+/* Oisin Robinson's scripts for Gelin--Joux polynomial reduction */
+
+#if 0
+static long DEBUG = 1;
+static long DEBB = 0;
+#endif
+
+static GEN
+weighted_lattice(long n, GEN KN, GEN b, GEN c, long prec)
+{
+  long r1, r2, i, j;
+  GEN E, sqrt2, B;
+  r1 = itos(gel(KN, 1)); r2 = itos(gel(KN, 2)); E = gel(KN, 3);
+  sqrt2 = gsqrt(gen_2, prec);
+  B = cgetg(n+1, t_MAT);
+  for (j = 1; j <= n; j++)
+  {
+    GEN C = cgetg(n+1, t_COL), s = gel(E, j);
+    for (i = 1; i <= r1; i++)
+      gel(C, i) = gdiv(gel(s, i), gpowgs(c, b[i]));
+    for (i = 1; i <= r2; i++)
+    {
+      gel(C, r1 + 2*i - 1) = gdiv(gmul(sqrt2, greal(gel(s, r1 + i))), gpowgs(c, b[r1 + 2*i - 1]));
+      gel(C, r1 + 2*i) = gdiv(gmul(sqrt2, gimag(gel(s, r1 + i))), gpowgs(c, b[r1 + 2*i]));
+    }
+    gel(B, j) = C;
+  }
+  return B;
+}
+
+static GEN
+myvecsum(GEN v, long k0)
+{
+  GEN S = gen_0;
+  long lv = lg(v), i;
+  for (i = k0; i < lv; i++) S = gadd(S, gel(v, i));
+  return S;
+}
+
+GEN
+enumvec(GEN B, GEN A, long prec)
+{
+  pari_sp av;
+  long i, j, k, n, L, ct;
+  GEN u, bx, n2bx, x, l, S;
+  n = lg(gel(B, 1)) - 1;
+  u = matid(n);
+  bx = cgetg(n+1, t_VEC);
+  for (i = 1; i <= n; i++)
+  {
+    GEN s = gen_0;
+    for (j = 1; j <= i - 1; j++)
+      gcoeff(u, i, j) = gadd(gdiv(gmul(shallowtrans(gel(B, i)), gel(bx, j)), gnorml2(gel(bx, j))), real_0(prec));
+    for (j = 1; j <= i - 1; j++)
+      s = gadd(s, gmul(gcoeff(u, i, j), gel(bx, j)));
+    gel(bx, i) = gsub(gel(B, i), s);
+  }
+  n2bx = cgetg(n+1, t_VEC);
+  for (j = 1; j <= n; j++) gel(n2bx, j) = gnorml2(gel(bx, j));
+  x = zero_Flv(n); l = zerovec(n); k = 1; L = 1000;
+  S = zerovec(L); ct = 0;
+  av = avma;
+  while (k <= n)
+  {
+    GEN t = gen_0, v, v2;
+    for (j = k + 1; j <= n; j++)
+      t = gadd(t, gmulsg(x[j], gcoeff(u, j, k)));
+    gel(l, k) = gmul(gsqr(gaddsg(x[k], t)), gel(n2bx, k));
+    if ((k == 1) && (gcmp(vecsum(l), A) <= 0))
+    {
+      v = zerovec(n);
+      for (j = 1; j <= n; j++)
+        v = gadd(v, gmulsg(x[j], shallowtrans(gel(B, j))));
+      /*       S = gconcat(S, gen_1); gel(S, lg(S) - 1) = v; */
+      ct++; gel(S, ct) = v;
+      if (ct == L)
+      {
+        GEN S1;
+        L*=2; S1 = zerovec(L);
+        for (j = 1; j <= ct; j++) gel(S1, j) = gel(S, j);
+        S = S1;
+      }
+      x[1]++;
+    }
+    v = myvecsum(l, k);
+    if ((k != 1) && (gcmp(v, A) <= 0))
+    {
+      pari_sp av3 = avma;
+      k--; t = gen_0;
+      for (j = k + 1; j <= n; j++)
+        t = gadd(t, gmulsg(x[j], gcoeff(u, j, k)));
+      v2 = k < n ? myvecsum(l, k+1) : gen_0;
+      x[k] = itos(gceil(gsub(gneg(t), gsqrt(gdiv(gsub(A, v2), gel(n2bx, k)), prec))));
+      set_avma(av3);
+    }
+    if (gcmp(v, A) > 0)
+    {
+      k++; if (k > n) break;
+      x[k]++;
+    }
+    if (gc_needed(av, 1)) gc_all(av, 3, &x, &l, &S);
+  }
+  setlg(S, ct + 1);
+  return S;
+}
+
+static GEN
+nextb(GEN b, long r1, long r2, long k, long k1, long k2)	  /* vec */
+{
+  long n = r1 + 2*r2, pos1 = 1, j, S1, S2;
+  if (r1 > 0)
+    while (((!b[r1 + 1 - pos1]) || (pos1 == 1)) && r1 > 1 && pos1 < r1)
+      pos1++;
+  if (pos1 < r1 || (r1 > 1 && b[1] > 0))
+  {
+    b[r1 - pos1 + 1] = maxss(b[r1 - pos1 + 1] - 1, 0);
+    S1 = 0; for (j = 1; j <= r1 - pos1 + 1; j++) S1 += b[j];
+    b[r1 - pos1 + 2] = maxss(k1 - S1, 0);
+    for (j = r1 - pos1 + 3; j <= r1; j++) b[j] = 0;
+  }
+  else
+  {
+    pos1 = 1;
+    while (((!b[r1 + r2 + 1 - pos1]) || (pos1 == 1)) && r2 > 1 && pos1 < r2)
+      pos1++;
+    if (pos1 < r2 || (r2 > 1 && b[r1 + 1] > 0))
+    {
+      b[r1 + r2 - pos1 + 1] = maxss(b[r1 + r2 - pos1 + 1] - 1, 0);
+      S2 = 0; for (j = r1 + 1; j <= r1 + r2 - pos1 + 1; j++) S2 += b[j];
+      b[r1 + r2 - pos1 + 2] = maxss(k2 - S2, 0);
+      b[r1 + 2*r2 - pos1 + 1] = b[r1 + r2 - pos1 + 1];
+      b[r1 + 2*r2 - pos1 + 2] = b[r1 + r2 - pos1 + 2];
+      for (j = r1 + r2 - pos1 + 3; j <= r1 + r2; j++)
+      {
+        b[j]=0; b[j + r2] = 0;
+      }
+    }
+    else
+    {
+      if (r1 > 0) k2--;
+      if (k2 < 0 || (r1 == 0 && 2*b[r1 + 2*r2] == k))
+        b = mkvecsmall(-1);
+      else
+      {
+        if (r1 > 0)
+        {
+          k1 = k - 2*k2;
+          b = zero_Flv(n); b[1] = k1; b[r1 + 1] = k2; b[r1 + 1 + r2] = k2;
+        }
+      }
+    }
+  }
+  return mkvec3(b, stoi(k1), stoi(k2));
+}
+
+/* s = S[i] */
+/* r1,r2,b,c,sqrt2,best,bestT */
+static GEN
+treats(GEN s, GEN data, GEN *ptbest, long prec)
+{
+  GEN v1, T = gen_1, X = pol_x(0);
+  GEN r1r2D = gel(data, 1), b = gel(data, 2), c = gel(data, 3);
+  GEN sqrt2 = gel(data, 4), bestT = NULL;
+  long r1 = r1r2D[1], r2 = r1r2D[2], n = r1 + 2*r2, j, DEBUG = r1r2D[3];
+  v1 = vecslice0(s, 1, n);
+  for (j = 1; j <= r1; j++)
+    T = gmul(T, gsub(X, gmul(gel(v1, j), gpowgs(c, b[j]))));
+  for (j = 1; j <= r2; ++j)
+  {
+    GEN s1real, s1imag;
+    s1real = gdiv(gmul(gel(v1, r1 + 2*j - 1), gpowgs(c, b[r1 + 2*j - 1])), sqrt2);
+    s1imag = gdiv(gmul(gel(v1, r1 + 2*j), gpowgs(c, b[r1 + 2*j])), sqrt2);
+    T = gmul(T, gadd(gsqr(gsub(X, s1real)), gsqr(s1imag)));
+  }
+  T = ground(T);
+  if (polisirreducible(T))
+  {
+    GEN nlp;
+    nlp = gsupnorm(T, prec);
+    if (gcmp(nlp, *ptbest) < 0)
+    {
+      *ptbest = nlp; bestT = T;
+      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, T);
+    }
+  }
+  return bestT;
+}
+
+GEN
+polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN K, KN, b, bestT, sqrt2 = gsqrt(gen_2, prec), best = powuu(10, 100);
+  GEN r1r2, Zk, E, nbig, tmp;
+  double Bound;
+  long r1, r2, n, k, k1, k2, i, Bf = Bfg ? itos(Bfg): 0;
+  long DEBUG = fl&1L, DEBB = fl&2L;
+  K = nfinit(mkvec2(f, stoi(1000000)), prec);
+  if (!gequal1(pollead(f, -1))) K = gel(K, 1);
+  r1r2 = member_sign(K); r1 = itos(gel(r1r2, 1)); r2 = itos(gel(r1r2, 2));
+  n = r1 + 2*r2; nbig = gmulgs(sstoQ(11, 10), n); Zk = member_zk(K);
+  E = cgetg(n + 1, t_VEC);
+  for (i = 1; i <= n; i++)
+    gel(E, i) = nfeltembed(K, gel(Zk, i), NULL, prec);  
+  KN = mkvec3(stoi(r1), stoi(r2), E);
+  Bound = Bf + n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
+  if (DEBUG) pari_printf("Initial bound = %lf\n", Bound);
+  bestT = gen_0; k = 0;
+  while (k < Bound)
+  {
+    b = zero_Flv(n);
+    k2 = r2 > 0 ? k/2 : 0;
+    k1 = k - 2*k2; b[1] = k1;
+    if (r2 > 0) { b[r1 + 1] = k2; b[(r1 + 1) + r2] = k2; }
+    if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+    av2 = avma;
+    while (1)
+    {
+      GEN B, S, data;
+      B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
+      S = enumvec(B, nbig, prec);
+      data = mkvec4(mkvecsmall3(r1, r2, DEBUG), b, c, sqrt2);
+      for (i = 1; i < lg(S); i++)
+      {
+        GEN bestTnew = treats(gel(S, i), data, &best, prec);
+        if (bestTnew) bestT = bestTnew;
+      }
+      tmp = nextb(b, r1, r2, k, k1, k2);
+      b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
+      if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+      if (gequal(b, mkvecsmall(-1))) break;
+      if (gc_needed(av2, 1)) gc_all(av2, 3, &b, &best, &bestT);
+    }
+    k++; if (r1 == 0) k++;
+    if (DEBUG) pari_printf("k = %ld\n", k);
+  }
+  if (polisirreducible(bestT)) return gc_GEN(av, bestT);
+  return gc_INT(av, gen_0);
+}
