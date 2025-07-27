@@ -1,5 +1,5 @@
 install(polredjoux,"GGGD0,L,p")
-
+         
 test(p,Bfg=6,c=4,fl=1)=
 {
   my(k=8);
