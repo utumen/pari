@@ -3227,14 +3227,49 @@ enumvec(GEN B, GEN A, GEN data, long prec)
 }
 
 GEN
-polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
+treatk(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
 {
   pari_sp av = avma, av2;
-  GEN K, KN, b, bestT, sqrt2 = gsqrt(gen_2, prec), best = powuu(10, 100);
-  GEN r1r2, Zk, E, nbig, tmp;
+  GEN KN = gel(KNcns, 1), c = gel(KNcns, 2), nbig = gel(KNcns, 3);
+  GEN sqrt2 = gel(KNcns, 4), b, bestT = NULL;
+  long r1 = r1r2fls[1], r2 = r1r2fls[2], n = r1 + 2*r2;
+  long DEBUG = r1r2fls[3], DEBB = r1r2fls[4];
+  long k2 = r2 > 0 ? k/2 : 0, k1 = k - 2*k2;
+  if (DEBUG) pari_printf("k = %ld\n", k);
+  b = zero_Flv(n); b[1] = k1;
+  if (r2 > 0) { b[r1 + 1] = k2; b[(r1 + 1) + r2] = k2; }
+  if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+  av2 = avma;
+  while (1)
+  {
+    GEN B, data, TN, tmp;
+    B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
+    data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
+    TN = enumvec(B, nbig, data, prec);
+    if (TN && gcmp(gel(TN, 2), best) < 0)
+    {
+      best = gel(TN, 2); bestT = gel(TN, 1);
+      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
+    }
+    tmp = nextb(b, r1, r2, k, k1, k2);
+    b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
+    if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+    if (gequal(b, mkvecsmall(-1))) break;
+    if (gc_needed(av2, 1)) gc_all(av2, 3 - !bestT, &b, &best, &bestT);
+  }
+  if (bestT) return gc_GEN(av, mkvec2(bestT, best));
+  set_avma(av); return NULL;
+}
+
+GEN
+polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
+{
+  pari_sp av = avma;
+  GEN K, KN, bestT, sqrt2 = gsqrt(gen_2, prec), best;
+  GEN r1r2, Zk, E, nbig, r1r2fls, KNcns;
   double Bound;
-  long r1, r2, n, k, k1, k2, i, Bf = Bfg ? itos(Bfg): 0;
-  long DEBUG = fl&3L, DEBB = fl&4L;
+  long r1, r2, n, k, i, Bf = Bfg ? itos(Bfg): 0;
+  long DEBUG = fl&1L, DEBB = fl&2L, EARLY = fl&4L;
   K = nfinit(mkvec2(f, stoi(1000000)), prec);
   if (!gequal1(pollead(f, -1))) K = gel(K, 1);
   r1r2 = member_sign(K); r1 = itos(gel(r1r2, 1)); r2 = itos(gel(r1r2, 2));
@@ -3245,35 +3280,19 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
   KN = mkvec3(stoi(r1), stoi(r2), E);
   Bound = Bf + n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
   if (DEBUG) pari_printf("Initial bound = %lf\n", Bound);
-  bestT = gen_0; k = 0;
+  r1r2fls = mkvecsmall4(r1, r2, DEBUG, DEBB);
+  KNcns = mkvec4(KN, c, nbig, sqrt2);
+  bestT = NULL; k = 0; best = powuu(10, 100);
   while (k < Bound)
   {
-    b = zero_Flv(n);
-    k2 = r2 > 0 ? k/2 : 0;
-    k1 = k - 2*k2; b[1] = k1;
-    if (r2 > 0) { b[r1 + 1] = k2; b[(r1 + 1) + r2] = k2; }
-    if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
-    av2 = avma;
-    while (1)
+    GEN BEST = treatk(k, r1r2fls, KNcns, best, prec);
+    if (BEST)
     {
-      GEN B, data, TN;
-      B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
-      data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
-      TN = enumvec(B, nbig, data, prec);
-      if (TN && gcmp(gel(TN, 2), best) < 0)
-      {
-        best = gel(TN, 2); bestT = gel(TN, 1);
-        if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
-      }
-      tmp = nextb(b, r1, r2, k, k1, k2);
-      b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
-      if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
-      if (gequal(b, mkvecsmall(-1))) break;
-      if (gc_needed(av2, 1)) gc_all(av2, 3, &b, &best, &bestT);
+      bestT = gel(BEST, 1), best = gel(BEST, 2);
+      if (EARLY && polisirreducible(bestT)) return gc_GEN(av, bestT);
     }
     k++; if (r1 == 0) k++;
-    if (DEBUG) pari_printf("k = %ld\n", k);
   }
-  if (polisirreducible(bestT)) return gc_GEN(av, bestT);
+  if (bestT && polisirreducible(bestT)) return gc_GEN(av, bestT);
   return gc_INT(av, gen_0);
 }
