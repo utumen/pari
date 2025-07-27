@@ -3221,14 +3221,13 @@ nextb(GEN b, long r1, long r2, long k, long k1, long k2)	  /* vec */
 /* s = S[i] */
 /* r1,r2,b,c,sqrt2,best,bestT */
 static GEN
-treats(GEN s, GEN data, GEN best, long prec)
+treats(GEN s, GEN data, long prec)
 {
-  pari_sp av = avma;
   GEN v1, T = gen_1, X = pol_x(0);
-  GEN r1r2D = gel(data, 1), b = gel(data, 2), c = gel(data, 3);
-  GEN sqrt2 = gel(data, 4), bestT = NULL;
-  long r1 = r1r2D[1], r2 = r1r2D[2], n = r1 + 2*r2, j, DEBUG = r1r2D[3];
-  v1 = vecslice0(s, 1, n);
+  GEN r1r2 = gel(data, 1), b = gel(data, 2), c = gel(data, 3);
+  GEN sqrt2 = gel(data, 4);
+  long r1 = r1r2[1], r2 = r1r2[2], n = r1 + 2*r2, j;
+  v1 = lg(s) > n + 1 ? vecslice0(s, 1, n): s;
   for (j = 1; j <= r1; j++)
     T = gmul(T, gsub(X, gmul(gel(v1, j), gpowgs(c, b[j]))));
   for (j = 1; j <= r2; ++j)
@@ -3239,18 +3238,13 @@ treats(GEN s, GEN data, GEN best, long prec)
     T = gmul(T, gadd(gsqr(gsub(X, s1real)), gsqr(s1imag)));
   }
   T = ground(T);
-  if (polisirreducible(T))
-  {
-    GEN nlp;
-    nlp = gsupnorm(T, prec);
-    if (gcmp(nlp, best) < 0)
-    {
-      affii(nlp, best); bestT = T;
-      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, T);
-    }
-  }
-  if(bestT) return gc_GEN(av, bestT);
-  else { set_avma(av); return NULL; }
+  return polisirreducible(T) ? mkvec2(T, gsupnorm(T, prec)) : NULL;
+}
+
+GEN
+anon_0(GEN i, GEN S, GEN data, long prec)
+{
+  return treats(gel(S, itou(i)), data, prec);
 }
 
 GEN
@@ -3261,7 +3255,7 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
   GEN r1r2, Zk, E, nbig, tmp;
   double Bound;
   long r1, r2, n, k, k1, k2, i, Bf = Bfg ? itos(Bfg): 0;
-  long DEBUG = fl&1L, DEBB = fl&2L;
+  long DEBUG = fl&3L, DEBB = fl&4L;
   K = nfinit(mkvec2(f, stoi(1000000)), prec);
   if (!gequal1(pollead(f, -1))) K = gel(K, 1);
   r1r2 = member_sign(K); r1 = itos(gel(r1r2, 1)); r2 = itos(gel(r1r2, 2));
@@ -3283,14 +3277,21 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
     av2 = avma;
     while (1)
     {
-      GEN B, S, data;
+      GEN B, S, SE, data;
       B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
       S = enumvec(B, nbig, prec);
-      data = mkvec4(mkvecsmall3(r1, r2, DEBUG), b, c, sqrt2);
+      data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
+      if (DEBUG == 3) pari_printf("%ld ", lg(S) - 1);
+      SE = parvector(lg(S) - 1, strtoclosure("anon_0", 2, S, data));
       for (i = 1; i < lg(S); i++)
       {
-        GEN bestTnew = treats(gel(S, i), data, best, prec);
-        if (bestTnew) bestT = bestTnew;
+        /*        GEN TN = treats(gel(S, i), data, prec); */
+        GEN TN = gel(SE, i);
+        if (TN && gcmp(gel(TN, 2), best) < 0)
+        {
+          best = gel(TN, 2); bestT = gel(TN, 1);
+          if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
+        }
       }
       tmp = nextb(b, r1, r2, k, k1, k2);
       b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
