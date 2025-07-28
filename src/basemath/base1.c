@@ -3098,7 +3098,7 @@ myvecsum(GEN v, long k0)
 }
 
 static GEN
-nextb(GEN b, long r1, long r2, long k, long k1, long k2)	  /* vec */
+nextb(GEN b, long r1, long r2, long k, long k1, long k2)
 {
   long n = r1 + 2*r2, pos1 = 1, j, S1, S2;
   if (r1 > 0)
@@ -3262,6 +3262,61 @@ treatk(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
 }
 
 GEN
+makeb(long r1, long r2, long k)
+{
+  pari_sp av = avma;
+  GEN B, b;
+  long n = r1 + 2*r2, L = 100000L, ct;
+  long k2 = r2 > 0 ? k/2 : 0, k1 = k - 2*k2;
+  B = cgetg(L + 1, t_VEC); b = zero_Flv(n); b[1] = k1;
+  if (r2 > 0) { b[r1 + 1] = k2; b[(r1 + 1) + r2] = k2; }
+  gel(B, 1) = b; ct = 1;
+  while (1)
+  {
+    GEN tmp = nextb(gcopy(b), r1, r2, k, k1, k2);
+    b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
+    ct++; gel(B, ct) = b;
+    if (gequal(b, mkvecsmall(-1))) break;
+    if (ct == L)
+    {
+      GEN B1 = cgetg(2*L + 1, t_VEC);
+      long j;
+      for (j = 1; j <= L; j++) gel(B1, j) = gel(B, j);
+      L *= 2; B = B1;
+    }
+  }
+  setlg(B, ct+1); return gc_GEN(av, B);
+}
+
+GEN
+treatknew(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN KN = gel(KNcns, 1), c = gel(KNcns, 2), nbig = gel(KNcns, 3);
+  GEN sqrt2 = gel(KNcns, 4), bestT = NULL, ALLb;
+  long r1 = r1r2fls[1], r2 = r1r2fls[2], n = r1 + 2*r2, i;
+  long DEBUG = r1r2fls[3];
+  if (DEBUG) pari_printf("k = %ld\n", k);
+  ALLb = makeb(r1, r2, k);
+  av2 = avma;
+  for (i = 1; i < lg(ALLb) - 1; i++)
+  {
+    GEN b = gel(ALLb, i), B, data, TN;
+    B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
+    data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
+    TN = enumvec(B, nbig, data, prec);
+    if (TN && gcmp(gel(TN, 2), best) < 0)
+    {
+      best = gel(TN, 2); bestT = gel(TN, 1);
+      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
+    }
+    if (gc_needed(av2, 1)) gc_all(av2, 2 - !bestT, &best, &bestT);
+  }
+  if (bestT) return gc_GEN(av, mkvec2(bestT, best));
+  set_avma(av); return NULL;
+}
+
+GEN
 polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
 {
   pari_sp av = avma;
@@ -3276,7 +3331,7 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
   n = r1 + 2*r2; nbig = gmulgs(sstoQ(11, 10), n); Zk = member_zk(K);
   E = cgetg(n + 1, t_VEC);
   for (i = 1; i <= n; i++)
-    gel(E, i) = nfeltembed(K, gel(Zk, i), NULL, prec);  
+    gel(E, i) = nfeltembed(K, gel(Zk, i), NULL, prec);
   KN = mkvec3(stoi(r1), stoi(r2), E);
   Bound = Bf + n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
   if (DEBUG) pari_printf("Initial bound = %lf\n", Bound);
@@ -3285,7 +3340,7 @@ polredjoux(GEN f, GEN Bfg, GEN c, long fl, long prec)
   bestT = NULL; k = 0; best = powuu(10, 100);
   while (k < Bound)
   {
-    GEN BEST = treatk(k, r1r2fls, KNcns, best, prec);
+    GEN BEST = treatknew(k, r1r2fls, KNcns, best, prec);
     if (BEST)
     {
       bestT = gel(BEST, 1), best = gel(BEST, 2);
