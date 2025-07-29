@@ -175,3 +175,67 @@ polredjouxold(GEN f, GEN Bfg, GEN c, long fl, long prec)
   if (polisirreducible(bestT)) return gc_GEN(av, bestT);
   return gc_INT(av, gen_0);
 }
+
+GEN
+treatk(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN KN = gel(KNcns, 1), c = gel(KNcns, 2), nbig = gel(KNcns, 3);
+  GEN sqrt2 = gel(KNcns, 4), b, bestT = NULL;
+  long r1 = r1r2fls[1], r2 = r1r2fls[2], n = r1 + 2*r2;
+  long DEBUG = r1r2fls[3], DEBB = r1r2fls[4];
+  long k2 = r2 > 0 ? k/2 : 0, k1 = k - 2*k2;
+  if (DEBUG) pari_printf("k = %ld\n", k);
+  b = zero_Flv(n); b[1] = k1;
+  if (r2 > 0) { b[r1 + 1] = k2; b[(r1 + 1) + r2] = k2; }
+  if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+  av2 = avma;
+  while (1)
+  {
+    GEN B, data, TN, tmp;
+    B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
+    data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
+    TN = enumvec(B, nbig, data, prec);
+    if (TN && gcmp(gel(TN, 2), best) < 0)
+    {
+      best = gel(TN, 2); bestT = gel(TN, 1);
+      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
+    }
+    tmp = nextb(b, r1, r2, k, k1, k2);
+    b = gel(tmp, 1); k1 = itos(gel(tmp, 2)); k2 = itos(gel(tmp, 3));
+    if (DEBB) pari_printf("%Ps: %Ps\n", mkvecsmall3(k, k1, k2), b);
+    if (gequal(b, mkvecsmall(-1))) break;
+    if (gc_needed(av2, 1)) gc_all(av2, 3 - !bestT, &b, &best, &bestT);
+  }
+  if (bestT) return gc_GEN(av, mkvec2(bestT, best));
+  set_avma(av); return NULL;
+}
+
+GEN
+treatknew(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
+{
+  pari_sp av = avma, av2;
+  GEN KN = gel(KNcns, 1), c = gel(KNcns, 2), nbig = gel(KNcns, 3);
+  GEN sqrt2 = gel(KNcns, 4), bestT = NULL, ALLb;
+  long r1 = r1r2fls[1], r2 = r1r2fls[2], n = r1 + 2*r2, i;
+  long DEBUG = r1r2fls[3];
+  if (DEBUG) pari_printf("k = %ld\n", k);
+  ALLb = makeb(r1, r2, k);
+  av2 = avma;
+  for (i = 1; i < lg(ALLb) - 1; i++)
+  {
+    GEN b = gel(ALLb, i), B, data, TN;
+    B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
+    data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
+    TN = enumvec(B, nbig, data, prec);
+    if (TN && gcmp(gel(TN, 2), best) < 0)
+    {
+      best = gel(TN, 2); bestT = gel(TN, 1);
+      if (DEBUG) pari_printf("\t%Ps %Ps\n", b, bestT);
+    }
+    if (gc_needed(av2, 1)) gc_all(av2, 2 - !bestT, &best, &bestT);
+  }
+  if (bestT) return gc_GEN(av, mkvec2(bestT, best));
+  set_avma(av); return NULL;
+}
+
