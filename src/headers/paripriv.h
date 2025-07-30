@@ -604,6 +604,7 @@ long    set_optimize(long what, GEN g);
 
 GEN     zk_galoisapplymod(GEN nf, GEN z, GEN S, GEN p);
 int     ZX_canon_neg(GEN z);
+GEN     b_worker(GEN b, GEN r1r2fls, GEN KNcns, long prec);
 
 /* base2.c */
 

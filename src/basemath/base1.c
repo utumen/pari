@@ -3221,12 +3221,12 @@ enumvec(GEN B, GEN A, GEN data, long prec)
       k++; if (k > n) break;
       x[k]++;
     }
-    if (gc_needed(av, 1)) gc_all(av, 4, &x, &l, &best, &bestT);
+    if (gc_needed(av, 1)) gc_all(av, bestT ? 4 : 3, &x, &l, &best, &bestT);
   }
   return bestT ? mkvec2(bestT, best) : NULL;
 }
 
-GEN
+static GEN
 makeb(long r1, long r2, long k)
 {
   pari_sp av = avma;
@@ -3267,7 +3267,7 @@ b_worker(GEN b, GEN r1r2fls, GEN KNcns, long prec)
   return T ? gc_GEN(av, gel(T, 1)) : gc_INT(av, gen_0);
 }
 
-GEN
+static GEN
 treatkpar(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
 {
   pari_sp av = avma;
@@ -3275,7 +3275,7 @@ treatkpar(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
   long r1 = r1r2fls[1], r2 = r1r2fls[2], DEBUG = r1r2fls[3], i;
   if (DEBUG) pari_printf("k = %ld\n", k);
   ALLb = makeb(r1, r2, k);
-  ALLT = parapply(strtoclosure("b_worker", 2, r1r2fls, KNcns), ALLb);
+  ALLT = parapply(strtoclosure("_b_worker", 2, r1r2fls, KNcns), ALLb);
   for (i = 1; i < lg(ALLT) - 1; i++)
   {
     GEN T = gel(ALLT, i);
@@ -3329,8 +3329,9 @@ polredjoux_i(GEN f, GEN Bfg, GEN c, long fl, long prec)
   return gc_INT(av, gen_0);
 }
 
+/* Give first polynomial found with reasonably small sup norm */
 GEN
 polredjoux(GEN f, long fl, long prec)
 {
-  return polredjoux_i(f, gen_0, stoi(3), 4 + fl, prec);
+  return polredjoux_i(f, stoi(100), stoi(10), 4L|fl, prec);
 }
