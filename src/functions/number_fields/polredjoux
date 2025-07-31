@@ -1,14 +1,39 @@
 Function: polredjoux
 Section: number_fields
 C-Name: polredjoux
-Prototype: GD0,L,p
-Help: polredjoux(T,{flag=0}): reduction of the polynomial T (gives minimal
- polynomials only) with respect to the sup norm, not necessarily the smallest
- (use the much slower polredjouxcertify for that). flag governs debugging
- output.
+Prototype: GD0,L,D3,L,p
+Help: polredjoux(T,{flag=0},{c=3}): reduction of the polynomial T with respect to the sup norm,
+ not necessarily the smallest defining the same number field.
+ If flag is odd, print progress as it works, and when flag >= 0,
+ flag/2 governs how long one is willing to wait; c is technical and may change the speed.
+ If flag < 0, output a polynomial which is certified to be as small as possible with respect
+ to the sup norm, of course usually not unique.
 Doc: finds a polynomial with reasonably small coefficients with respect
- to the sup norm defining the same number field as $T$. If \kbd{flag} is set,
- the program prints its progress as it goes along.
+ to the sup norm defining the same number field as $T$. If \kbd{flag} is odd print
+ progress as it works, and if it is nonnegative, \kdb{flag}/2 governs how long one is willing
+ to wait. \kbd{c} is a technical parameter which may change the speed and/or output.
+ If \kbd{flag} is strictly negative, \kbd{c} is ignored and the output is a polynomial
+ which is certified to be as small as possible with respect
+ to the sup norm, of course usually not unique.
+
+ \bprog
+ ? P = x^4-x^3-4630*x^2-4631*x+21446161
+ ? polredjoux(P)
+ cpu time = 38 ms, real time = 20 ms.
+ % = x^4 + 14135*x^2 + 4813636
+ ? polredjoux(P,2)
+ cpu time = 331 ms, real time = 175 ms.
+ % = x^4 + 2*x^3 + 18389*x^2 + 18388*x + 9187
+ ? polredjoux(P,4)
+ cpu time = 3,112 ms, real time = 1,699 ms.
+ % = x^4 + 2*x^3 + 18389*x^2 + 18388*x + 9187
+ ? polredjoux(P,-2)
+ cpu time = 7,962 ms, real time = 3,944 ms.
+ % = x^4 + 2*x^3 + 18389*x^2 + 18388*x + 9187
+ @eprog\noindent
+ This last command {\bf proves} that this last result
+ has the smallest sup norm, although the polynomial
+ was found much faster with flag = 2.
 
 Function: _b_worker
 Section: number_fields

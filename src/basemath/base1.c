@@ -3294,14 +3294,14 @@ treatkpar(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
 }
 
 GEN
-polredjoux_i(GEN f, GEN Bfg, GEN c, long fl, long prec)
+polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
 {
   pari_sp av = avma;
   GEN K, KN, bestT, sqrt2 = gsqrt(gen_2, prec), best;
   GEN r1r2, Zk, E, nbig, r1r2fls, KNcns;
-  double Bound;
-  long r1, r2, n, k, i, Bf = Bfg ? itos(Bfg): 0;
-  long DEBUG = fl&1L, DEBB = fl&2L, EARLY = fl&4L;
+  double Bound, Bound0;
+  long r1, r2, n, k, i;
+  long DEBUG = fl&1L, DEBB = fl&2L, EARLY = fl >> 2;
   K = nfinit(mkvec2(f, stoi(1000000)), prec);
   if (!gequal1(pollead(f, -1))) K = gel(K, 1);
   r1r2 = member_sign(K); r1 = itos(gel(r1r2, 1)); r2 = itos(gel(r1r2, 2));
@@ -3310,18 +3310,26 @@ polredjoux_i(GEN f, GEN Bfg, GEN c, long fl, long prec)
   for (i = 1; i <= n; i++)
     gel(E, i) = nfeltembed(K, gel(Zk, i), NULL, prec);
   KN = mkvec3(stoi(r1), stoi(r2), E);
-  Bound = Bf + n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
-  if (DEBUG) pari_printf("Initial bound = %lf\n", Bound);
+  Bound0 = n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
+  Bound = Bf + Bound0;
+  /*  if (DEBUG) pari_printf("Initial bound = %lf\n", Bound); */
   r1r2fls = mkvecsmall4(r1, r2, DEBUG, DEBB);
   KNcns = mkvec4(KN, c, nbig, sqrt2);
   bestT = NULL; k = 0; best = powuu(10, 100);
   while (k < Bound)
   {
-    GEN BEST = treatkpar(k, r1r2fls, KNcns, best, prec);
+    GEN BEST;
+    if (cert && DEBUG) pari_printf("Bound = %lf, ", Bound);
+    BEST = treatkpar(k, r1r2fls, KNcns, best, prec);
     if (BEST)
     {
       bestT = gel(BEST, 1), best = gel(BEST, 2);
-      if (EARLY && polisirreducible(bestT)) return gc_GEN(av, bestT);
+      if (EARLY) { Bound = k + EARLY*(1 + (r1==0)); EARLY = 0; }
+      if (cert)
+      {
+        double Bfnew = gtodouble(glog(best, prec));
+        if (Bfnew < Bf) { Bf = Bfnew; Bound = Bf + Bound0; }
+      }
     }
     k++; if (r1 == 0) k++;
   }
@@ -3329,9 +3337,25 @@ polredjoux_i(GEN f, GEN Bfg, GEN c, long fl, long prec)
   return gc_INT(av, gen_0);
 }
 
+static GEN
+polredjouxcertify(GEN f, long fl, long prec)
+{
+  pari_sp av = avma;
+  GEN best;
+  double Bf;
+  best = gmin(gsupnorm(f, prec), gsupnorm(polredbest(f, 0), prec));
+  Bf = gtodouble(glog(best, prec));
+  return gc_upto(av, polredjoux_i(f, Bf, gexp(gen_1, prec), fl, 1, prec));
+}
+
 /* Give first polynomial found with reasonably small sup norm */
 GEN
-polredjoux(GEN f, long fl, long prec)
+polredjoux(GEN f, long fl, long c, long prec)
 {
-  return polredjoux_i(f, stoi(100), stoi(10), 4L|fl, prec);
+  if (typ(f) != t_POL) pari_err_TYPE("polredjoux", f);
+  if (fl < 0) return polredjouxcertify(f, fl&1L, prec);
+  if (c <= 1) c = 3;
+  return polredjoux_i(f, 1000, stoi(c), 2*fl + 4 - (fl&1L), 0, prec);
 }
+
+
