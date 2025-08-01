@@ -10,7 +10,7 @@ Help: polredjoux(T,{flag=0},{c=3}): reduction of the polynomial T with respect t
  to the sup norm, of course usually not unique.
 Doc: finds a polynomial with reasonably small coefficients with respect
  to the sup norm defining the same number field as $T$. If \kbd{flag} is odd print
- progress as it works, and if it is nonnegative, \kdb{flag}/2 governs how long one is willing
+ progress as it works, and if it is nonnegative, \kbd{flag}/2 governs how long one is willing
  to wait. \kbd{c} is a technical parameter which may change the speed and/or output.
  If \kbd{flag} is strictly negative, \kbd{c} is ignored and the output is a polynomial
  which is certified to be as small as possible with respect
@@ -36,7 +36,7 @@ Doc: finds a polynomial with reasonably small coefficients with respect
  was found much faster with flag = 2.
 
 Function: _b_worker
-Section: number_fields
+Section: programming/internals
 C-Name: b_worker
 Prototype: GGGp
 Help: _b_worker(A,B,C): Auxiliary
