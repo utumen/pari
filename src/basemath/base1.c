@@ -3260,23 +3260,34 @@ b_worker(GEN b, GEN r1r2fls, GEN KNcns, long prec)
   GEN KN = gel(KNcns, 1), c = gel(KNcns, 2), nbig = gel(KNcns, 3);
   GEN sqrt2 = gel(KNcns, 4), B, data, T;
   long r1 = r1r2fls[1], r2 = r1r2fls[2], n = r1 + 2*r2;
-  if (gequal(b, mkvecsmall(-1))) return gen_0;
+  if (gequal0(b) || gequal(b, mkvecsmall(-1))) return gen_0;
   B = gmul(weighted_lattice(n, KN, b, c, prec), real_1(prec));
   data = mkvec4(mkvecsmall2(r1, r2), b, c, sqrt2);
   T = enumvec(B, nbig, data, prec);
   return T ? gc_GEN(av, gel(T, 1)) : gc_INT(av, gen_0);
 }
 
+static long
+nbzer(GEN b)
+{
+  long ct = 0, i;
+  for (i = 1; i < lg(b); i++) ct += (b[i] == 0);
+  return ct;
+}
+
 static GEN
-treatkpar(long k, GEN r1r2fls, GEN KNcns, GEN best, long prec)
+treatkpar(long k, double Bound, GEN r1r2fls, GEN KNcns, GEN best, long prec)
 {
   pari_sp av = avma;
   GEN bestT = NULL, ALLb, ALLT;
-  long r1 = r1r2fls[1], r2 = r1r2fls[2], DEBUG = r1r2fls[3], i;
+  long r1 = r1r2fls[1], r2 = r1r2fls[2], DEBUG = r1r2fls[3], i, lb;
+  double dbk = Bound - k;
   if (DEBUG) pari_printf("k = %ld\n", k);
-  ALLb = makeb(r1, r2, k);
+  ALLb = makeb(r1, r2, k); lb = lg(ALLb);
+  for (i = 1; i < lb - 1; i++)
+    if (nbzer(gel(ALLb, i)) > dbk) gel(ALLb, i) = gen_0;
   ALLT = parapply(strtoclosure("_b_worker", 2, r1r2fls, KNcns), ALLb);
-  for (i = 1; i < lg(ALLT) - 1; i++)
+  for (i = 1; i < lb - 1; i++)
   {
     GEN T = gel(ALLT, i);
     if (T && !gequal0(T))
@@ -3301,7 +3312,7 @@ polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
   GEN r1r2, Zk, E, nbig, r1r2fls, KNcns;
   double Bound, Bound0;
   long r1, r2, n, k, i;
-  long DEBUG = fl&1L, DEBB = fl&2L, EARLY = fl >> 2;
+  long DEBUG = fl&1L, DEBB = fl&2L, EARLY = fl >> 2, bprint;
   K = nfinit(mkvec2(f, stoi(1000000)), prec);
   if (!gequal1(pollead(f, -1))) K = gel(K, 1);
   r1r2 = member_sign(K); r1 = itos(gel(r1r2, 1)); r2 = itos(gel(r1r2, 2));
@@ -3312,15 +3323,16 @@ polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
   KN = mkvec3(stoi(r1), stoi(r2), E);
   Bound0 = n + 0.5*log(n + 1.)/rtodbl(glog(c, prec));
   Bound = Bf + Bound0;
-  /*  if (DEBUG) pari_printf("Initial bound = %lf\n", Bound); */
   r1r2fls = mkvecsmall4(r1, r2, DEBUG, DEBB);
   KNcns = mkvec4(KN, c, nbig, sqrt2);
   bestT = NULL; k = 0; best = powuu(10, 100);
+  bprint = 1;
   while (k < Bound)
   {
     GEN BEST;
-    if (cert && DEBUG) pari_printf("Bound = %lf, ", Bound);
-    BEST = treatkpar(k, r1r2fls, KNcns, best, prec);
+    if (cert && DEBUG && bprint)
+    { pari_printf("\nBound = %lf;\n", Bound); bprint = 0; }
+    BEST = treatkpar(k, Bound, r1r2fls, KNcns, best, prec);
     if (BEST)
     {
       bestT = gel(BEST, 1), best = gel(BEST, 2);
@@ -3328,7 +3340,7 @@ polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
       if (cert)
       {
         double Bfnew = gtodouble(glog(best, prec));
-        if (Bfnew < Bf) { Bf = Bfnew; Bound = Bf + Bound0; }
+        if (Bfnew < Bf) { Bf = Bfnew; Bound = Bf + Bound0; bprint = 1; }
       }
     }
     k++; if (r1 == 0) k++;
