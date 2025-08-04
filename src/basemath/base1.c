@@ -3327,6 +3327,7 @@ polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
   KNcns = mkvec4(KN, c, nbig, sqrt2);
   bestT = NULL; k = 0; best = powuu(10, 100);
   bprint = 1;
+  if ((!cert) && DEBUG) pari_printf("\nBound = %lf;\n", Bound);
   while (k < Bound)
   {
     GEN BEST;
