@@ -32,6 +32,9 @@ Doc: Let \kbd{pol} be an irreducible integral polynomial defining a number
  \item In cases where $K$ is abelian over the resolvent subfield, the conductor
  of the relative extension.
 
+ \item In the case $C_{pq}$ with $p$ and $q$ primes with $p<q$, the conductor
+ of the degree $q$ subfield.
+
  \item In case $F_{5}$, $\text{disc}(K)=Df^{4}$ if $f>0$ or $5^{2}Df^{4}$
  if $f<0$.
 

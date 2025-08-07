@@ -42,6 +42,8 @@ Doc: finds number fields (up to isomorphism) with Galois group of Galois
  \item degree $\ell$ with $\ell$ prime: $C_{\ell}=\ell T1$ and
  $D_{\ell}=\ell T2$.
 
+ \item degree $n=pq$ with $p$ and $q$ distinct primes: $C_n=nT1$.
+
  The groups $A_{5}$ and $A_{5}(6)$ require the optional package
  \kbd{nflistdata}.
 
@@ -122,7 +124,8 @@ Doc: finds number fields (up to isomorphism) with Galois group of Galois
  $[a,b]$, the complexity is roughly as follows, ignoring terms which are
  subexponential in $\log b$. It is usually linear in the output size.
 
- \item $C_{n}$: $O(b^{1/\phi(n)})$ for $n = 2, 4, 6, 9$ or any odd prime;
+ \item $C_{n}$: $O(b^{1/\phi(n)})$ for $n = 2, 4, 6, 9$ or any odd prime,
+ and for $n=pq$ with $p$, $q$ distinct primes;
 
  \item $D_{n}$: $O(b^{2/\phi(n)})$ for $n = 4$ or any odd prime;
 
@@ -180,7 +183,8 @@ Doc: finds number fields (up to isomorphism) with Galois group of Galois
   "C6"=[6,1], "D6"=[6,2], [6,3], ..., [6,13];
   "C7"=[7,1], "D7"=[7,2], "M21"=[7,3], "M42"=[7,4];
   "C9"=[9,1], [9,2], "D9"=[9,3]."
-  Also supported are "Cp"=[p,1] and "Dp"=[p,2] for any odd prime p.
+  Also supported are "Cp"=[p,1] and "Dp"=[p,2] for any odd prime p,
+  and "Cn"=[n,1] when n is a product of two distinct primes.
 
  ? nflist("S25", 't)
  %13 = x^25 + x*t + 1
