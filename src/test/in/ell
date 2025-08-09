@@ -285,7 +285,7 @@ ellE(1/3+I)
 elleta(e)
 elleta([1,I])
 v =
-[x->elleisnum(x,2),x->real(elleisnum(x,4))/12,x->-real(elleisnum(x,6))/216,x->real(elleisnum(x,10))];
+[x->elleisnum(x,2),x->elleisnum(x,4)/12,x->-real(elleisnum(x,6))/216,x->real(elleisnum(x,10))];
 {
 for (i = 1, #v,
   my(f = v[i]);
