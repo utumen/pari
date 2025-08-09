@@ -1,4 +1,4 @@
-default(parisize,"14M"); \\ overflows 10M [GMP], 12M [porable]
+default(parisize,"14M"); \\ overflows 10M [GMP], 12M [portable]
 /* Test generic */
 
 F={
