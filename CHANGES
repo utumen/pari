@@ -87,6 +87,7 @@ BA  43- new GP functions bitset, bitclear, bitjoin
 BA  44- [libpari] FlxY_Flx_mul_pre, FlxY_Flx_div_pre
 BA  45- ellmaninconstant: add flag=1: use Cremona table.
     46- [libpari] mulimag
+    47- allow elleisnum(w, [k1, ..., kn])
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

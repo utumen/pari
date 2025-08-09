@@ -3492,6 +3492,7 @@ GEN     cxredsl2_i(GEN z, GEN *pU, GEN *czd);
 GEN     ellR_eta(GEN E, long prec);
 GEN     ellR_omega(GEN x, long prec);
 GEN     elleisnum(GEN om, long k, long prec);
+GEN     elleisnum0(GEN om, GEN k, long prec);
 GEN     elleta(GEN om, long prec);
 GEN     elljacobi(GEN z, GEN k, long prec);
 GEN     ellperiods(GEN w, long flag, long prec);

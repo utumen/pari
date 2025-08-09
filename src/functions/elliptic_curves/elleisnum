@@ -1,7 +1,7 @@
 Function: elleisnum
 Section: elliptic_curves
-C-Name: elleisnum
-Prototype: GLp
+C-Name: elleisnum0
+Prototype: GGp
 Help: elleisnum(w,k): k being an even positive integer, computes the
  numerical value of the Eisenstein series of weight k at the lattice
  w, as given by ellperiods.
@@ -26,6 +26,11 @@ Doc: $k$ being an even positive integer, computes the numerical value of the
  %5 = -48.000000000000000000000000000000000000 - 6.11... E-56*I
  ? E6 = elleisnum(e, 6)
  %5 = 1728.000000000000000000000000000000000000 - 1.30... E-54*I
+ @eprog\noindent Finally, $k$ may also be a vector of weights and we return
+ the corresponding vector of $E_k(w)$, in the same order. This is more
+ efficient than computing each $E_k$ individually.
+ \bprog
+ ? [E4,E6] = elleisnum(w, [4,6]);
  @eprog
 
  Note that the elliptic invariants $g_{2}$ or $g_{3}$, such that

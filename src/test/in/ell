@@ -298,6 +298,10 @@ for (i = 1, #v,
 elleisnum([1,I/2^30],2)
 elleisnum([1,I/2^30],4)
 w = [1/2+I, 1/3+I]; forstep (k = 8, 30, 2, print(k,": ", elleisnum(w, k)));
+w = ellperiods(w);
+E = vector(30,i,elleisnum(w,2*i));
+F = elleisnum(w, 2*[1..30]);
+vector(#E, i, exponent((E[i]-F[i]) / E[i]))
 
 \\ #2167
 E=ellinit([0,-1,1,-10,-20]);
