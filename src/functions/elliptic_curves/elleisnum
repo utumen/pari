@@ -26,25 +26,27 @@ Doc: $k$ being an even positive integer, computes the numerical value of the
  %5 = -48
  ? elleisnum(e, 6) \\ this is -e.c6
  %5 = 1728
+ ? elleisnum(e.omega, 6) \\ compute from scratch using only period lattice
+ %6 = 1728.0000000000000000000000000000000000 - 3.752050069099151603 E-54*I
  @eprog\noindent Finally, $k$ may also be a vector of weights and we return
  the corresponding vector of $E_{k}(w)$, in the same order. This is more
  efficient (about \kbd{length}$(k)$ times faster) than computing each
  value individually.
  \bprog
  ? elleisnum(w, [4,6])
- %6 = [2268.8726415508062275167367584190557608, -2.7638833468502411511 E-33]
+ %7 = [2268.8726415508062275167367584190557608, -2.7638833468502411511 E-33]
  ? elleisnum(e, [4,6])
- %7 = [-48, 1728]
+ %8 = [-48, 1728]
  @eprog\noindent For elliptic curves over a field of characteristic $0$, the
  result is given over the field of definition:
  \bprog
  ? e = ellinit([x,y]);
  ? E12 = elleisnum(e, 12)
- %8 = -48771072/691*x^3 + 186624000/691*y^2
+ %9 = -48771072/691*x^3 + 186624000/691*y^2
  ? [e4,e6] = elleisnum(e, [4,6])
- %9 = [-48*x, 864*y]
+ %10 = [-48*x, 864*y]
  ? substpol(substpol(E12, e4, E4), e6, E6)
- %10 = 441/691*E4^3 + 250/691*E6^2
+ %11 = 441/691*E4^3 + 250/691*E6^2
  @eprog
 
  Note that the elliptic invariants $g_{2}$ or $g_{3}$, such that
@@ -56,7 +58,7 @@ Doc: $k$ being an even positive integer, computes the numerical value of the
  @eprog\noindent respectively.
  \bprog
  ? [a, b] = elleisnum(w, [4,6]); [a / 12, b / -216]
- %11 = [189.07272012923385229306139653492131340, 1.2795756235417783107 E-35]
+ %12 = [189.07272012923385229306139653492131340, 1.2795756235417783107 E-35]
  ? [a, b] = elleisnum(e, [4,6]); [a / 12, b / -216]
- %12 = [-4, -8]
+ %13 = [-4, -8]
  @eprog
