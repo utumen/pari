@@ -114,6 +114,7 @@ BA  11- Rename RgX_translate -> RgX_Rg_translate
 BA  13- Rename FlxX_Flx_mul->FlxY_Flx_mul
                FlxX_Flx_add->FlxY_Flx_add
                FlxX_Flx_sub->FlxY_Flx_sub
+    14- elleisnum(elliptic curve, k): return exact result
 
   Removed
      1- obsolete functions gerepileall, gerepilemany: use gc_all

@@ -285,7 +285,7 @@ ellE(1/3+I)
 elleta(e)
 elleta([1,I])
 v =
-[x->elleisnum(x,2),x->elleisnum(x,4)/12,x->-real(elleisnum(x,6))/216,x->real(elleisnum(x,10))];
+[x->elleisnum(x,2),x->elleisnum(x,4)/12,x->-elleisnum(x,6)/216,x->elleisnum(x,10)];
 {
 for (i = 1, #v,
   my(f = v[i]);
@@ -302,6 +302,12 @@ w = ellperiods(w);
 E = vector(30,i,elleisnum(w,2*i));
 F = elleisnum(w, 2*[1..30]);
 vector(#E, i, exponent((E[i]-F[i]) / E[i]))
+elleisnum(e, 2*[1..30])
+
+e = ellinit([x,y]);
+E12 = elleisnum(e, 12)
+[e4,e6] = elleisnum(e, [4,6])
+substpol(substpol(E12, e4, E4), e6, E6)
 
 \\ #2167
 E=ellinit([0,-1,1,-10,-20]);
@@ -576,3 +582,6 @@ ellchangepoint([0,0], chbug)
 ellchangepointinv([0,0], chbug)
 ellchangepoint([I], [1,2,3,4])
 ellchangepoint(I, [1,2,3,4])
+elleisnum([1,I], -2)
+elleisnum([1,I], 3)
+elleisnum([1,I], [3,2,1])

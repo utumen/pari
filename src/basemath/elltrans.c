@@ -1650,16 +1650,21 @@ qq(GEN x, long prec)
   return y;
 }
 
-/* P = ellwpseries_aux(E4, E6, 0, kmax), where kmax >= k+2 */
+/* P = ellwpseries_aux(E4, E6, 0, kmax), where kmax >= k+2. Beware we use
+ * E4,E6 instead of c4,c6: coeffs rescale to (k-1) G_k / (2pi)^k */
 static GEN
 Ek_from_wp(GEN P, long k)
-{ /* P[k+2] = Ek * (k-1) * 2 zeta(k) / (2pi)^k
-   * now use 2 zeta(k) / (2pi)^k = |B_k| / k! */
+{ /* P[k+2] = Ek * (k-1) * 2 zeta(k) / (2pi)^k = Ek * (k-1) * |B_k| / k! */
   return gdiv(gmul(gel(P, k + 2), muliu(mpfact(k-2), k)),
               absfrac_shallow(bernfrac(k)));
 }
+/* P = ellwpseries(e, kmax), where kmax >= k+2 */
+static GEN
+elleis_from_wp(GEN P, long k)
+{ return gneg(gmul(gel(P, k + 2), gdiv(muliu(mpfact(k-2), k), bernfrac(k)))); }
 
-/* k > 0 even, tau reduced (im particular Im tau > 0). Return E_k(tau). */
+/* k > 0 even, tau reduced (in particular Im tau > 0). Return
+ * E_k(tau) = 1 + 2/zeta(1-k) * sum_n n^(k-1) q^n/(1-q^n) */
 GEN
 cxEk(GEN tau, long k, long prec)
 {
@@ -1698,21 +1703,31 @@ static GEN
 E2_correction(ellred_t *T)
 { return gmul(mului(12, T->c), PiI2div(gmul(T->W2,T->w2), T->prec)); }
 
-/* Return (2iPi)^k E_k(L) = (2iPi/w2)^k E_k(tau), with L = <w1,w2>, k > 0 even
- * E_k(tau) = 1 + 2/zeta(1-k) * sum(n>=1, n^(k-1) q^n/(1-q^n)) */
+/* Return y = (2iPi)^k E_k(L) = (2iPi/w2)^k E_k(tau), L = <w1,w2>, k > 0 even.
+ * Let G_k(L) = sum' 1/l^k = 2 zeta(k) E_k(L) =  - y * B_k / k! then
+ *   z^2 wp(L,z) = 1 + sum_{k > 1} (k-1)G_k z^k */
 GEN
 elleisnum(GEN om, long k, long prec)
 {
   pari_sp av = avma;
-  GEN G, Ek;
+  GEN y, Ek;
   ellred_t T;
 
   elleisnum_testk(k);
+  if (checkell_i(om)) switch(k)
+  {
+    case 2: break;
+    case 4: return gcopy(ell_get_c4(om));
+    case 6: return gneg(ell_get_c6(om));
+    default:
+      y = ellwpseries(om, 0, k + 2);
+      return gc_upto(av, elleis_from_wp(y, k));
+  }
   if (!get_periods(om, NULL, &T, prec)) pari_err_TYPE("elleisnum",om);
   Ek = cxEk(T.Tau, k, T.prec);
-  G = cxtoreal( gmul(Ek, gpowgs(PiI2div_sqr(T.W2, T.prec), k/2)));
-  if (k==2 && signe(T.c)) G = gsub(G, E2_correction(&T));
-  return gc_GEN(av, gprec_wtrunc(G, T.prec0));
+  y = cxtoreal( gmul(Ek, gpowgs(PiI2div_sqr(T.W2, T.prec), k/2)));
+  if (k==2 && signe(T.c)) y = gsub(y, E2_correction(&T));
+  return gc_GEN(av, gprec_wtrunc(y, T.prec0));
 }
 
 GEN
@@ -1727,13 +1742,25 @@ elleisnum0(GEN om, GEN k, long prec)
   if (typ(k) != t_VEC || !RgV_is_ZV(k)) pari_err_TYPE("elleisnum",k);
   l = lg(k); if (l == 2) retmkvec(elleisnum(om, itos(gel(k,1)), prec));
   k = ZV_to_zv(k); kmax = 0;
-  if (!get_periods(om, NULL, &T, prec)) pari_err_TYPE("elleisnum",om);
-  if (l == 1) { set_avma(av); return cgetg(1, t_VEC); }
   for (i = 1; i < l; i++)
   {
     elleisnum_testk(k[i]);
     if (k[i] > kmax) kmax = k[i];
   }
+  if (checkell_i(om))
+  {
+    if (l == 1) { set_avma(av); return cgetg(1, t_VEC); }
+    P = ellwpseries(om, 0, kmax + 2);
+    vG = cgetg(l, t_VEC);
+    for (i = 1; i < l; i++)
+    {
+      long ki = k[i];
+      gel(vG, i) = (ki == 2)? elleisnum(om, 2, prec) : elleis_from_wp(P, ki);
+    }
+    return gc_GEN(av, vG);
+  }
+  if (!get_periods(om, NULL, &T, prec)) pari_err_TYPE("elleisnum",om);
+  if (l == 1) { set_avma(av); return cgetg(1, t_VEC); }
   cxE4E6(T.tau, &E4, &E6, kmax < 16? prec: prec + EXTRAPREC64);
   if (kmax > 10) P = ellwpseries_aux(E4, E6, 0, kmax+2);
   iW2 = PiI2div_sqr(T.W2, prec); /* (2iPi / W2)^2 */
