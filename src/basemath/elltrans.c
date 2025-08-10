@@ -1309,7 +1309,7 @@ ellweierstrass(GEN w, long prec)
   ellred_t T;
   if (!get_periods(w, NULL, &T, prec)) pari_err_TYPE("ellweierstrass",w);
   g = cxg2g3(T.Tau, T.swap? T.W1: T.W2, &e, prec);
-  return gc_GEN(av, mkvec4(w, g, e, elleta_w(&T)));
+  return gc_GEN(av, mkvec4(mkvec2(T.w1,T.w2), g, e, elleta_w(&T)));
 }
 
 /* tau,z reduced */
