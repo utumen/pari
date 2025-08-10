@@ -1280,12 +1280,12 @@ cxE4E6(GEN tau, GEN *pE4, GEN *pE6, long prec)
   if (pE4)
   {
     GEN e = gadd3(gsqr(z2), gsqr(z3), gsqr(z4));
-    *pE4 = gmul2n(fl? real_i(e): e, -1);
+    *pE4 = gmul2n(fl? real_i(e): e, -1); /* N.B. g2 = (2ipi)^4 E4 / 12 */
   }
   if (pE6)
-  {
+  { /* the roots (e1,e2,e3) of 4x^3 - g2x - g3 are z3+z4, -(z2+z3), z2-z4 */
     GEN e = gmul3(gadd(z3, z4), gadd(z2, z3), gsub(z4, z2));
-    *pE6 = gmul2n(fl? real_i(e): e, -1);
+    *pE6 = gmul2n(fl? real_i(e): e, -1); /* N.B. g3 = (2ipi)^6 E6 / -216 */
   }
 }
 /* variation on cxEk, tau = w1/w2 reduced, return [g2,g3] and set [e1,e2,e3] */
