@@ -905,7 +905,7 @@ mfperiod(GEN Nk, GEN pap, GEN M, long flrat, long prec)
   f1F1r = treatperpols(fper, Fper, cdktp);
   if (!f1F1r) return pererr();
   if (flrat) f1F1r = rationalizeper(f1F1r, prec);
-  return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
+  return gc_GEN(av, gconcat(f1F1r, mkvec3(h, stoi(n), F)));
 }
 
 GEN
@@ -941,5 +941,5 @@ mfperiodstar(GEN F0, GEN pap, GEN M, long flrat, long prec)
   f1F1r = treatperpols(fper, Fper, cdktp);
   if (!f1F1r) return pererr();
   if (flrat) f1F1r = rationalizeper(f1F1r, prec);
-  return gc_GEN(av, gconcat(f1F1r, mkvec2(h, stoi(n))));
+  return gc_GEN(av, gconcat(f1F1r, mkvec3(h, stoi(n), F)));
 }
