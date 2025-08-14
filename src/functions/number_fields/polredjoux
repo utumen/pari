@@ -1,13 +1,14 @@
 Function: polredjoux
 Section: number_fields
 C-Name: polredjoux
-Prototype: GD0,L,D3,L,p
-Help: polredjoux(T,{flag=0},{c=3}): reduction of the polynomial T with respect to the sup norm,
- not necessarily the smallest defining the same number field.
- If flag is odd, print progress as it works, and when flag >= 0,
- flag/2 governs how long one is willing to wait; c is technical and may change the speed.
- If flag < 0, output a polynomial which is certified to be as small as possible with respect
- to the sup norm, of course usually not unique.
+Prototype: GD0,L,DGp
+Help: polredjoux(T,{flag=0},{c=exp(1)}): reduction of the polynomial T with
+ respect to the sup norm, not necessarily the smallest, defining the same
+ number field. If flag is odd, print progress as it works, and when flag >= 0,
+ flag/2 governs how long one is willing to wait; c is technical and may change
+ the speed.
+ If flag < 0, output a polynomial which is certified to be as small as possible
+ with respect to the sup norm, of course usually not unique.
 Doc: finds a polynomial with reasonably small coefficients with respect
  to the sup norm defining the same number field as $T$. If \kbd{flag} is odd print
  progress as it works, and if it is nonnegative, \kbd{flag}/2 governs how long one is willing

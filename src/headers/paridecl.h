@@ -2434,7 +2434,7 @@ GEN     ZX_Z_normalize(GEN pol, GEN *ptk);
 GEN     ZX_to_monic(GEN pol, GEN *lead);
 GEN     ZX_primitive_to_monic(GEN pol, GEN *lead);
 GEN     ZXX_Q_mul(GEN A, GEN z);
-GEN     polredjoux(GEN f, long fl, long c, long prec);
+GEN     polredjoux(GEN f, long fl, GEN c, long prec);
 
 /* base2.c */
 

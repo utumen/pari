@@ -3304,7 +3304,7 @@ treatkpar(long k, double Bound, GEN r1r2fls, GEN KNcns, GEN best, long prec)
   set_avma(av); return NULL;
 }
 
-GEN
+static GEN
 polredjoux_i(GEN f, double Bf, GEN c, long fl, long cert, long prec)
 {
   pari_sp av = avma;
@@ -3361,14 +3361,12 @@ polredjouxcertify(GEN f, long fl, long prec)
   return gc_upto(av, polredjoux_i(f, Bf, gexp(gen_1, prec), fl, 1, prec));
 }
 
-/* Give first polynomial found with reasonably small sup norm */
 GEN
-polredjoux(GEN f, long fl, long c, long prec)
+polredjoux(GEN f, long fl, GEN c, long prec)
 {
+  pari_sp av = avma;
   if (typ(f) != t_POL) pari_err_TYPE("polredjoux", f);
   if (fl < 0) return polredjouxcertify(f, fl&1L, prec);
-  if (c <= 1) c = 3;
-  return polredjoux_i(f, 1000, stoi(c), 2*fl + 4 - (fl&1L), 0, prec);
+  if (!c || gcmpgs(c, 2) <= 0) c = gexp(gen_1, prec);
+  return gc_upto(av, polredjoux_i(f, 1000, c, 2*fl + 4 - (fl&1L), 0, prec));
 }
-
-
