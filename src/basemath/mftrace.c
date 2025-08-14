@@ -3025,11 +3025,9 @@ TA2(long N, long k, GEN VCHI, long n, GEN SQRTS, GEN MUP, GEN GCD)
 {
   const long n4 = n << 2, N4 = N << 2, nu = k - 2;
   const long st = (!odd(N) && odd(n)) ? 2 : 1;
-  long limt, t;
+  long t, limt = usqrt(n4 - 1);
   GEN S, Q;
 
-  limt = usqrt(n4);
-  if (limt*limt == n4) limt--;
   Q = nu > 3 ? ZX_z_unscale(mfrhopol(nu), n) : NULL;
   S = gen_0;
   for (t = odd(k)? st: 0; t <= limt; t += st) /* t^2 < 4n */
