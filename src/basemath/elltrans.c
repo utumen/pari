@@ -1288,30 +1288,8 @@ cxE4E6(GEN tau, GEN *pE4, GEN *pE6, long prec)
     *pE6 = gmul2n(fl? real_i(e): e, -1); /* N.B. g3 = (2ipi)^6 E6 / -216 */
   }
 }
-/* variation on cxEk, tau = w1/w2 reduced, return [g2,g3] and set [e1,e2,e3] */
-static GEN
-cxg2g3(GEN tau, GEN w2, GEN *pe, long prec)
-{
-  GEN z2, z3, z4, g2, g3, e1, e2, e3;
-  cxE4E6_init(tau, w2, &z2,&z3,&z4, prec);
-  e1 = gadd(z3, z4); e2 = gneg(gadd(z2, z3)); e3 = gsub(z2, z4);
-  g2 = gmulgs(gadd3(gsqr(z2), gsqr(z3), gsqr(z4)), 6);
-  g3 = gmul2n(gmul3(e1, e2, e3), 2);
-  *pe = mkvec3(e1, e2, e3); return mkvec2(g2, g3);
-}
 
 /* Weierstrass elliptic data in terms of thetas */
-GEN
-ellweierstrass(GEN w, long prec)
-{
-  pari_sp av = avma;
-  GEN e, g;
-  ellred_t T;
-  if (!get_periods(w, NULL, &T, prec)) pari_err_TYPE("ellweierstrass",w);
-  g = cxg2g3(T.Tau, T.swap? T.W1: T.W2, &e, prec);
-  return gc_GEN(av, mkvec4(mkvec2(T.w1,T.w2), g, e, elleta_w(&T)));
-}
-
 /* tau,z reduced */
 static GEN
 ellwp_cx(GEN tau, GEN z, GEN *pyp, long prec)

@@ -53,8 +53,7 @@ AP  12- new GP functions algskolemnoether, algisisom
     13- allow t_PADICs in chinese
 MTB 14- FpXQ_sqrtn: implement fast algorithm
 HC  15- New semantics for theta, now computes all four 1-variable theta
-        functions simultaneously, new GP functions thetanull, elljacobi,
-        ellweierstrass.
+        functions simultaneously, new GP functions thetanull, elljacobi.
     16- new GP function matmodhnf
     17- [libpari] ZC_modhnf, ZM_modhnf, zv_canon_inplace
 BA  18- polclass: support for Atkin modular functions of level 3 to 13
