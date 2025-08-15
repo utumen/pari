@@ -2957,7 +2957,8 @@ mutg1(long t, long N, GEN VCHI, GEN li, GEN GCD)
   return S; /* single value */
 }
 
-/* Gegenbauer pol; n > 2, P = \sum_{0<=j<=n/2} (-1)^j (n-j)!/j!(n-2*j)! X^j */
+/* n > 2, return P_n = \sum_{0<=j<=n/2} (-1)^j binomial(n-j,j) X^j
+ * (2x)^n P_n (1 / (4x^2)) = polchebyshev(n, 2) */
 GEN
 mfrhopol(long n)
 {
@@ -2976,46 +2977,51 @@ mfrhopol(long n)
   if (d > 1) gel(P,4) = utoipos(((n-3)*(n-2)) >> 1); /* j = 2 */
   if (d > 2) gel(P,5) = utoineg(((n-5)*(n-4)*(n-3)) / 6); /* j = 3 */
   for (j = 4; j <= d; j++)
-    gel(P,j+2) = divis(mulis(gel(P,j+1), (n-2*j+1)*(n-2*j+2)), (n-j+1)*(-j));
+    gel(P,j+2) = diviuexact(mulis(gel(P,j+1), -(n-2*j+1)*(n-2*j+2)), (n-j+1)*j);
   return P;
 }
 
-/* polrecip(Q)(t2), assume Q(0) = 1 */
+/* polrecip(Q)(x), assume Q(0) = 1 */
 GEN
-mfrhopol_u_eval(GEN Q, ulong t2)
+mfrhopol_u_eval(GEN Q, ulong x)
 {
-  GEN T = addiu(gel(Q,3), t2);
+  GEN T = addiu(gel(Q,3), x);
   long l = lg(Q), j;
-  for (j = 4; j < l; j++) T = addii(gel(Q,j), mului(t2, T));
+  for (j = 4; j < l; j++) T = addii(gel(Q,j), mului(x, T));
   return T;
 }
 GEN
-mfrhopol_eval(GEN Q, GEN t2)
+mfrhopol_eval(GEN Q, GEN x)
 {
   long l, j;
   GEN T;
-  if (lgefint(t2) == 3) return mfrhopol_u_eval(Q, t2[2]);
-  l = lg(Q); T = addii(gel(Q,3), t2);
-  for (j = 4; j < l; j++) T = addii(gel(Q,j), mulii(t2, T));
+  if (lgefint(x) == 3) return mfrhopol_u_eval(Q, x[2]);
+  l = lg(Q); T = addii(gel(Q,3), x);
+  for (j = 4; j < l; j++) T = addii(gel(Q,j), mulii(x, T));
   return T;
 }
-/* return sh * sqrt(n)^nu * G_nu(t/(2*sqrt(n))) for t != 0
- * else (sh/2) * sqrt(n)^nu * G_nu(0) [ implies nu is even ]
- * G_nu(z) = \sum_{0<=j<=nu/2} (-1)^j (nu-j)!/j!(nu-2*j)! * (2z)^(nu-2*j)) */
+/* t >= 0. If nu odd, let [N, T] = [(nu - 1)/2, t]; else let [N, T] = [nu/2, 1].
+ * We have t2 = t^2 and Q(X) = sum_{0<=j<=N} (-1)^j binomial(nu-j,j) n^j X^j
+ * U_nu(z) = polchebyshev(nu, 2, z)
+ *   = sum_{0<=j<=N} (-1)^j binomial(nu-j,j) (2z)^(nu-2*j))
+ * Return C n^(nu/2) U_nu(t / (2*sqrt(n)))
+ *   = C sum_{0<=j<=N} (-1)^j binomial(nu-j,j) n^j t^(nu - 2j)
+ *   = C T sum_{0<=j<=N} (-1)^j binomial(nu-j,j) n^j (t^2)^(N - j)
+ *   = C T polrecip(Q)(t^2); note that Q(0) = 1 */
 static GEN
-mfrhopowsimp(GEN Q, GEN sh, long nu, long t, long t2, long n)
+mfrhopow(GEN C, GEN Q, long nu, long t, long t2, long n)
 {
   GEN T;
   switch (nu)
   {
-    case 0: return t? sh: gmul2n(sh,-1);
-    case 1: return gmulsg(t, sh);
-    case 2: return t? gmulsg(t2 - n, sh): gmul(gmul2n(stoi(-n), -1), sh);
-    case 3: return gmul(mulss(t, t2 - 2*n), sh);
+    case 0: return C;
+    case 1: return gmulsg(t, C);
+    case 2: return gmulsg(t2 - n, C);
+    case 3: return gmul(mulss(t, t2 - 2*n), C);
     default:
-      if (!t) return gmul(gmul2n(gel(Q, lg(Q) - 1), -1), sh);
-      T = mfrhopol_u_eval(Q, t2); if (odd(nu)) T = mulsi(t, T);
-      return gmul(T, sh);
+      if (!t) return gmul(gel(Q, lg(Q) - 1), C);
+      T = mfrhopol_u_eval(Q, t2); if (odd(nu)) T = mului(t, T);
+      return gmul(T, C);
   }
 }
 
@@ -3058,21 +3064,22 @@ TA2(long N, long k, GEN VCHI, long n, GEN SQRTS, GEN MUP, GEN GCD)
         GEN mut = gel(v, g);
         if (gequal0(mut)) continue;
         Ff = DF[lDF-i]; /* F/f */
-        if (Ff == 1) sh = gadd(sh, mut);
-        else
+        if (Ff > 1)
         {
           GEN P = gel(myfactoru(Ff), 1);
           long j, lP = lg(P);
           for (j = 1; j < lP; j++) { long p = P[j]; Ff -= kross(D0, p)*Ff/p; }
-          sh = gadd(sh, gmulsg(Ff, mut));
+          mut = gmulsg(Ff, mut);
         }
+        sh = gadd(sh, mut);
       }
       if (gequal0(sh)) { set_avma(av); continue; }
       if (D0 == -3) sh = gdivgu(sh, 3);
       else if (D0 == -4) sh = gdivgu(sh, 2);
       else sh = gmulgu(sh, myh(D0));
     }
-    S = gc_upto(av, gadd(S, mfrhopowsimp(Q,sh,nu,t,t2,n)));
+    if (!t) sh = gmul2n(sh, -1);
+    S = gc_upto(av, gadd(S, mfrhopow(sh, Q, nu, t, t2, n)));
   }
   return S;
 }
