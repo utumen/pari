@@ -1249,34 +1249,17 @@ theta11prime(GEN z, GEN tau, long prec)
   return gc_upto(av, gmul(S, gmul(ginv(mat) , S11all)));
 }
 
-static void
-cxE4E6_init(GEN tau, GEN w2, GEN *pz2, GEN *pz3, GEN *pz4, long prec)
-{
-  GEN z2, z3, z4, T0 = thetanull_i(tau, prec);
-  z3 = gpowgs(gel(T0, 1), 4);
-  z4 = gpowgs(gel(T0, 2), 4);
-  z2 = gpowgs(gel(T0, 3), 4);
-  if (w2)
-  {
-    GEN a = gdiv(pi23(prec + EXTRAPREC64), gsqr(w2));
-    z2 = gmul(a, z2);
-    z3 = gmul(a, z3);
-    z4 = gmul(a, z4);
-  }
-  *pz2 = z2;
-  *pz3 = z3;
-  *pz4 = z4;
-}
-
 /* is q = exp(2ipi tau) a real number ? */
 static int
 isqreal(GEN tau) { return gequal0(gfrac(gmul2n(real_i(tau), 1))); }
 static void
 cxE4E6(GEN tau, GEN *pE4, GEN *pE6, long prec)
 {
-  GEN z2, z3, z4;
+  GEN z2, z3, z4, T0 = thetanull_i(tau, prec);
   int fl = isqreal(tau);
-  cxE4E6_init(tau, NULL, &z2,&z3,&z4, prec);
+  z3 = gpowgs(gel(T0, 1), 4);
+  z4 = gpowgs(gel(T0, 2), 4);
+  z2 = gpowgs(gel(T0, 3), 4);
   if (pE4)
   {
     GEN e = gadd3(gsqr(z2), gsqr(z3), gsqr(z4));
@@ -1667,8 +1650,7 @@ cxEk(GEN tau, long k, long prec)
     case 10: return gc_upto(av, gmul(E4, E6));
     case 12:
     {
-      GEN e;
-      e = gadd(gmulsg(441, gpowgs(E4,3)), gmulsg(250, gsqr(E6)));
+      GEN e = gadd(gmulsg(441, gpowgs(E4,3)), gmulsg(250, gsqr(E6)));
       return gc_upto(av, gdivgs(e, 691));
     }
     case 14: return gc_upto(av, gmul(gsqr(E4), E6));
