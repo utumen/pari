@@ -2557,12 +2557,12 @@ hclassno6u_i(ulong D, long D0, long F)
   return hclassno6u_2(D0,F);
 }
 
-/* D < -4 fundamental, h(D), ordinary class number */
+/* D < -4 fundamental, 6 * h(D), ordinary class number */
 static long
-myh(long D)
+hclassno6u_fund(long D)
 {
   ulong z = (ulong)cache_get(cache_H, -D);
-  return z? z / 6: quadclassnos(D);
+  return z? z: 6 * quadclassnos(D);
 }
 
 /*************************************************************************/
@@ -2912,16 +2912,16 @@ mkgcd(long N)
 /* Table of \sum_{x^2-tx+n=0 mod Ng}chi(x) for all g dividing gcd(N,F),
  * F^2 largest such that (t^2-4n)/F^2=0 or 1 mod 4; t >= 0 */
 static GEN
-mutglistall(long t, long N, long NF, GEN VCHI, long n, GEN MUP, GEN li, GEN GCD)
+mutglistall(long t, long N, long NF, GEN VCHI, long n, GEN MUP, GEN L, GEN GCD)
 {
-  long i, lx = lg(li);
+  long i, lx = lg(L);
   GEN DNF = mydivisorsu(NF), v = zerovec(NF);
   long j, g, lDNF = lg(DNF);
   for (i = 1; i < lx; i++)
   {
-    long x = (li[i] + t) >> 1, y, lD;
+    long x = (L[i] + t) >> 1, y, lD;
     GEN D, c = mychicgcd(GCD, VCHI, x);
-    if (li[i] && li[i] != N)
+    if (L[i] && L[i] != N)
     {
       GEN c2 = mychicgcd(GCD, VCHI, t - x);
       if (c2) c = c? gadd(c, c2): c2;
@@ -2938,16 +2938,16 @@ mutglistall(long t, long N, long NF, GEN VCHI, long n, GEN MUP, GEN li, GEN GCD)
 
 /* special case (N,F) = 1: easier */
 static GEN
-mutg1(long t, long N, GEN VCHI, GEN li, GEN GCD)
-{ /* (N,F) = 1 */
+mutg1(long t, long N, GEN VCHI, GEN L, GEN GCD)
+{
   GEN S = NULL;
-  long i, lx = lg(li);
+  long i, lx = lg(L);
   for (i = 1; i < lx; i++)
   {
-    long x = (li[i] + t) >> 1;
+    long x = (L[i] + t) >> 1;
     GEN c = mychicgcd(GCD, VCHI, x);
     if (c) S = S? gadd(S, c): c;
-    if (li[i] && li[i] != N)
+    if (L[i] && L[i] != N)
     {
       c = mychicgcd(GCD, VCHI, t - x);
       if (c) S = S? gadd(S, c): c;
@@ -3027,61 +3027,72 @@ mfrhopow(GEN C, GEN Q, long nu, long t, long t2, long n)
 
 /* contribution of elliptic matrices to trace formula */
 static GEN
+TA2_t(long t, long N, long N4, long n, long n4, long nu, GEN Q,
+      GEN VCHI, GEN SQRTS, GEN MUP, GEN GCD)
+{
+  long F, NF, D0, t2 = t*t, D = n4 - t2; /* > 0 */
+  GEN sh, L = gel(SQRTS, (umodsu(-D - 1, N4) >> 1) + 1);
+
+  if (lg(L) == 1) return NULL;
+  D0 = mycoredisc2neg(D, &F);
+  NF = myugcd(GCD, F);
+  if (NF == 1)
+  { /* (N,F) = 1 => single value in mutglistall */
+    GEN mut = mutg1(t, N, VCHI, L, GCD);
+    if (!mut) return NULL;
+    sh = gmulgu(mut, hclassno6u_i(D,D0,F));
+  }
+  else
+  {
+    GEN v = mutglistall(t, N, NF, VCHI, n, MUP, L, GCD);
+    GEN DF = mydivisorsu(F);
+    long i, lDF = lg(DF);
+    sh = gen_0;
+    for (i = 1; i < lDF; i++)
+    {
+      long Ff, f = DF[i], g = myugcd(GCD, f);
+      GEN mut = gel(v, g);
+      if (gequal0(mut)) continue;
+      Ff = DF[lDF-i]; /* F/f */
+      if (Ff > 1)
+      {
+        GEN P = gel(myfactoru(Ff), 1);
+        long j, lP = lg(P);
+        for (j = 1; j < lP; j++) { long p = P[j]; Ff -= kross(D0, p)*Ff/p; }
+        mut = gmulsg(Ff, mut);
+      }
+      sh = gadd(sh, mut);
+    }
+    if (gequal0(sh)) return NULL;
+    if (D0 == -3) sh = gmul2n(sh, 1);
+    else if (D0 == -4) sh = gmulgu(sh, 3);
+    else sh = gmulgu(sh, hclassno6u_fund(D0));
+  }
+  return mfrhopow(sh, Q, nu, t, t2, n);
+}
+
+static GEN
 TA2(long N, long k, GEN VCHI, long n, GEN SQRTS, GEN MUP, GEN GCD)
 {
-  const long n4 = n << 2, N4 = N << 2, nu = k - 2;
-  const long st = (!odd(N) && odd(n)) ? 2 : 1;
+  long N4 = N << 2, n4 = n << 2, nu = k - 2;
+  long st = (!odd(N) && odd(n)) ? 2 : 1;
   long t, limt = usqrt(n4 - 1);
-  GEN S, Q;
+  GEN s, S = gen_0, Q = nu > 3 ? ZX_z_unscale(mfrhopol(nu), n) : NULL;
 
-  Q = nu > 3 ? ZX_z_unscale(mfrhopol(nu), n) : NULL;
-  S = gen_0;
-  for (t = odd(k)? st: 0; t <= limt; t += st) /* t^2 < 4n */
+  /* actually compute 6*S to ensure integrality */
+  for (t = st; t <= limt; t += st) /* t^2 < 4n */
   {
     pari_sp av = avma;
-    long t2 = t*t, D = n4 - t2, F, D0, NF;
-    GEN sh, li;
-
-    li = gel(SQRTS, (umodsu(-D - 1, N4) >> 1) + 1);
-    if (lg(li) == 1) continue;
-    D0 = mycoredisc2neg(D, &F);
-    NF = myugcd(GCD, F);
-    if (NF == 1)
-    { /* (N,F) = 1 => single value in mutglistall */
-      GEN mut = mutg1(t, N, VCHI, li, GCD);
-      if (!mut) { set_avma(av); continue; }
-      sh = gmul(uutoQ(hclassno6u_i(D,D0,F),6), mut);
-    }
-    else
-    {
-      GEN v = mutglistall(t, N, NF, VCHI, n, MUP, li, GCD);
-      GEN DF = mydivisorsu(F);
-      long i, lDF = lg(DF);
-      sh = gen_0;
-      for (i = 1; i < lDF; i++)
-      {
-        long Ff, f = DF[i], g = myugcd(GCD, f);
-        GEN mut = gel(v, g);
-        if (gequal0(mut)) continue;
-        Ff = DF[lDF-i]; /* F/f */
-        if (Ff > 1)
-        {
-          GEN P = gel(myfactoru(Ff), 1);
-          long j, lP = lg(P);
-          for (j = 1; j < lP; j++) { long p = P[j]; Ff -= kross(D0, p)*Ff/p; }
-          mut = gmulsg(Ff, mut);
-        }
-        sh = gadd(sh, mut);
-      }
-      if (gequal0(sh)) { set_avma(av); continue; }
-      if (D0 == -3) sh = gdivgu(sh, 3);
-      else if (D0 == -4) sh = gdivgu(sh, 2);
-      else sh = gmulgu(sh, myh(D0));
-    }
-    if (!t) sh = gmul2n(sh, -1);
-    S = gc_upto(av, gadd(S, mfrhopow(sh, Q, nu, t, t2, n)));
+    s = TA2_t(t, N, N4, n, n4, nu, Q, VCHI, SQRTS, MUP, GCD);
+    if (!s) set_avma(av); else S = gc_upto(av, gadd(S, s));
   }
-  return S;
+  if (!odd(k))
+  {
+    s = TA2_t(0, N, N4, n, n4, nu, Q, VCHI, SQRTS, MUP, GCD);
+    /* s/2 is the only term involving a denominator (= 2) */
+    if (s) S = gadd(S, gmul2n(s, -1));
+  }
+  return gdivgu(S, 6);
 }
 
 /* compute global auxiliary data for TA3 */
