@@ -437,21 +437,37 @@ Qdivii(GEN x, GEN y)
   normalize_frac(q); return q;
 }
 
+static GEN
+utoi_sign(ulong x, long s) { return s > 0? utoipos(x): utoineg(x); }
+
 /* x t_INT, return x/y in reduced form */
 GEN
 Qdiviu(GEN x, ulong y)
 {
-  pari_sp av = avma;
+  pari_sp av;
   ulong r, t;
+  long s;
   GEN q;
 
   if (y == 1) return icopy(x);
   if (!y) pari_err_INV("gdiv",gen_0);
-  if (equali1(x)) retmkfrac(gen_1, utoipos(y));
-  q = absdiviu_rem(x,y,&r);
+  s = signe(x); if (!s) return gen_0;
+  if (lgefint(x) == 3)
+  {
+    ulong xx = uel(x,2), g;
+    if (xx == 1) retmkfrac(s > 0? gen_1: gen_m1, utoipos(y));
+    g = ugcd(xx, y);
+    if (g != 1)
+    {
+      xx /= g; if (y == g) return utoi_sign(xx, s);
+      y /= g;
+    }
+    retmkfrac(utoi_sign(xx, s), utoipos(y));
+  }
+  av = avma; q = absdiviu_rem(x,y,&r);
   if (!r)
   {
-    if (signe(x) < 0) togglesign(q);
+    if (s < 0) togglesign(q);
     return q;
   }
   t = ugcd(y, r); set_avma(av);
@@ -463,28 +479,11 @@ Qdiviu(GEN x, ulong y)
 GEN
 Qdivis(GEN x, long y)
 {
-  pari_sp av = avma;
-  ulong r, t;
-  long s;
   GEN q;
-
-  if (y > 0) return Qdiviu(x, y);
-  if (!y) pari_err_INV("gdiv",gen_0);
-  s = signe(x);
-  if (!s) return gen_0;
-  if (y < 0) { y = -y; s = -s; }
-  if (y == 1) { x = icopy(x); setsigne(x,s); return x; }
-  if (equali1(x)) retmkfrac(s > 0? gen_1: gen_m1, utoipos(y));
-  q = absdiviu_rem(x,y,&r);
-  if (!r)
-  {
-    if (s < 0) togglesign(q);
-    return q;
-  }
-  t = ugcd(y, r); set_avma(av); q = cgetg(3, t_FRAC);
-  if (t != 1) { x = diviuexact(x,t); y /= t; } else x = icopy(x);
-  gel(q,1) = x; setsigne(x, s);
-  gel(q,2) = utoipos(y); return q;
+  if (y >= 0) return Qdiviu(x, y);
+  q = Qdiviu(x, -y);
+  if (typ(q) == t_INT) togglesign(q); else togglesign_safe(&gel(q,1));
+  return q;
 }
 
 /*******************************************************************/
