@@ -3025,7 +3025,6 @@ mfrhopow(GEN C, GEN Q, long nu, long t, long t2, long n)
   }
 }
 
-/* contribution of elliptic matrices to trace formula */
 static GEN
 TA2_t(long t, long N, long N4, long n, long n4, long nu, GEN Q,
       GEN VCHI, GEN SQRTS, GEN MUP, GEN GCD)
@@ -3071,6 +3070,7 @@ TA2_t(long t, long N, long N4, long n, long n4, long nu, GEN Q,
   return mfrhopow(sh, Q, nu, t, t2, n);
 }
 
+/* contribution of elliptic matrices to trace formula */
 static GEN
 TA2(long N, long k, GEN VCHI, long n, GEN SQRTS, GEN MUP, GEN GCD)
 {
@@ -3084,7 +3084,7 @@ TA2(long N, long k, GEN VCHI, long n, GEN SQRTS, GEN MUP, GEN GCD)
   {
     pari_sp av = avma;
     s = TA2_t(t, N, N4, n, n4, nu, Q, VCHI, SQRTS, MUP, GCD);
-    if (!s) set_avma(av); else S = gc_upto(av, gadd(S, s));
+    if (s) S = gc_upto(av, gadd(S, s)); else set_avma(av);
   }
   if (!odd(k))
   {
