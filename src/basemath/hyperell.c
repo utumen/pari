@@ -890,7 +890,7 @@ algo51(GEN W, GEN M)
       if (signe(H1)) break;
       /* b */
       P = ZX_add(P, ZX_mul(H, ZX_sub(Q, H)));
-      Q = ZX_sub(Q, ZX_mulu(H, 2));
+      Q = ZX_sub(Q, ZX_shifti(H, 1));
       vP = ZX_lval(P,2);
       vQ = signe(Q) ? ZX_lval(Q,2): vP+1;
     }
@@ -925,7 +925,7 @@ algo52(GEN W, GEN c, long *pt_lambda)
     if (signe(H1)) { lambda = mP; break; }
     /* 5 */
     P = ZX_add(P, ZX_mul(H, ZX_sub(Q, H)));
-    Q = ZX_sub(Q, ZX_mulu(H, 2));
+    Q = ZX_sub(Q, ZX_shifti(H, 1));
   }
   *pt_lambda = lambda;
   return mkvec2(P,Q);
