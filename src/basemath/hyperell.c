@@ -959,6 +959,28 @@ hyperell_reverse(GEN W, long g)
                 RgXn_recip_shallow(gel(W,2),g+2));
 }
 
+/* [P,Q] -> [P(2x)/4^r, Q(2x)/2^r] */
+static GEN
+ZX2_unscale(GEN W, long r)
+{
+  GEN P = ZX_unscale2n(gel(W,1), 1);
+  GEN Q = ZX_unscale2n(gel(W,2), 1);
+  if (r)
+  {
+    P = ZX_shifti(P, -2*r);
+    Q = ZX_shifti(Q, -r);
+  }
+  return mkvec2(P,Q);
+}
+/* [P,Q] -> [P(2x+c)/4^r, Q(2x+c)/2^r] */
+static GEN
+ZX2_affine_unscale(GEN W, long c, long r)
+{
+  if (c) W = mkvec2(ZX_Z_translate(gel(W,1), gen_1),
+                    ZX_Z_translate(gel(W,2), gen_1));
+  return ZX2_unscale(W, r);
+}
+
 static GEN
 algo56(GEN W, long g)
 {
@@ -976,33 +998,26 @@ algo56(GEN W, long g)
       long r = lambda>>1;
       gel(M,1) = shifti(gel(M,1), r);
       gel(M,2) = ZM2_mul(gel(M,2), mkmat22(gen_0, gen_1, gen_2, gen_0));
-      W = mkvec2(ZX_shifti(ZX_unscale(gel(Woo,1), gen_2), -2*r),
-                 ZX_shifti(ZX_unscale(gel(Woo,2), gen_2), -r));
+      W = ZX2_unscale(Woo, r);
     }
   }
   for(;;)
   {
     long j, ep = get_ep(W);
     for (j = 0; j < 2; j++)
-    {
-      long lambda;
-      GEN c = utoi(j);
-      GEN Pc = ZX_affine(gel(W,1), gen_2, c);
-      GEN Qc = ZX_affine(gel(W,2), gen_2, c);
-      if (test55(mkvec2(Pc, Qc), ep, g))
+      if (test55(ZX2_affine_unscale(W, j, 0), ep, g))
       {
-        GEN Wc = algo52(W, c, &lambda);
+        long lambda;
+        GEN c = utoi(j), Wc = algo52(W, c, &lambda);
         if (!test53(lambda,ep,g))
         {
           long r = lambda>>1;
           gel(M,1) = shifti(gel(M,1), r);
           gel(M,2) = ZM2_mul(gel(M,2), mkmat22(gen_2, c, gen_0, gen_1));
-          W = mkvec2(ZX_shifti(ZX_affine(gel(Wc,1), gen_2,c), -2*r),
-                     ZX_shifti(ZX_affine(gel(Wc,2), gen_2,c), -r));
+          W = ZX2_affine_unscale(Wc, j, r);
           break;
         }
       }
-    }
     if (j==2) break;
   }
   return mkvec2(W, M);
@@ -1018,40 +1033,23 @@ algo56bis(GEN W, long g, long inf, long thr)
   if (inf)
   {
     GEN Woo = hyperell_reverse(W, g);
-    GEN Pc = ZX_unscale(gel(W,1), gen_2);
-    GEN Qc = ZX_unscale(gel(W,2), gen_2);
     long ep = get_ep(Woo);
-    if (test55(mkvec2(Pc, Qc), ep, g))
+    if (test55(ZX2_unscale(W, 0), ep, g))
     {
       long lambda;
       Woo = algo52(Woo, gen_0, &lambda);
-      if (lambda == thr)
-      {
-        long r = lambda>>1;
-        gel(vl,nl++) = mkvec2(ZX_shifti(ZX_unscale(gel(Woo,1), gen_2), -2*r),
-                              ZX_shifti(ZX_unscale(gel(Woo,2), gen_2), -r));
-      }
+      if (lambda == thr) gel(vl,nl++) = ZX2_unscale(Woo, lambda>>1);
     }
   }
   {
     long j, ep = get_ep(W);
     for (j = 0; j < 2; j++)
-    {
-      long lambda;
-      GEN c = utoi(j);
-      GEN Pc = ZX_affine(gel(W,1), gen_2, c);
-      GEN Qc = ZX_affine(gel(W,2), gen_2, c);
-      if (test55(mkvec2(Pc, Qc), ep, g))
+      if (test55(ZX2_affine_unscale(W, j, 0), ep, g))
       {
-        GEN Wc = algo52(W, c, &lambda);
-        if (lambda == thr)
-        {
-          long r = lambda>>1;
-          gel(vl,nl++) = mkvec2(ZX_shifti(ZX_affine(gel(Wc,1), gen_2,c), -2*r),
-                                ZX_shifti(ZX_affine(gel(Wc,2), gen_2,c), -r));
-        }
+        long lambda;
+        GEN Wc = algo52(W, utoi(j), &lambda);
+        if (lambda == thr) gel(vl,nl++) = ZX2_affine_unscale(Wc, j, lambda>>1);
       }
-    }
   }
   setlg(vl, nl);
   return gc_GEN(av,vl);
