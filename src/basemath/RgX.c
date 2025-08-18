@@ -308,7 +308,7 @@ RgX_unscale(GEN P, GEN h)
   }
   return Q;
 }
-/* P a ZX, Return P(h * x), not memory clean; optimize for h = -1 */
+/* P a ZX, Return P(h * x), not memory clean; optimize for h = -1 and 2^k */
 GEN
 ZX_z_unscale(GEN P, long h)
 {
@@ -325,6 +325,7 @@ ZX_z_unscale(GEN P, long h)
       if (++i == l) break;
       gel(Q,i) = gel(P,i);
     }
+  else if (h > 0 && !(h & (h-1))) return ZX_unscale2n(P, vals(h));
   else
   {
     GEN hi;
@@ -338,7 +339,7 @@ ZX_z_unscale(GEN P, long h)
   }
   return Q;
 }
-/* P a ZX, h a t_INT. Return P(h * x), not memory clean; optimize for h = -1 */
+/* P a ZX, h a t_INT. Return P(h * x), not memory clean */
 GEN
 ZX_unscale(GEN P, GEN h)
 {
