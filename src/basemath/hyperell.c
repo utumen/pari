@@ -924,8 +924,8 @@ algo52(GEN W, GEN c, long *pt_lambda)
     RgX_even_odd(FpX_red(ZX_shifti(Pc, -mP),gen_2),&H, &H1);
     if (signe(H1)) { lambda = mP; break; }
     /* 5 */
-     P = ZX_add(P, ZX_mul(H, ZX_sub(Q, H)));
-     Q = ZX_sub(Q, ZX_mulu(H, 2));
+    P = ZX_add(P, ZX_mul(H, ZX_sub(Q, H)));
+    Q = ZX_sub(Q, ZX_mulu(H, 2));
   }
   *pt_lambda = lambda;
   return mkvec2(P,Q);
