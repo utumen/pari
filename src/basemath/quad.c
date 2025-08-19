@@ -1149,7 +1149,7 @@ GEN
 Zn_quad_roots(GEN N, GEN B, GEN C)
 {
   pari_sp av = avma;
-  GEN fa = NULL, D, w, v, P, E, F0, Q0, F, mF, A, Q, T, R, Np, N4;
+  GEN fa, D, w, v, P, E, F0, Q0, F, mF, A, Q, T, R, Np, N4;
   long l, i, j, ct;
 
   if ((fa = check_arith_non0(N,"Zn_quad_roots")))
