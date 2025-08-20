@@ -43,6 +43,24 @@ test2(mf,f,M=0,fl=1)=
   );
 }
 
+test2dual(mf,f)=
+{
+  my([N,k]=mfparams(mf),mf4=mfinit([N,k]));
+  forprime(p=2,oo,
+    if(N%p,
+      my(ap=mfcoef(f,p),Tp=mfheckemat(mf4,p));
+      if(#matker(Tp-ap)==1,
+        if(DEBUG,print("choosing p = ", p));
+        my(hnnum=forms_without_residues(N, k));
+        my([h,n,nums]=hnnum,[fbig,F]=filter(hnnum,[p,ap]));
+        my(hn=mfpow(h,n),fnew=mfdiv(fbig,hn));
+        if(!mfisequal(f,fnew),error("fnew is not equal to f"));
+        return([F,hn]);
+      )
+    )
+  );
+}
+
 test3(mf,f,M=0,fl=1)=
 {
   my([N,k]=mfparams(mf),mf4=mfinit([N,k]));
@@ -53,6 +71,25 @@ test3(mf,f,M=0,fl=1)=
         if(DEBUG,print("choosing p = ", p));
         P = if(M, mfperiodstar(f,[p,ap],M,fl), mfperiodstar(f,[p,ap],,fl));
         return(P)
+      )
+    )
+  );
+}
+
+
+test3dual(mf,f)=
+{
+  my([N,k]=mfparams(mf),mf4=mfinit([N,k]));
+  forprime(p=2,oo,
+    if(N%p,
+      my(ap=mfcoef(f,p),Tp=mfheckemat(mf4,p));
+      if(#matker(Tp-ap)==1,
+        if(DEBUG,print("choosing p = ", p));
+        my(hnnum=forms_without_residuesstar(f));
+        my([h,n,nums]=hnnum,[fbig,F]=filter(hnnum,[p,ap]));
+        my(hn=mfpow(h,n),fnew=mfdiv(fbig,hn));
+        if(!mfisequal(f,fnew),error("fnew is not equal to f"));
+        return([F,hn]);
       )
     )
   );
@@ -95,6 +132,21 @@ mfsmallspace(mf,f)=
 ); }
 
 
-  
+hecke(fser,k,m,lim)=
+{
+  my(v=variable(fser),l=-valuation(fser,v));
+  my(limm=lim\m);
+  sum(i=-l*m,limm,sumdiv(gcd(i,m),r,r^(k-1)*polcoef(fser,i*m/r^2,v)*q^i),O(q^(limm+1)));
+}
 
   
+/*
+ 
+Dual of Delta:
+ 
+598428*D^2+1992*D*E6^2+E6^4 / D (remove D^2 if desired)
+142236*D^2-1464*D*E4^3+E4^6 / D
+
+ E4^3*(j-1464)
+ 
+ */

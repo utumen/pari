@@ -145,7 +145,7 @@ mfpartsturm(GEN B, long stfull)
 
 /* vQ is the vecsmall of p_i^e_i and vatk is a vecsmall of +-1
    corresponding to the desired Atkin-Lehner eigenvalues for p_i^e_i */
-static GEN
+GEN
 mfbasisstar_i(GEN mf, GEN vqatk)
 {
   long i;
@@ -823,7 +823,7 @@ getord(GEN h, GEN cdktp)
   return ceil(tmp*tmp);
 }
 
-static GEN
+GEN
 filter(GEN hnnum, GEN pap)
 {
   GEN nums = gel(hnnum, 3), Tp, K;
