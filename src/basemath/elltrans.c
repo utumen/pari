@@ -1670,13 +1670,16 @@ GEN
 elleisnum(GEN om, long k, long prec)
 {
   pari_sp av = avma;
-  GEN y, Ek;
+  GEN y, w, Ek;
   ellred_t T;
 
   elleisnum_testk(k);
   if (checkell_i(om)) switch(k)
   {
-    case 2: break;
+    case 2:
+      y = ellR_eta(om, prec);
+      w = ellR_omega(om, prec);
+      return gc_upto(av, gdiv(gmulgs(gel(y,2), -12), gel(w,2)));
     case 4: return gcopy(ell_get_c4(om));
     case 6: return gneg(ell_get_c6(om));
     default:
