@@ -1527,18 +1527,17 @@ Flx_genus2trace_naive(GEN H, ulong p)
 static GEN
 ZX_hyperellmat(GEN P, long x)
 {
-  pari_sp av = avma;
-  long i, c = signe(gel(P,2))==0, d = degpol(P), r = d-c;
+  long i, x2 = 2*x, c = signe(gel(P,2))==0, d = degpol(P), r = d-c;
   GEN v, M = zeromatcopy(r,r);
   for(i = 1; i <= r; i++)
   {
     GEN hi = gel(P,c+2+i);
-    gcoeff(M,r,r+1-i) =  mulis(hi,i-2*x);
+    gcoeff(M,r,r+1-i) =  mulis(hi,i-x2);
   }
-  v = mulis(shifti(gel(P,2+c),1), x);
+  v = mulis(gel(P,2+c), x2);
   for (i = 1; i <= r-1; i++)
     gcoeff(M,i, i+1) = v;
-  return gc_GEN(av, M);
+  return M;
 }
 
 GEN ZMV_ZV_prodmod(GEN xa, GEN V, GEN xs, GEN S);
