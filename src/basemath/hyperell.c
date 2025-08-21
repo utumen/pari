@@ -1555,9 +1555,13 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
   ulong p;
   A = cgetg(l+1,t_VEC);
   for (i = 1; i <= l; i++)
-    gel(A,i) = c==1 ? ZX_hyperellmat(P, i)
-                    : ZM_mul(ZX_hyperellmat(P,2*i), ZX_hyperellmat(P,2*i-1));
-  A = gc_GEN(av, A);
+    if (c == 1) gel(A,i) = ZX_hyperellmat(P, i);
+    else
+    {
+      pari_sp av2 = avma;
+      GEN M = ZM_mul(ZX_hyperellmat(P,2*i), ZX_hyperellmat(P,2*i-1));
+      gel(A,i) = gc_upto(av2, M);
+    }
   W = gerepileupto(av, ZMV_ZV_prodmod(A,col_ei(r,r),Flc_to_ZC(S),TS));
   u_forprime_init(&T, 3, B);
   while((p=u_forprime_next(&T)))
