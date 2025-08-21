@@ -1575,6 +1575,7 @@ ZV_prodmod(GEN xa, GEN xs, GEN S)
   return W;
 }
 
+/* not GC-clean */
 GEN
 ZMV_producttree(GEN xa)
 {
@@ -1585,7 +1586,7 @@ ZMV_producttree(GEN xa)
   t = cgetg(((n+1)>>1)+1, t_VEC);
   for (j=1, k=1; k<n; j++, k+=2)
     gel(t, j) = ZM_mul(gel(xa,k+1), gel(xa,k));
-  if (k==n) gel(t, j) = ZM_copy(gel(xa,k));
+  if (k==n) gel(t, j) = gel(xa,k);
   gel(T,1) = t;
   for (i=2; i<=m; i++)
   {
