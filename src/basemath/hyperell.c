@@ -1559,7 +1559,7 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
   pari_sp av = avma;
   GEN P0 = constant_coeff(P);
   long i, c = signe(P0)==0, d = degpol(P), r = d-c, l = (B+1)>>1, g = (d-1)>>1;
-  GEN A, W, R, D = NULL;
+  GEN A, W, D = NULL;
   forprime_t T;
   ulong p;
   A = cgetg(l+1,t_VEC);
@@ -1580,18 +1580,16 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
     D = ZV_prodmod(A,Flc_to_ZC(S),TS);
   }
   u_forprime_init(&T, 3, B);
-  R = cgetg(l+1, t_VEC);
   while ((p=u_forprime_next(&T)))
   {
     long n = (p+1)>>1;
-    GEN w = ZV_to_Flvrev(gel(W,n), g, p);
+    gel(W,n) = ZV_to_Flvrev(gel(W,n), g, p);
     if (c == 1)
-      Flv_Fl_div_inplace(w, umodiu(gel(D,n), p), p);
+      Flv_Fl_div_inplace(gel(W,n), umodiu(gel(D,n), p), p);
     else if (kroiu(P0,p) == 1)
-      Flv_neg_inplace(w, p);
-    gel(R,n) = w;
+      Flv_neg_inplace(gel(W,n), p);
   }
-  return gc_upto(av, R);
+  return W;
 }
 
 static long
