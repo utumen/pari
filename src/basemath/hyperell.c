@@ -1559,7 +1559,7 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
   pari_sp av = avma;
   GEN P0 = constant_coeff(P);
   long i, c = signe(P0)==0, d = degpol(P), r = d-c, l = (B+1)>>1, g = (d-1)>>1;
-  GEN A, W, D = NULL;
+  GEN A, W, R, D = NULL;
   forprime_t T;
   ulong p;
   A = cgetg(l+1,t_VEC);
@@ -1572,7 +1572,7 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
       gel(A,i) = gc_upto(av2, M);
     }
   W = gerepileupto(av, ZMV_ZV_prodmod(A,col_ei(r,r),Flc_to_ZC(S),TS));
-  if(c==1)
+  if (c == 1)
   {
     GEN A = cgetg(l+1,t_VEC);
     for (i = 1; i <= l; i++)
@@ -1580,17 +1580,18 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
     D = ZV_prodmod(A,Flc_to_ZC(S),TS);
   }
   u_forprime_init(&T, 3, B);
-  while((p=u_forprime_next(&T)))
+  R = cgetg(l+1, t_VEC);
+  while ((p=u_forprime_next(&T)))
   {
     long n = (p+1)>>1;
     GEN w = ZV_to_Flvrev(gel(W,n), g, p);
     if (c == 1)
-      w = Flv_Fl_div(w, umodiu(gel(D,n), p), p);
+      Flv_Fl_div_inplace(w, umodiu(gel(D,n), p), p);
     else if (kroiu(P0,p) == 1)
-      w = Flv_neg(w, p);
-    gel(W,n) = w;
+      Flv_neg_inplace(w, p);
+    gel(R,n) = w;
   }
-  return W;
+  return gc_upto(av, R);
 }
 
 static long
