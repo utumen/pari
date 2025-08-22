@@ -1613,31 +1613,27 @@ static GEN
 ZX_genus2ap(GEN P, long B)
 {
   pari_sp av = avma;
-  GEN P1 = ZX_translate(P, gen_1);
-  GEN p0 = constant_coeff(P), p1 = constant_coeff(P1), p2;
+  GEN Pa = P, Pb = ZX_translate(P, gen_1);
+  GEN pa = constant_coeff(Pa), pb = constant_coeff(Pb);
+  GEN S, TS, A, L, Ma, Mb;
   long i, l = (B+1)>>1;
-  GEN S, TS, A, L;
-  GEN Pa, Pb, Ma, Mb;
   forprime_t T;
   ulong p;
   S = const_vecsmall(l, 1);
   u_forprime_init(&T, 3, B);
-  while((p=u_forprime_next(&T)))
-    S[(p+1)>>1] = p;
+  while ((p=u_forprime_next(&T))) S[(p+1)>>1] = p;
   TS = ZV_producttree(S);
-  if (!signe(p0)==!signe(p1))
+  if (!signe(pa) == !signe(pb)) /* constant terms both 0 or both non-0 */
+    A = mkvecsmall2(0,1);
+  else
   {
-    Pa = P; Pb = P1; A = mkvecsmall2(0,1);
-  } else
-  {
-    Pb = ZX_translate(P1, gen_1); p2 = constant_coeff(Pb);
-    if (!signe(p0)==!signe(p2))
-    {
-      Pa = P;  A = mkvecsmall2(0,2);
-    } else
-    {
-      Pa = P1; A = mkvecsmall2(0,1);
-    }
+    GEN oldpb = pb;
+    Pb = ZX_translate(Pb, gen_1); /* now P(x+2) */
+    pb = constant_coeff(Pb);
+    if (!signe(pa) == !signe(pb))
+      A = mkvecsmall2(0,2);
+    else
+    { Pa = Pb; pa = oldpb; A = mkvecsmall2(0,1); }
   }
   Ma = ZX_hyperellallmat(Pa, B, S,TS);
   Mb = ZX_hyperellallmat(Pb, B, S,TS);
@@ -1645,7 +1641,7 @@ ZX_genus2ap(GEN P, long B)
   for (i = 1; i <= l; i++)
   {
     ulong p = S[i];
-    L[i] = p==1 ? 0 : dvdiu(Pa,p) || dvdiu(Pb,p)
+    L[i] = p==1 ? 0 : dvdiu(pa,p) || dvdiu(pb,p)
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i), A, p);
   }
