@@ -1641,7 +1641,7 @@ ZX_genus2ap(GEN P, long B)
   for (i = 1; i <= l; i++)
   {
     ulong p = S[i];
-    L[i] = p==1 ? 0 : dvdiu(pa,p) || dvdiu(pb,p)
+    L[i] = p==1 ? 0 : p <= 64 || dvdiu(pa,p) || dvdiu(pb,p)
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i), A, p);
   }
