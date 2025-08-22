@@ -1674,7 +1674,7 @@ GEN
 vecan_genus2(GEN an, long L)
 {
   GEN Q = gel(an,1), bad = gel(an, 2);
-  GEN V = L>80000 ? ZX_genus2ap(Q, L): NULL;
+  GEN V = L>90000 ? ZX_genus2ap(Q, L): NULL;
   return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2, stoi(L), NULL, bad);
 }
 
