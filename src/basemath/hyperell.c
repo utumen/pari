@@ -1529,14 +1529,9 @@ ZX_hyperellmat(GEN P, long x)
 {
   long i, x2 = 2*x, c = signe(gel(P,2))==0, d = degpol(P), r = d-c;
   GEN v, M = zeromatcopy(r,r);
-  for(i = 1; i <= r; i++)
-  {
-    GEN hi = gel(P,c+2+i);
-    gcoeff(M,r,r+1-i) =  mulis(hi,i-x2);
-  }
+  for(i = 1; i <= r; i++) gcoeff(M,r,r+1-i) =  mulis(gel(P,c+2+i), i-x2);
   v = mulis(gel(P,2+c), x2);
-  for (i = 1; i <= r-1; i++)
-    gcoeff(M,i, i+1) = v;
+  for (i = 1; i < r; i++) gcoeff(M,i, i+1) = v;
   return M;
 }
 
