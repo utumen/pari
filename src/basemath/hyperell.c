@@ -665,25 +665,37 @@ Fl2V_next(GEN V, ulong p)
 }
 
 static GEN
+FlxV_constant(GEN x)
+{ pari_APPLY_long(Flx_constant(gel(x,i))) }
+
+static GEN
 Flx_genus2charpoly_naive(GEN H, ulong p)
 {
   pari_sp av = avma, av2;
   ulong pi = get_Fl_red(p);
   ulong i, j, p2 = p>>1, D = 2, e = ((p&2UL) == 0) ? -1 : 1;
   long a, b, c = 0, n = degpol(H);
-  GEN t, k = const_vecsmall(p, -1);
+  GEN t, d, k = const_vecsmall(p, -1);
   k[1] = 0;
   for (i=1, j=1; i < p; i += 2, j = Fl_add(j, i, p)) k[j+1] = 1;
   while (k[1+D] >= 0) D++;
   b = n == 5 ? 0 : 1;
   a = b ? k[1+Flx_lead(H)]: 0;
   t = Flx_difftable(H, p);
+  d = FlxV_constant(t);
   av2 = avma;
   for (i=0; i < p; i++)
   {
-    ulong v = Flx_eval(H, i, p);
+    ulong v = uel(d,n+1);
     a += k[1+v];
     b += !!v;
+    if (n==6)
+      uel(d,7) = Fl_add(uel(d,7), uel(d,6), p);
+    uel(d,6) = Fl_add(uel(d,6), uel(d,5), p);
+    uel(d,5) = Fl_add(uel(d,5), uel(d,4), p);
+    uel(d,4) = Fl_add(uel(d,4), uel(d,3), p);
+    uel(d,3) = Fl_add(uel(d,3), uel(d,2), p);
+    uel(d,2) = Fl_add(uel(d,2), uel(d,1), p);
   }
   for (j=1; j <= p2; j++)
   {
