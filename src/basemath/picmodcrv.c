@@ -3699,7 +3699,7 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
         continue;
       }
       if(DEBUGLEVEL) timers_printf("mfgalrep","Tp eigenspace",&CPUT,&WT);
-      R = PicTorsGalRep_from_basis(J,J1,l,B);
+      R = PicTorsGalRep_from_basis(J,J1,NULL,l,B); /* TODO use emb */
     }
     else R = PicTorsGalRep(J,l,chi,0);
     nwatch++;

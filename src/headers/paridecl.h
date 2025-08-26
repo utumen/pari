@@ -6918,7 +6918,7 @@ GEN PoincareEq(GEN PJ, GEN X1, GEN X2);
 GEN PoincareLAdd(GEN PJ, GEN X1, GEN X2);
 GEN PoincareRAdd(GEN PJ, GEN X1, GEN X2);
 GEN JacEmbed(GEN J, GEN U);
-GEN PicGetRetractU(GEN J, GEN emb);
+GEN PicGetRetractU(GEN J1, GEN J2, GEN emb);
 GEN PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U, long check);
 /* picmodcrv.c */
 GEN LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);

@@ -1340,6 +1340,24 @@ JacEmbed(GEN J, GEN U)
 }
 
 GEN
+JacReconstruct(GEN J, GEN T1, long e1)
+{
+	pari_sp av = avma;
+	GEN f,L,bad,J1;
+	ulong g,d0;
+	f = Jgetf(J);
+	if(gequal0(f))
+	{ /* TODO Modular Jacobian */
+		pari_err_IMPL("Reconstruction of modular Jacobians");
+	}
+	Jgetgd0(J,&g,&d0);
+	L = JgetL(J);
+	bad = denominator(L,pol_x(varn(f)));
+	J1 = PicInit(f,cgetg(1,t_VEC),g,d0,L,bad,Jgetp(J),T1,e1,JgetLp(J)); /* TODO recover Auts */
+	return gerepileupto(av,J1);
+}
+
+GEN
 padicdata_red(GEN X, GEN p)
 {
 	long t,n,i;
@@ -1447,7 +1465,7 @@ DivAdd(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxatt
       st = cgetg(nZ,t_COL); /* Product */
       for(P=1;P<nZ;P++)
         gel(st,P) = Fq_mul(gel(s,P),gel(t,P),T,pe);
-      gel(WAB,j) = st;
+			gel(WAB,j) = st;
     }
     WAB = FqM_image(WAB,T,p);
     r = lg(WAB)-1;
@@ -1727,9 +1745,9 @@ rand_subset(ulong n, ulong r)
 }
 
 GEN
-PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e)
+SubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e)
 {
-  pari_sp av = avma;
+	pari_sp av = avma;
   GEN K;
   ulong nV,nS,i,j;
   nV = lg(V);
@@ -1742,6 +1760,14 @@ PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e)
       gcoeff(K,i,j) = gcoeff(V,S[i],j);
   }
   K = matkerpadic(K,T,pe,p,e);
+	return gc_upto(av,K);
+}
+
+GEN
+PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e)
+{
+  pari_sp av = avma;
+  GEN K = SubspaceVanishAt(V,S,T,pe,p,e);
   K = FqM_mul(V,K,T,pe);
   return gerepileupto(av,K);
 }
@@ -3015,7 +3041,7 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   V1 = V2 = V3 = V5 = NULL;
 
   Get_ff_aTzN(AT,p,&a,&T,NULL);
-  pe = powis(p,e);
+	pe = powis(p,e);
   FrobMat = ZpXQ_FrobMat(T,p,e,pe);
   if(lg(L)==5)
     aFq = gel(L,4);
@@ -3333,7 +3359,11 @@ PicRigidify(GEN J, GEN W, GEN U, long subspace)
 	S = DivAdd(W,U,2*d0+1,T,pe,p,0,0); /* L(4D0-D-E) */
   S = DivSub(V,S,KV,1,T,p,e,pe,2); /* L(2D0-D-E), generically 1-dimensional */
 	if(lg(S)!=2)
-		pari_err(e_MISC,"Genericity failed in rigidify");
+	{
+		if(DEBUGLEVEL)
+			printf("Genericity failed in rigidify\n");
+		return gc_const(av,gen_0);
+	}
 	S = gel(S,1);
   S = DivMul(S,V,T,pe); /* L(4D0-D-E1-ED) */
 	n = d0+1-g;
@@ -3368,17 +3398,18 @@ PicUnrigidify(GEN J, GEN S)
 }
 
 GEN
-PicGetRetractU(GEN J, GEN emb)
+PicGetRetractU(GEN J1, GEN J2, GEN emb)
 {
 	pari_sp av = avma;
 	GEN I,U,T,pe,p;
 	long e;
 	ulong d0,g,nZ;
-	JgetTpe(J,&T,&pe,&p,&e);
-	Jgetgd0nZ(J,&g,&d0,&nZ);
+	JgetTpe(J1,&T,&pe,&p,&e);
+	Jgetgd0nZ(J1,&g,&d0,&nZ);
 	I = rand_subset(nZ,d0-g);
-	U = PicSubspaceVanishAt(JgetV(J,2),I,T,pe,p,e);
+	U = SubspaceVanishAt(JgetV(J1,2),I,T,pe,p,e);
 	U = ZqT_embed(emb,U);
+	U = FqM_mul(JgetV(J2,2),U,JgetT(J2),Jgetpe(J2));
 	return gerepileupto(av,U);
 }
 
@@ -3388,8 +3419,14 @@ PicRetract(GEN J1, GEN J2, GEN W, GEN emb, GEN U, long check)
 	pari_sp av = avma;
 	GEN S;
 	if(U==NULL)
-		U = PicGetRetractU(J1,emb);
-	S = PicRigidify(J2,W,U,1);
+		U = PicGetRetractU(J1,J2,emb);
+	for(;;)
+	{
+		S = PicRigidify(J2,W,U,1);
+		if(!gequal0(S))
+			break;
+		U = PicGetRetractU(J1,J2,emb);
+	}
 	S = ZqM_retract(emb,S,check);
 	W = PicUnrigidify(J1,S);
 	return gerepileupto(av,W);
@@ -6467,11 +6504,11 @@ FpX_root_order_bound(GEN f, GEN p)
 }
 
 GEN
-PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
+PicTorsGalRep_from_basis(GEN J, GEN J1, GEN emb, GEN l, GEN B)
 {
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN C,MFrob,MAuts,Z,AF,best,c,cbest,MWeil,res;
+  GEN C,MFrob,MAuts,Z,AF,best,c,cbest,MWeil,res,U,J0;
   long e1,e2; /* Prec before and after lift */
   ulong ul,n,i,d;
   long sbest,s;
@@ -6496,6 +6533,16 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
   n = lg(B); /* Number of generators */
   e1 = 1;
   e2 = Jgete(J);
+	if(emb)
+  {
+		if(DEBUGLEVEL) pari_printf("pictorsgalrep: Obtained %Ps-torsion basis, reverting base change\n",l);
+		J0 = JacRed(J,1);
+    U = PicGetRetractU(J0,J1,emb);
+    for(i=1;i<n;i++)
+      gel(B,i) = PicRetract(J0,J1,gel(B,i),emb,U,0); /* TODO parallel? Usually there's only 1 */
+		if(MWeil)
+			MWeil = ZqM_retract(emb,MWeil,0);
+	}
   for(;;)
   { /* Loop until accuracy high enough to get result */
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: Hensel-lifting %lu %Ps-torsion points\n",n-1,l);
@@ -6555,14 +6602,32 @@ PicTorsGalRep(GEN J, GEN l, GEN chi, long Weil)
 {
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN J1,B,R;
+  GEN J1,B,R,T,p,dl,T1,emb;
+	long dT,d1;
+	JgetTp(J,&T,&p);
+	dT = degpol(T);
   if(DEBUGLEVEL)
   {
     walltimer_start(&WT);
     timer_start(&CPUT);
-    pari_printf("pictorsgalrep: Getting basis of rep space over F_%Ps^%lu\n",Jgetp(J),degpol(JgetT(J)));
+    pari_printf("pictorsgalrep: Getting basis of rep space over F_%Ps^%lu\n",p,dT);
   }
-  J1 = PicSetPrec(J,1);
+	dl = Fp_order(p,NULL,l);
+	if(DEBUGLEVEL>1) pari_printf("pictorsgalrep: mu_%Ps reqiures degree %Ps\n",l,dl);
+	/* TODO implement and use Pic over Flxq */
+	if(dvdis(dl,dT))
+	{
+  	J1 = PicSetPrec(J,1);
+		emb = NULL;
+	}
+	else
+	{
+		d1 = clcm(dT,itos(dl));
+		if(DEBUGLEVEL) pari_printf("pictorsgalrep: Base-changing to degree %lu because of mu_%Ps\n",d1,l);
+		T1 = init_Fq(p,d1,varn(T));
+		emb = Zq_embed_init(T,T1,p,1);
+		J1 = JacReconstruct(J,T1,1);
+	}
   B = PicTorsBasis(J1,l,chi,Weil);
   if(B==NULL) /* Got stuck with pairings? */
   {
@@ -6577,7 +6642,7 @@ PicTorsGalRep(GEN J, GEN l, GEN chi, long Weil)
     return gen_0;
   }
   if(DEBUGLEVEL) timers_printf("pictorsgalrep","basis",&CPUT,&WT);
-  R = PicTorsGalRep_from_basis(J,J1,l,B);
+  R = PicTorsGalRep_from_basis(J,J1,emb,l,B);
   return gerepileupto(av,R);
 }
 
