@@ -1588,14 +1588,19 @@ listepoints_b(GEN D, GEN L, long prec)
 #endif
 
 static GEN
-heegnersum(GEN an, GEN z)
+heegnersum(GEN an, GEN z, long r)
 {
   pari_sp av = avma;
   long i, l = lg(an);
   GEN s = gen_0, q = z;
   for (i = 1; i < l; i++)
   {
-    s = gadd(s, gdivgs(gmulgs(q, an[i]),i));
+    if (an[i])
+    {
+      GEN x = r > 0 ? real_i(q) : imag_i(q);
+      if (signe(x))
+        s = gadd(s, divru(mulrs(x, an[i]), i));
+    }
     q = gmul(q, z);
     if (gc_needed(av, 1))
     {
@@ -1607,17 +1612,17 @@ heegnersum(GEN an, GEN z)
 }
 
 GEN
-heegnersum_worker(GEN l, GEN an, long prec)
+heegnersum_worker(GEN l, GEN an, long r, long prec)
 {
   pari_sp av = avma;
-  return gc_upto(av, gmul(gel(l,2), heegnersum(an, expIPiC(gmul2n(gel(l,1),1),prec))));
+  return gc_upto(av, gmul(gel(l,2), heegnersum(an, expIPiC(gmul2n(gel(l,1),1), prec), r)));
 }
 
 static GEN
-sumheegner(GEN an, GEN L, long prec)
+sumheegner(GEN an, GEN L, long r, long prec)
 {
   pari_sp av = avma;
-  GEN worker = snm_closure(is_entry("_heegnersum_worker"),mkvec2(an,stoi(prec)));
+  GEN worker = snm_closure(is_entry("_heegnersum_worker"),mkvec3(an,stoi(r),stoi(prec)));
   GEN V;
   if (DEBUGLEVEL>1) err_printf("ellheegnertwist: Computing sum with prec %ld: ",prec);
   V = gen_parapply_percent(worker, L, DEBUGLEVEL>1);
@@ -1673,9 +1678,9 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
     GEN L = listepoints(D, LH, prec+EXTRAPREC64);
     long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
     GEN an = ellanQ_zv(E, nb);
-    GEN z = sumheegner(an, L, prec);
+    GEN z = sumheegner(an, L, signe(Dt), prec);
     long i, lD;
-    z = gmulgs(real_i(gdiv(z, gsqrt(Dt, prec))), 2*manin);
+    z = gmulgs(gdiv(z, gsqrt(absi(Dt), prec)), 2*manin);
     M = mulis(shifti(tam, omega_N_D(faN,-itos(D))), manin);
     M = mulis(M, get_w(itos_or_0(Dt)));
     dv = divisors(M); lD = lg(dv);

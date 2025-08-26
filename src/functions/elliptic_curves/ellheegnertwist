@@ -14,5 +14,5 @@ Doc: Let $E$ be an elliptic curve over the rationals and $D$ a discriminant such
 Function: _heegnersum_worker
 Section: programming/internals
 C-Name: heegnersum_worker
-Prototype: GGL
+Prototype: GGLL
 Help: worker for heegnersum

@@ -164,7 +164,7 @@ GEN  lerch_worker(GEN t, GEN E);
 GEN  ramanujantau_worker(GEN gt, GEN p2_7, GEN p_9, GEN p);
 GEN  taugen_n_worker(GEN t, GEN pol, GEN p4);
 GEN  serh_worker(GEN gk, GEN V, GEN a, GEN ns, GEN gprec);
-GEN  heegnersum_worker(GEN l, GEN an, long prec);
+GEN  heegnersum_worker(GEN l, GEN an, long r, long prec);
 
 /* Relative number fields */
 enum { rnf_NFABS = 1, rnf_MAPS };
