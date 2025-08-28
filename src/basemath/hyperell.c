@@ -1629,13 +1629,14 @@ ZX_genus2ap(GEN P, long B)
     else
     { Pa = Pb; pa = oldpb; A = mkvecsmall2(0,1); }
   }
+  if (!signe(pa)) pa = NULL; /* both constant terms are 0: best case */
   Ma = ZX_hyperellallmat(Pa, B, S,TS);
   Mb = ZX_hyperellallmat(Pb, B, S,TS);
   L = cgetg(l+1, t_VECSMALL);
   for (i = 1; i <= l; i++)
   {
     ulong p = S[i];
-    L[i] = p==1 ? 0 : p <= 64 || dvdiu(pa,p) || dvdiu(pb,p)
+    L[i] = p==1 ? 0 : p <= 64 || (pa && (dvdiu(pa,p) || dvdiu(pb,p)))
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i), A, p);
   }
