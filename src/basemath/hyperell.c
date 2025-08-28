@@ -1603,33 +1603,68 @@ Flm_tracefromfirstrow(GEN M1, GEN M2, GEN A, ulong p)
   return gc_long(av, Fl_center(t,p,p>>1));
 }
 
+/* R = rational roots of separable ZX P */
 static GEN
-ZX_genus2ap(GEN P, long B)
+ZX_genus2ap(GEN P, GEN R, long B)
 {
   pari_sp av = avma;
-  GEN Pa = P, Pb = ZX_translate(P, gen_1);
-  GEN pa = constant_coeff(Pa), pb = constant_coeff(Pb);
-  GEN S, TS, A, L, Ma, Mb;
-  long i, l = (B+1)>>1;
+  GEN Pa, Pb, pa, pb, Ma, Mb, S, TS, A, L, r;
+  long i, l = (B+1)>>1, lR = lg(R);
   forprime_t T;
   ulong p;
   S = const_vecsmall(l, 1);
   u_forprime_init(&T, 3, B);
   while ((p=u_forprime_next(&T))) S[(p+1)>>1] = p;
   TS = ZV_producttree(S);
-  if (!signe(pa) == !signe(pb)) /* constant terms both 0 or both non-0 */
-    A = mkvecsmall2(0,1);
-  else
-  {
-    GEN oldpb = pb;
-    Pb = ZX_translate(Pb, gen_1); /* now P(x+2) */
-    pb = constant_coeff(Pb);
-    if (!signe(pa) == !signe(pb))
-      A = mkvecsmall2(0,2);
-    else
-    { Pa = Pb; pa = oldpb; A = mkvecsmall2(0,1); }
+  if (lR > 2)
+  { /* at least 2 rational roots: best case */
+    GEN bestd = NULL, D = cgetg(lR, t_VEC);
+    long j, besti = 0, bestj = 0;
+    for (i = 1; i < lR; i++) gel(D,i) = Q_denom(gel(R,i));
+    for (i = 1; i < lR; i++)
+      for (j = i+1; j < lR; j++)
+      {
+        GEN d = lcmii(gel(D,i), gel(D,j));
+        if (!bestd || cmpii(d, bestd) < 0)
+        {
+          besti = i; bestj = j; bestd = d;
+          if (is_pm1(d)) { i = lR; break; } /* done */
+        }
+      }
+    if (!is_pm1(bestd)) { P = ZX_rescale(P, bestd); R = gmul(R, bestd); }
+    /* R = rational roots of P, at least two of which are integral */
+    r = gel(R, bestj); /* integral */
+    Pa = signe(r)? ZX_translate(P, negi(r)): P;
+    r = gel(R, besti); /* integral */
+    Pb = signe(r)? ZX_translate(P, negi(r)): P;
+    r = subii(gel(R,bestj), r);
+    A = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
+    pa = pb = NULL; /* both constant terms are 0 */
   }
-  if (!signe(pa)) pa = NULL; /* both constant terms are 0: best case */
+  else
+  { /* at most one rational root */
+    Pa = P; /* OK iff 0 is not a root */
+    A = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
+    if (lR == 2 && typ(gel(R,1)) == t_INT)
+    { /* exactly one rational root and it is integral */
+      r = gel(R,1);
+      if (!signe(r))
+        Pa = ZX_translate(P, gen_1);
+      else if (equalim1(r))
+      {
+        Pb = ZX_translate(P, gen_2); /* we must use Pa(X+2) */
+        A = mkvecsmall2(0, 2);
+      }
+    }
+    if (!Pb)
+    {
+      Pb = ZX_translate(Pa, gen_1);
+      A = mkvecsmall2(0, 1);
+    }
+    pa = constant_term(Pa);
+    pb = constant_term(Pb); /* both non-0 */
+  }
+  /* A[1] = 0; Pb = Pa(X + A[2]) */
   Ma = ZX_hyperellallmat(Pa, B, S,TS);
   Mb = ZX_hyperellallmat(Pb, B, S,TS);
   L = cgetg(l+1, t_VECSMALL);
@@ -1638,7 +1673,8 @@ ZX_genus2ap(GEN P, long B)
     ulong p = S[i];
     L[i] = p==1 ? 0 : p <= 64 || (pa && (dvdiu(pa,p) || dvdiu(pb,p)))
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
-         : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i), A, p);
+         : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i),
+                                 typ(A) == t_VEC? ZV_to_Flv(A,p): A, p);
   }
   return gc_leaf(av, L);
 }
@@ -1669,9 +1705,10 @@ direulergenus2(void *E, GEN p, long n)
 GEN
 vecan_genus2(GEN an, long L)
 {
-  GEN Q = gel(an,1), bad = gel(an, 2);
-  GEN V = L>90000 ? ZX_genus2ap(Q, L): NULL;
-  return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2, stoi(L), NULL, bad);
+  GEN Q = gel(an,1), bad = gel(an, 2), R = nfrootsQ(Q);
+  GEN V = L > (lg(R) > 2? 30000: 90000) ? ZX_genus2ap(Q, R, L) : NULL;
+  return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2,
+                      stoi(L), NULL, bad);
 }
 
 /* Half stable reduction */
