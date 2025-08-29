@@ -1607,18 +1607,18 @@ Flm_tracefromfirstrow(GEN M1, GEN M2, GEN A, ulong p)
 static GEN
 ZX_genus2ap(GEN P, GEN R, long B)
 {
-  pari_sp av = avma;
-  GEN Pa, Pb, pa, pb, Ma, Mb, S, TS, A, L, r;
+  pari_sp av2, av = avma;
+  GEN Pa, Pb, pa, pb, Ma, Mb, S, TS, A, L, r, bestd = NULL;
   long i, l = (B+1)>>1, lR = lg(R);
   forprime_t T;
   ulong p;
   S = const_vecsmall(l, 1);
   u_forprime_init(&T, 3, B);
-  while ((p=u_forprime_next(&T))) S[(p+1)>>1] = p;
-  TS = ZV_producttree(S);
+  while ((p = u_forprime_next(&T))) S[(p+1)>>1] = p;
+  TS = ZV_producttree(S); Pa = P;
   if (lR > 2)
   { /* at least 2 rational roots: best case */
-    GEN bestd = NULL, D = cgetg(lR, t_VEC);
+    GEN D = cgetg(lR, t_VEC);
     long j, besti = 0, bestj = 0;
     for (i = 1; i < lR; i++) gel(D,i) = Q_denom(gel(R,i));
     for (i = 1; i < lR; i++)
@@ -1631,19 +1631,18 @@ ZX_genus2ap(GEN P, GEN R, long B)
           if (is_pm1(d)) { i = lR; break; } /* done */
         }
       }
-    if (!is_pm1(bestd)) { P = ZX_rescale(P, bestd); R = gmul(R, bestd); }
-    /* R = rational roots of P, at least two of which are integral */
-    r = gel(R, bestj); /* integral */
-    Pa = signe(r)? ZX_translate(P, negi(r)): P;
+    if (!is_pm1(bestd)) { Pa = ZX_rescale(Pa, bestd); R = gmul(R, bestd); }
+    /* R = rational roots of Pa, at least two of which are integral */
     r = gel(R, besti); /* integral */
-    Pb = signe(r)? ZX_translate(P, negi(r)): P;
-    r = subii(gel(R,bestj), r);
+    Pb = signe(r)? ZX_translate(Pa, negi(r)): Pa;
+    r = gel(R, bestj); /* integral */
+    Pa = signe(r)? ZX_translate(Pa, negi(r)): Pa;
+    r = subii(gel(R,bestj), gel(R,besti));
     A = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
     pa = pb = NULL; /* both constant terms are 0 */
   }
   else
   { /* at most one rational root */
-    Pa = P; /* OK iff 0 is not a root */
     A = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
     if (lR == 2 && typ(gel(R,1)) == t_INT)
     { /* exactly one rational root and it is integral */
@@ -1667,11 +1666,12 @@ ZX_genus2ap(GEN P, GEN R, long B)
   /* A[1] = 0; Pb = Pa(X + A[2]) */
   Ma = ZX_hyperellallmat(Pa, B, S,TS);
   Mb = ZX_hyperellallmat(Pb, B, S,TS);
-  L = cgetg(l+1, t_VECSMALL);
-  for (i = 1; i <= l; i++)
+  L = cgetg(l+1, t_VECSMALL); av2 = avma;
+  for (i = 1; i <= l; i++, set_avma(av2))
   {
     ulong p = S[i];
-    L[i] = p==1 ? 0 : p <= 64 || (pa && (dvdiu(pa,p) || dvdiu(pb,p)))
+    L[i] = p==1 ? 0 : p <= 64 || ((pa && (!umodiu(pa,p) || !umodiu(pb,p)))
+                                  || (bestd && !umodiu(bestd,p)))
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i),
                                  typ(A) == t_VEC? ZV_to_Flv(A,p): A, p);
