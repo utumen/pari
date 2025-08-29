@@ -1575,29 +1575,24 @@ ZV_prodmod(GEN xa, GEN xs, GEN S)
   return W;
 }
 
+static GEN
+ZMV_prod2(GEN u)
+{
+  long j, k, n = lg(u)-1;
+  GEN t = cgetg(((n+1)>>1)+1, t_VEC);
+  for (j=1, k=1; k<n; j++, k+=2) gel(t, j) = ZM_mul(gel(u, k+1), gel(u, k));
+  if (k == n) gel(t, j) = gel(u, k);
+  return t;
+}
 /* not GC-clean */
 GEN
 ZMV_producttree(GEN xa)
 {
-  long n = lg(xa)-1;
-  long m = n==1 ? 1: expu(n-1);
-  GEN T = cgetg(m+1, t_VEC), t;
-  long i, j, k;
-  t = cgetg(((n+1)>>1)+1, t_VEC);
-  for (j=1, k=1; k<n; j++, k+=2)
-    gel(t, j) = ZM_mul(gel(xa,k+1), gel(xa,k));
-  if (k==n) gel(t, j) = gel(xa,k);
-  gel(T,1) = t;
-  for (i=2; i<=m; i++)
-  {
-    GEN u = gel(T, i-1);
-    long n = lg(u)-1;
-    t = cgetg(((n+1)>>1)+1, t_VEC);
-    for (j=1, k=1; k<n; j++, k+=2)
-      gel(t, j) = ZM_mul(gel(u, k+1), gel(u, k));
-    if (k==n) gel(t, j) = gel(u, k);
-    gel(T, i) = t;
-  }
+  long i, m, n = lg(xa)-1;
+  GEN T;
+  if (n == 1) return xa;
+  m = expu(n-1); T = cgetg(m+1, t_VEC); gel(T,1) = ZMV_prod2(xa);
+  for (i=2; i<=m; i++) gel(T, i) = ZMV_prod2(gel(T,i-1));
   return T;
 }
 
