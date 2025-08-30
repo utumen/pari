@@ -1603,6 +1603,9 @@ Flm_tracefromfirstrow(GEN M1, GEN M2, GEN A, ulong p)
   return gc_long(av, Fl_center(t,p,p>>1));
 }
 
+static GEN
+_ZX_translate(GEN P, GEN r) { return signe(r)? ZX_Z_translate(P, r): P; }
+
 /* R = rational roots of separable ZX P */
 static GEN
 ZX_genus2ap(GEN P, GEN R, long B)
@@ -1615,10 +1618,10 @@ ZX_genus2ap(GEN P, GEN R, long B)
   S = const_vecsmall(l, 1);
   u_forprime_init(&T, 3, B);
   while ((p = u_forprime_next(&T))) S[(p+1)>>1] = p;
-  TS = ZV_producttree(S); Pa = P;
+  TS = ZV_producttree(S);
   if (lR > 2)
   { /* at least 2 rational roots: best case */
-    GEN D = cgetg(lR, t_VEC);
+    GEN D = cgetg(lR, t_VEC), P0 = P;
     long j, besti = 0, bestj = 0;
     for (i = 1; i < lR; i++) gel(D,i) = Q_denom(gel(R,i));
     for (i = 1; i < lR; i++)
@@ -1631,18 +1634,17 @@ ZX_genus2ap(GEN P, GEN R, long B)
           if (is_pm1(d)) { i = lR; break; } /* done */
         }
       }
-    if (!is_pm1(bestd)) { Pa = ZX_rescale(Pa, bestd); R = gmul(R, bestd); }
-    /* R = rational roots of Pa, at least two of which are integral */
-    r = gel(R, besti); /* integral */
-    Pb = signe(r)? ZX_translate(Pa, negi(r)): Pa;
-    r = gel(R, bestj); /* integral */
-    Pa = signe(r)? ZX_translate(Pa, negi(r)): Pa;
-    r = subii(gel(R,bestj), gel(R,besti));
+    if (!is_pm1(bestd)) { P0 = ZX_rescale(P0, bestd); R = gmul(R, bestd); }
+    /* R = rational roots of P0, at least two of which are integral */
+    Pa = _ZX_translate(P0, gel(R,besti));
+    Pb = _ZX_translate(P0, gel(R,bestj));
+    r = subii(gel(R,bestj), gel(R,besti)); /* > 0 */
     A = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
     pa = pb = NULL; /* both constant terms are 0 */
   }
   else
   { /* at most one rational root */
+    Pa = P;
     A = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
     if (lR == 2 && typ(gel(R,1)) == t_INT)
     { /* exactly one rational root and it is integral */
