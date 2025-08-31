@@ -365,8 +365,9 @@ Flm_neg(GEN x, ulong p)
 
 /* x[i,]*y. Assume lx > 1 and 0 < i < lgcols(x) */
 static GEN
-ZMrow_ZC_mul_i(GEN x, GEN y, long lx, long i)
+FpMrow_FpC_mul_i(GEN x, GEN y, long lx, long i, GEN p)
 {
+  pari_sp av = avma;
   GEN c = mulii(gcoeff(x,i,1), gel(y,1));
   long k;
   for (k = 2; k < lx; k++)
@@ -374,7 +375,7 @@ ZMrow_ZC_mul_i(GEN x, GEN y, long lx, long i)
     GEN t = mulii(gcoeff(x,i,k), gel(y,k));
     if (signe(t)) c = addii(c, t);
   }
-  return c;
+  return gc_INT(av, modii(c, p));
 }
 
 static long
@@ -465,12 +466,7 @@ FpM_FpC_mul_i(GEN x, GEN y, long lx, long l, GEN p)
 {
   GEN z = cgetg(l,t_COL);
   long i;
-  for (i = 1; i < l; i++)
-  {
-    pari_sp av = avma;
-    GEN c = ZMrow_ZC_mul_i(x, y, lx, i);
-    gel(z,i) = gc_INT(av, modii(c,p));
-  }
+  for (i = 1; i < l; i++) gel(z,i) = FpMrow_FpC_mul_i(x, y, lx, i, p);
   return z;
 }
 
@@ -1007,12 +1003,11 @@ FpM_FpC_mul_FpX(GEN x, GEN y, GEN p, long v)
   for (i=l-1; i; i--)
   {
     pari_sp av = avma;
-    GEN p1 = ZMrow_ZC_mul_i(x,y,lx,i);
-    p1 = modii(p1, p);
-    if (signe(p1))
+    GEN t = FpMrow_FpC_mul_i(x,y,lx,i,p);
+    if (signe(t))
     {
       if (i != l-1) stackdummy((pari_sp)(z + l+1), (pari_sp)(z + i+2));
-      gel(z,i+1) = gc_INT(av, p1);
+      gel(z,i+1) = t;
       break;
     }
     set_avma(av);
@@ -1020,12 +1015,7 @@ FpM_FpC_mul_FpX(GEN x, GEN y, GEN p, long v)
   if (!i) { set_avma((pari_sp)(z + l+1)); return pol_0(v); }
   z[0] = evaltyp(t_POL) | _evallg(i+2);
   z[1] = evalsigne(1) | evalvarn(v);
-  for (; i; i--)
-  {
-    pari_sp av = avma;
-    GEN p1 = ZMrow_ZC_mul_i(x,y,lx,i);
-    gel(z,i+1) = gc_INT(av, modii(p1,p));
-  }
+  for (; i; i--) gel(z,i+1) = FpMrow_FpC_mul_i(x,y,lx,i,p);
   return z;
 }
 
