@@ -9936,7 +9936,7 @@ $\Z$) by the sparse matrix $M$. The result is an \kbd{ZV}, i.e.~a
 dense vector.
 
 \fun{void}{RgMs_structelim}{GEN M, long nbrow, GEN A, GEN *p_col, GEN *p_row}
-$M$ being a RgMs with \kbd{nbrow} rows, $A$ being a list of row indices,
+$M$ being a \kbd{RgMs} with \kbd{nbrow} rows, $A$ being a list of row indices,
 perform structured elimination on $M$ by removing some rows and columns until
 the number of effectively present rows is equal to the number of columns.
 The result is stored in two \typ{VECSMALL}s, \kbd{*p\_col} and \kbd{*p\_row}:
