@@ -1,14 +1,14 @@
-Function: riemann_theta_no_reduction
+Function: riemannthetanoreduction
 Section: transcendental
 C-Name: riemann_theta_no_reduction
 Prototype: GGp
-Help: riemann_theta_no_reduction(z,tau): Riemann theta functions. Return a
+Help: riemannthetanoreduction(z,tau): Riemann theta functions. Return a
  vector of length 2^2g containing the values of Riemann theta functions
  theta_{a,b}(z,tau) for all characteristics a,b. The user should ensure that
  the input values (z,tau) are reduced with respect to the action of the Siegel
- modular group Sp2g(Z) and translations; otherwise, use riemann_theta.
+ modular group Sp2g(Z) and translations; otherwise, use riemanntheta.
 Doc: Riemann theta functions. The input and output values are identical to
- \kbd{riemann\_theta}, but no reduction of the input is performed: the user
+ \kbd{riemanntheta}, but no reduction of the input is performed: the user
  should ensure that the input $(z,\tau)$ is reduced with respect to the action
  of the Siegel modular group Sp2g(Z) and translations. Otherwise, use
- \kbd{riemann\_theta}.
+ \kbd{riemanntheta}.

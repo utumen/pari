@@ -1,8 +1,8 @@
-Function: sp2g_reduce
+Function: sp2greduce
 Section: transcendental
 C-Name: sp2g_reduce
 Prototype: Gp
-Help: sp2g_reduce(tau): Reduction in the Siegel upper half-space. The input tau
+Help: sp2greduce(tau): Reduction in the Siegel upper half-space. The input tau
  should be a g x g symmetric complex matrix for some g>=1 whose imaginary part
  is positive definite. Return a matrix m in the Siegel modular group Sp2g(ZZ)
  such that m.tau, defined as (a*tau + b)(c*tau + d)^(-1) where a,b,c,d are the

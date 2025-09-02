@@ -1,8 +1,8 @@
-Function: sp2g_theta_transform
+Function: sp2gthetatransform
 Section: transcendental
 C-Name: sp2g_theta_transform
 Prototype: G
-Help: sp2g_theta_transform(m): Action of symplectic matrices on Riemann theta
+Help: sp2gthetatransform(m): Action of symplectic matrices on Riemann theta
  values. The input m is a matrix in the symplectic group Sp2g(Z). Return a
  vector [ch,e] where both ch and e are vectors of length 2^2g such that the
  theta transformation formula reads, for each characteristic (a,b):
@@ -32,4 +32,4 @@ Doc: Action of symplectic matrices on Riemann theta values. The input $m$
 
  The output vector $ch$ (resp. $e$) contains the values of $(a',b')$ as
  integers between $0$ and $2^{2g}-1$ (resp. the values $e(m, a, b)$) as $(a,b)$
- varies (in the same ordering as in \kbd{riemann\_theta}).
+ varies (in the same ordering as in \kbd{riemanntheta}).

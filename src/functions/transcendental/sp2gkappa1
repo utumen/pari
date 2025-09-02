@@ -1,13 +1,13 @@
-Function: sp2g_kappa1
+Function: sp2gkappa1
 Section: transcendental
 C-Name: sp2g_kappa1
 Prototype: GGp
-Help: sp2g_kappa1(m, tau): Root of unity in the transformation formula for
+Help: sp2gkappa1(m, tau): Root of unity in the transformation formula for
  theta values under Sp2g(Z). Return [kappa,s] where kappa is an 8th root of
  unity and s is the corresponding square root of det(gamma*tau+delta) in the
- transformation formula under m. See sp2g_theta_transform for notation.
+ transformation formula under m. See sp2gthetatransform for notation.
 Doc: Root of unity in the transformation formula for Riemann theta values under
  the Siegel modular group ${\rm Sp}_{2g}(\Z)$. Return $[\kappa, s]$ where
  $\kappa$ is an 8th root of unity and $s$ is the corresponding square root of
  $\det(\gamma\tau+\delta)$, where $\gamma,\delta$ are the lower $g\times g$
- blocks of $m$. See \kbd{sp2g\_theta\_transform} for notation.
+ blocks of $m$. See \kbd{sp2gthetatransform} for notation.

@@ -1,8 +1,8 @@
-Function: siegel_sqrtdet
+Function: siegelsqrtdet
 Section: transcendental
 C-Name: siegel_sqrtdet
 Prototype: Gp
-Help: siegel_sqrtdet(tau): return sqrt(det(tau)), where we choose a holomorphic
+Help: siegelsqrtdet(tau): return sqrt(det(tau)), where we choose a holomorphic
  branch of sqrt on the Siegel upper half-space. If tau = I * m is a purely
  imaginary g x g matrix, the return value is exp(g * I * Pi/4) det(m).
 Doc: Return sqrt(det(tau)), where we choose a holomorphic branch of sqrt on the
