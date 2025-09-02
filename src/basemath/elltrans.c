@@ -3802,13 +3802,15 @@ GEN
 siegel_sqrtdet(GEN tau, long prec)
 {
     pari_sp av = avma;
-    long g = siegel_dim(tau);
+    long g;
     GEN ref = shifti(gen_2, 4 * (prec / 5));
     GEN A, C;
     GEN pol, rts, neg, pos;
     GEN rt, mu;
     long j, k, nb_neg, nb_pos;
     int success = 0;
+    tau = siegel_check(tau, prec);
+    g = siegel_dim(tau);
     /* choose a purely imaginary matrix A and compute pol s.t. pol(-1) = det(A)
        and pol(1) = det(tau): pol(t) is
        det(A + (t+1)/2 (tau - A)) = det(A) det(I - (t+1)/2 (I - A^{-1}tau)) */

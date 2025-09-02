@@ -1,0 +1,7 @@
+1
+  ***   at top-level: siegelsqrtdet(matconcat([0]))
+  ***                 ^-----------------------------
+  *** siegelsqrtdet: domain error in siegel_check: imaginary part is not positive definite
+  ***   at top-level: siegelsqrtdet(matconcat([I,2*I]))
+  ***                 ^---------------------------------
+  *** siegelsqrtdet: inconsistent dimensions in siegel_check.
