@@ -3048,7 +3048,7 @@ theta11prime(GEN z, GEN tau, long prec)
 /* Author: Jean Kieffer (June 2025) */
 /* These are pari translations of the FLINT functions in acb_theta.h. */
 
-/* sp2gz_... */
+/* sp2g_... */
 /* many of these functions would actually make sense for symplectic matrices
    over a general ring, so we use generic functions gmul, gcopy... */
 
@@ -3141,6 +3141,8 @@ sp2g_restrict(GEN mat, long g1)
 long
 sp2g_nb_fundamental(long g)
 {
+    if (g <= 0)
+        pari_err_DOMAIN("sp2gnbfundamental", "g", "<=", gen_0, stoi(g));
     if (g == 1)
         return 1;
     if (g == 2)

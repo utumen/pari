@@ -1,0 +1,9 @@
+1
+19
+65
+  ***   at top-level: sp2gnbfundamental(-1)
+  ***                 ^---------------------
+  *** sp2gnbfundamental: domain error in sp2gnbfundamental: g <= 0
+  ***   at top-level: sp2gnbfundamental(0)
+  ***                 ^--------------------
+  *** sp2gnbfundamental: domain error in sp2gnbfundamental: g <= 0
