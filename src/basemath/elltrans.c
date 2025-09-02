@@ -3316,7 +3316,16 @@ sp2g_fundamental_type_2(long j, long g)
 GEN
 sp2g_fundamental(long j, long g)
 {
-    long nb_type_1 = 19 * ((g * (g - 1))/2);
+    long nb_type_1;
+    long nb;
+    if (g <= 0)
+        pari_err_DOMAIN("sp2gfundamental", "g", "<=", gen_0, stoi(g));
+    nb = sp2g_nb_fundamental(g);
+    if (j <= 0)
+        pari_err_DOMAIN("sp2gfundamental", "j", "<=", gen_0, stoi(j));
+    else if (j > nb)
+        pari_err_DOMAIN("sp2gfundamental", "j", ">", stoi(nb), stoi(j));
+    nb_type_1 = 19 * ((g * (g - 1))/2);
     j = j - 1;
     if (g == 1)
         return sp2g_j(g);
