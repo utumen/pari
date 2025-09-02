@@ -1,0 +1,8 @@
+1
+1
+  ***   at top-level: sp2greduce(matconcat([0]))
+  ***                 ^--------------------------
+  *** sp2greduce: domain error in siegel_check: imaginary part is not positive definite
+  ***   at top-level: sp2greduce(matconcat([I,2*I]))
+  ***                 ^------------------------------
+  *** sp2greduce: inconsistent dimensions in siegel_check.
