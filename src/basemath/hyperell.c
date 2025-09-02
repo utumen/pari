@@ -1524,14 +1524,15 @@ Flx_genus2trace_naive(GEN H, ulong p)
   return gc_long(av, -a);
 }
 
+/* P(0) != 0 */
 static GEN
 ZX_hyperellmat(GEN P, long x)
 {
-  long i, x2 = 2*x, c = signe(gel(P,2))==0, d = degpol(P), r = d-c;
-  GEN v, M = zeromatcopy(r,r);
-  for(i = 1; i <= r; i++) gcoeff(M,r,r+1-i) =  mulis(gel(P,c+2+i), i-x2);
-  v = mulis(gel(P,2+c), x2);
-  for (i = 1; i < r; i++) gcoeff(M,i, i+1) = v;
+  long i, x2 = 2*x, d = degpol(P);
+  GEN v, M = zeromatcopy(d,d);
+  for(i = 1; i <= d; i++) gcoeff(M,d,d+1-i) =  mulis(gel(P,2+i), i-x2);
+  v = mulis(gel(P,2), x2);
+  for (i = 1; i < d; i++) gcoeff(M,i, i+1) = v;
   return M;
 }
 
@@ -1557,9 +1558,10 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
   GEN A, W, D = NULL;
   forprime_t T;
   ulong p;
+  if (c) P = RgX_shift_shallow(P, -1);
   A = cgetg(l+1,t_VEC);
   for (i = 1; i <= l; i++)
-    if (c == 1) gel(A,i) = ZX_hyperellmat(P, i);
+    if (c) gel(A,i) = ZX_hyperellmat(P, i);
     else
     {
       pari_sp av2 = avma;
@@ -1578,7 +1580,7 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
   {
     long n = (p+1)>>1;
     gel(W,n) = zvrev_trunc(gel(W,n), g);
-    if (c == 1)
+    if (c)
       Flv_Fl_div_inplace(gel(W,n), uel(D,n), p);
     else if (kroiu(P0,p) == 1)
       Flv_neg_inplace(gel(W,n), p);
