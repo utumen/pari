@@ -1,0 +1,7 @@
+1
+  ***   at top-level: sp2gfundamental(0,g)
+  ***                 ^--------------------
+  *** sp2gfundamental: domain error in sp2gfundamental: j <= 0
+  ***   at top-level: sp2gfundamental(nb+1,g)
+  ***                 ^-----------------------
+  *** sp2gfundamental: domain error in sp2gfundamental: j > 65

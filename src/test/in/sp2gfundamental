@@ -1,0 +1,15 @@
+g = 3;
+nb = sp2gnbfundamental(g);
+J = matconcat([matrix(g), matid(g); -matid(g), matrix(g)]);
+res = 1;
+{
+for (i = 1, nb,
+  mat = sp2gfundamental(i, g);
+  res = res && (mat~ * J * mat == J);
+);
+}
+res
+
+\\ ERRORS
+sp2gfundamental(0, g);
+sp2gfundamental(nb + 1, g);
