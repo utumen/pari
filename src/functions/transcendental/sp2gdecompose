@@ -1,8 +1,8 @@
-Function: sp2g_decompose
+Function: sp2gdecompose
 Section: transcendental
 C-Name: sp2g_decompose
 Prototype: G
-Help: sp2g_decompose(m): Decomposition in elementary matrices in Sp2g(ZZ). The
+Help: sp2gdecompose(m): Decomposition in elementary matrices in Sp2g(ZZ). The
  input matrix m must be an element of this group. Return a vector of matrices
  m1,...,mk in Sp2g(ZZ) such that m=m1*...*mk and m1,...,mk are elementary, in
  the sense that the associated root of unity in the transformation formula for

@@ -4257,7 +4257,7 @@ Hadamard(GEN v)
   return gc_GEN(av, v);
 }
 
-GEN
+static GEN
 agm_mul(GEN v0, GEN v, GEN d0, GEN d, long g, long prec)
 {
   pari_sp av = avma;

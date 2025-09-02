@@ -1,0 +1,9 @@
+Function: sp2gfundamental
+Section: transcendental
+C-Name: sp2g_fundamental
+Prototype: LL
+Help: sp2gfundamental(j,g): Return the j-th fundamental matrix in Sp2g(Z) that
+ is used in sp2greduce.
+Doc: Return the j-th fundamental matrix in the symplectic group ${rm
+ Sp}_{2g}(\Z)$ that is used in \kbd{sp2greduce}. We must have $1\leq j\leq n$
+ where $n$ is given by \kbd{sp2gnbfundamental(g)}.

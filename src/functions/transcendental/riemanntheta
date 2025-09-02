@@ -1,8 +1,8 @@
-Function: riemann_theta
+Function: riemanntheta
 Section: transcendental
 C-Name: riemann_theta
 Prototype: GGp
-Help: riemann_theta(z,tau): Riemann theta functions. Return a vector of length
+Help: riemanntheta(z,tau): Riemann theta functions. Return a vector of length
  2^2g containing the values of Riemann theta functions theta_{a,b}(z,tau) for
  all characteristics a,b.
 Doc: Riemann theta functions. The input is as follows: $\tau$ is a symmetric
@@ -18,6 +18,6 @@ Doc: Riemann theta functions. The input is as follows: $\tau$ is a symmetric
  are given by the concatenation of $a$ and $b$.
 
  If $g=1$, this function computes the same values as \kbd{theta} with $\fl = 0$
- in the same order. See also \kbd{riemann\_theta\_nonreduced} if the input values
+ in the same order. See also \kbd{riemannthetanoreduction} if the input values
  $(z,\tau)$ are known to be reduced under the action of
  $\rm{Sp}_{2g}(\Z)$ and translations.
