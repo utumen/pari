@@ -1,0 +1,14 @@
+tau = [2.0*I, 0.1; 0.1, 2.2*I]; \\no automorphisms
+U = [17,11;3,2];
+U = matconcat([U, matrix(2); matrix(2), (U^(-1))~]);
+S = [1,2;2,5];
+S = matconcat([matid(2), S; matrix(2), matid(2)]);
+J = matconcat([matrix(2), matid(2); -matid(2), matrix(2)]);
+mat = U * J * S * J * S * J * S * J;
+w = siegeltransform(mat,tau);
+sp2greduce(w) == mat^(-1) || sp2greduce(w) == -mat^(-1)
+sp2greduce(tau) == matid(4)
+
+\\ ERRORS
+sp2greduce(matconcat([0]))
+sp2greduce(matconcat([I,2*I]))

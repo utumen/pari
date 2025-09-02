@@ -3005,15 +3005,21 @@ siegel_transform(GEN mat, GEN tau, long prec)
 {
     pari_sp av = avma;
     GEN a, b, c, d, res;
+    long g, i, j;
     sp2g_check(mat);
     tau = siegel_check(tau, prec);
-    if (sp2g_dim(mat) != lg(tau) - 1)
+    g = sp2g_dim(mat);
+    if (g != lg(tau) - 1)
         pari_err_DIM("siegel_transform");
     a = sp2g_shallow_block(mat, 0);
     b = sp2g_shallow_block(mat, 1);
     c = sp2g_shallow_block(mat, 2);
     d = sp2g_shallow_block(mat, 3);
     res = gmul(gadd(gmul(a, tau), b), ginv(gadd(gmul(c, tau), d)));
+    //make symmetric
+    for (i = 0; i < g; i++)
+        for (j = 0; j < i; j++)
+            gcoeff(res, 1 + i, 1 + j) = gcoeff(res, 1 + j, 1 + i);
     return gc_upto(av, res);
 }
 
@@ -3031,18 +3037,19 @@ GEN
 sp2g_reduce(GEN tau, long prec)
 {
     pari_sp av = avma, loop_av;
-    long g = siegel_dim(tau);
+    long g, nb;
     double tol = 1e-8;
     double d, best_d;
     long i, j, best_i;
     GEN w, re;
     GEN m, mat;
-    long nb = sp2g_nb_fundamental(g);
     int stop = 0;
 
     /* check that tau is a gxg complex matrix with positive definite imaginary
        part, and ensure that its entries are honest complex numbers */
     tau = siegel_check(tau, prec);
+    g = siegel_dim(tau);
+    nb = sp2g_nb_fundamental(g);
     loop_av = avma;
 
     /* throughout, w = mat.tau */
