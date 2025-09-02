@@ -1,0 +1,18 @@
+U = [17,11;3,2];
+U = matconcat([U, matrix(2); matrix(2), (U^(-1))~]);
+S = [1,2;2,5];
+S = matconcat([matid(2), S; matrix(2), matid(2)]);
+J = matconcat([matrix(2), matid(2); -matid(2), matrix(2)]);
+mat = U * J * S * J * S * J * S * J;
+vec = sp2gdecompose(mat);
+mat2 = matid(4);
+{
+for(i = 1, #vec,
+    mat2 = mat2 * vec[i];
+   );
+}
+mat == mat2
+
+\\ ERRORS
+sp2gdecompose(matid(3))
+sp2gdecompose(matconcat([1,2]))

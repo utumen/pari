@@ -2883,10 +2883,11 @@ GEN
 sp2g_decompose(GEN mat)
 {
     pari_sp av = avma;
-    long g = sp2g_dim(mat);
-    long nb, k, next_k, j, new_nb;
-    GEN vec = sp2g_decompose_nonsimplified(mat);
-    GEN beta, delta, res;
+    long g, nb, k, next_k, j, new_nb;
+    GEN vec, beta, delta, res;
+    sp2g_check(mat);
+    g = sp2g_dim(mat);
+    vec = sp2g_decompose_nonsimplified(mat);
     nb = lg(vec) - 1;
     k = 0;
     /* move block-diagonal matrices to the left of vec as much as possible */

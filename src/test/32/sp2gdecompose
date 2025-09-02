@@ -1,0 +1,7 @@
+1
+  ***   at top-level: sp2gdecompose(matid(3))
+  ***                 ^-----------------------
+  *** sp2gdecompose: inconsistent dimensions in sp2g_check.
+  ***   at top-level: sp2gdecompose(matconcat([1,2]))
+  ***                 ^-------------------------------
+  *** sp2gdecompose: inconsistent dimensions in sp2g_check.
