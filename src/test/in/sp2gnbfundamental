@@ -1,0 +1,7 @@
+sp2gnbfundamental(1)
+sp2gnbfundamental(2)
+sp2gnbfundamental(3)
+
+\\ ERRORS
+sp2gnbfundamental(-1)
+sp2gnbfundamental(0)
