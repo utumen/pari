@@ -1,7 +1,7 @@
 Function: siegeltransform
 Section: transcendental
 C-Name: siegel_transform
-Prototype: GG
+Prototype: GGp
 Help: siegeltransform(m,tau): Action of Sp2g on the Siegel half
  space. Return (a*tau+b)(c*tau+d)^(-1) where a,b,c,d are the g x g blocks of
  mat.

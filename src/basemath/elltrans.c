@@ -2712,6 +2712,22 @@ sp2g_inv(GEN mat)
     return gc_upto(av, gneg(gmul(J, gmul(gtrans(mat), J))));
 }
 
+static void
+sp2g_check(GEN mat)
+{
+    pari_sp av = avma;
+    GEN v, J;
+    if (typ(mat) != t_MAT)
+        pari_err_TYPE("sp2g_check", mat);
+    v = matsize(mat);
+    if (!gequal(gel(v, 1), gel(v, 2)) || !gequal0(gmod(gel(v, 1), gen_2)))
+        pari_err_DIM("sp2g_check");
+    J = sp2g_j(sp2g_dim(mat));
+    if (!gequal(gmul(gmul(gtrans(mat), J), mat), J))
+        pari_err_DOMAIN("sp2g_check", "mat", "is not symplectic of size", gel(v, 1), mat);
+    gc_upto(av, gen_0);
+}
+
 /* compared to the FLINT implementation, pari uses reverse HNF/SNF orderings */
 /* unclean */
 GEN
@@ -2960,17 +2976,9 @@ siegel_check(GEN tau, long prec)
     long g, i, j;
     GEN res;
     if (typ(tau) != t_MAT)
-    {
         pari_err_TYPE("siegel_check", tau);
-    }
-    else if (lg(tau) <= 1)
-    {
+    else if (lg(tau) <= 1 || lg(gel(tau, 1)) != lg(tau))
         pari_err_DIM("siegel_check");
-    }
-    else if (lg(gel(tau, 1)) != lg(tau))
-    {
-        pari_err_DIM("siegel_check");
-    }
     g =  siegel_dim(tau);
     res = zeromatcopy(g, g);
     for (i = 0; i < g; i++)
@@ -2993,10 +3001,14 @@ siegel_check(GEN tau, long prec)
 }
 
 GEN
-siegel_transform(GEN mat, GEN tau)
+siegel_transform(GEN mat, GEN tau, long prec)
 {
     pari_sp av = avma;
     GEN a, b, c, d, res;
+    sp2g_check(mat);
+    tau = siegel_check(tau, prec);
+    if (sp2g_dim(mat) != lg(tau) - 1)
+        pari_err_DIM("siegel_transform");
     a = sp2g_shallow_block(mat, 0);
     b = sp2g_shallow_block(mat, 1);
     c = sp2g_shallow_block(mat, 2);
@@ -3040,10 +3052,10 @@ sp2g_reduce(GEN tau, long prec)
         /* todo: we could adjust the working precision at each step depending
            on the norm and determinant of the current matrix w. See the FLINT
            source code in acb_siegel_reduce */
-        w = siegel_transform(mat, tau);
+        w = siegel_transform(mat, tau, prec);
         /* reduce imaginary part */
         m = sp2g_block_diag(shallowtrans(lllgram(imag_i(w))));
-        w = siegel_transform(m, w);
+        w = siegel_transform(m, w, prec);
         mat = ZM_mul(m, mat);
         /* reduce real part */
         m = matid(2 * g);
@@ -3054,7 +3066,7 @@ sp2g_reduce(GEN tau, long prec)
                 gcoeff(m, 1 + i, 1 + j + g) = negi(roundr_safe(gcoeff(re, 1 + i, 1 + j)));
                 gcoeff(m, 1 + j, 1 + i + g) = gcoeff(m, 1 + i, 1 + j + g);
             }
-        w = siegel_transform(m, w);
+        w = siegel_transform(m, w, prec);
         mat = ZM_mul(m, mat);
         /* loop over fundamental matrices */
         best_i = -1;
@@ -3479,7 +3491,7 @@ sp2g_kappa(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
         }
         if (!sqr)
         {
-            w = siegel_transform(gel(vec, k), w);
+            w = siegel_transform(gel(vec, k), w, prec);
             *sqrtdet = gmul(c, *sqrtdet);
         }
     }
@@ -4002,7 +4014,7 @@ riemann_theta_reduce_tau(GEN * pz, GEN * pmat, GEN * pN, GEN * pct, GEN * pexp,
 
     *pmat = sp2g_reduce(tau, prec);
     *pct = shallowtrans(ginv(siegel_cocycle(*pmat, tau)));
-    new_tau = siegel_transform(*pmat, tau);
+    new_tau = siegel_transform(*pmat, tau, prec);
     *pmat = sp2g_inv(*pmat);
     ipi = gdiv(PiI2(prec), gen_2);
     *pN = gmul(ipi, gmul(sp2g_shallow_block(*pmat, 2), *pct));

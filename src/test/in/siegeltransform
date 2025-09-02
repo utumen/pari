@@ -1,0 +1,16 @@
+tau = I * matid(2);
+m1 = [1,0,1,2;0,1,2,3;0,0,1,0;0,0,0,1];
+m2 = m1~;
+w1 = siegeltransform(m2, siegeltransform(m1, tau));
+w2 = siegeltransform(m2 * m1, tau);
+err = [1,1] * abs(w1 - w2) * [1,1]~; \\sum of terms
+err < 10^(-20)
+
+\\ ERRORS
+siegeltransform(matid(2), matconcat([0]))
+siegeltransform(matid(2), matconcat([-I]))
+tau = matconcat([I]);
+siegeltransform([1,2;3,4;5,6], tau)
+siegeltransform(matid(1), tau)
+siegeltransform(matid(3), tau)
+siegeltransform([1,2;3,4], tau)

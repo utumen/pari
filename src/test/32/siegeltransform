@@ -1,0 +1,19 @@
+1
+  ***   at top-level: siegeltransform(matid(2),matconcat([0]))
+  ***                 ^----------------------------------------
+  *** siegeltransform: domain error in siegel_check: imaginary part is not positive definite
+  ***   at top-level: siegeltransform(matid(2),matconcat([-I]))
+  ***                 ^-----------------------------------------
+  *** siegeltransform: domain error in siegel_check: imaginary part is not positive definite
+  ***   at top-level: siegeltransform([1,2;3,4;5,6],tau)
+  ***                 ^----------------------------------
+  *** siegeltransform: inconsistent dimensions in sp2g_check.
+  ***   at top-level: siegeltransform(matid(1),tau)
+  ***                 ^-----------------------------
+  *** siegeltransform: inconsistent dimensions in sp2g_check.
+  ***   at top-level: siegeltransform(matid(3),tau)
+  ***                 ^-----------------------------
+  *** siegeltransform: inconsistent dimensions in sp2g_check.
+  ***   at top-level: siegeltransform([1,2;3,4],tau)
+  ***                 ^------------------------------
+  *** siegeltransform: domain error in sp2g_check: mat is not symplectic of size 2
