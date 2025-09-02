@@ -1556,7 +1556,8 @@ ZV_producttree(GEN xa)
   return T;
 }
 
-/* xa, xs are both ZV or both nv. Result is of the same type. */
+/* xa, xs are both ZV or both nv. Result is of the same type.
+ * S = producttree(xs); return W: W[i] = prod_{j < i} xa[j] mod xs[i] */
 GEN
 ZV_prodmod(GEN xa, GEN xs, GEN S)
 {
@@ -1622,7 +1623,8 @@ ZM_ZC_mul_to_Flv(GEN x, GEN y, ulong p)
   return gc_const(av, z);
 }
 
-/* xs a ZV or nv. In the latter case, return a vector of Flv */
+/* xs a ZV or nv. In the latter case, return a vector of Flv
+ * S = producttree(xs); return W: W[i] = (prod_{j < i} xa[j]) v mod xs[i] */
 GEN
 ZMV_ZV_prodmod(GEN xa, GEN V, GEN xs, GEN S)
 {
