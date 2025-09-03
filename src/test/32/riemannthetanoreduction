@@ -1,0 +1,17 @@
+   realprecision = 1001 significant digits (1000 digits displayed)
+1
+  ***   at top-level: riemannthetanoreduction(z~,tau)
+  ***                 ^-------------------------------
+  *** riemannthetanoreduction: incorrect type in riemann_theta_no_reduction (t_VEC).
+  ***   at top-level: riemannthetanoreduction(z1,tau)
+  ***                 ^-------------------------------
+  *** riemannthetanoreduction: incorrect type in riemann_theta_no_reduction (t_REAL).
+  ***   at top-level: riemannthetanoreduction(z,tau1)
+  ***                 ^-------------------------------
+  *** riemannthetanoreduction: incorrect type in siegel_check (t_COMPLEX).
+  ***   at top-level: riemannthetanoreduction(z,matconcat([tau1]))
+  ***                 ^--------------------------------------------
+  *** riemannthetanoreduction: inconsistent dimensions in riemann_theta_no_reduction.
+  ***   at top-level: riemannthetanoreduction(z,matrix(2))
+  ***                 ^------------------------------------
+  *** riemannthetanoreduction: domain error in siegel_check: imaginary part is not positive definite
