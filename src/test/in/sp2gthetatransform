@@ -18,7 +18,7 @@ for(i = 1, 2^(2 * g),
 }
 res
 
-\\ERRORS
+\\ ERRORS
 sp2gthetatransform(matconcat([1,2]))
 sp2gthetatransform([1,2;3,4])
 sp2gthetatransform(matid(3))
