@@ -1,0 +1,41 @@
+\p 200
+g = 2;
+U = [17,11;3,2];
+U = matconcat([U, matrix(2); matrix(2), (U^(-1))~]);
+S = [1,1;1,3];
+S = matconcat([matid(2), S; matrix(2), matid(2)]);
+J = matconcat([matrix(2), matid(2); -matid(2), matrix(2)]);
+mat = U * J * S * J * S * J * S * J;
+[ch1,e1] = sp2gthetatransform(mat);
+[ch2,e2] = sp2gthetatransform(mat * mat);
+tau = I * [2, 0; 0, 2];
+c = mat[3..4,1..2];
+d = mat[3..4,3..4];
+mat2 = mat * mat;
+c2 = mat2[3..4,1..2];
+d2 = mat2[3..4,3..4];
+w = siegeltransform(mat, tau);
+
+[ka, sa] = sp2gkappa1(mat, tau);
+abs(matdet(c * tau + d) - sa^2) < 10^(-20)
+
+[kb, sb] = sp2gkappa1(mat, w);
+abs(matdet(c * w + d) - sb^2) < 10^(-20)
+
+[kt, st] = sp2gkappa1(mat * mat, tau);
+abs(matdet(c2 * tau + d2) - st^2) < 10^(-20)
+
+res = 1;
+zeta8 = exp(Pi*I/4);
+kappa = ka * kb * sa * sb / (kt * st); \\a power of zeta8
+{
+for(i = 1, 2^(2 * g),
+    res = res && abs(zeta8^(e1[i] + e1[1 + ch1[i]] - e2[i]) - kappa) < 10^(-20);
+   );
+}
+res
+
+\\ ERRORS
+sp2gkappa1(matconcat([1,2]), tau)
+sp2gkappa1(matid(2), tau)
+sp2gkappa1(mat, matrix(2))

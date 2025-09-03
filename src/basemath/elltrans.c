@@ -3439,7 +3439,7 @@ sp2g_kappa_g1(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
         res = -R[2] - e[1];
     else
         res = -R[2] - 1 - e[1];
-    gc_upto(av, *sqrtdet);
+    gc_all(av, 1, sqrtdet);
     return res;
 }
 
@@ -3528,7 +3528,12 @@ sp2g_kappa1(GEN mat, GEN tau, long prec)
 {
     pari_sp av = avma;
     GEN kappa, sqrtdet;
-    long e = sp2g_kappa(&sqrtdet, mat, tau, 0, prec);
+    long e;
+    tau = siegel_check(tau, prec);
+    sp2g_check(mat);
+    if (siegel_dim(tau) != sp2g_dim(mat))
+        pari_err_DIM("sp2g_kappa1");
+    e = sp2g_kappa(&sqrtdet, mat, tau, 0, prec);
     kappa = expIPiC(gdivgs(stoi(e), 4), prec);
     return gc_GEN(av, mkvec2(kappa, sqrtdet));
 }
