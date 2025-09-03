@@ -1,0 +1,51 @@
+\p 1000
+tau1 = 0.1*I;
+tau2 = 0.12*I+Pi/4;
+z1 = 0.1;
+z2 = 0.275*I;
+z2p = 0.28*I;
+tau = matdiagonal([tau1,tau2]);
+z = [z1,z2]~;
+zp = [z1,z2p]~;
+th1 = theta(z1, tau1, 0);
+th2 = theta(z2, tau2, 0);
+th = riemanntheta(z,tau);
+test = vector(16);
+{
+for(a1=0,1,
+for(a2=0,1,
+for(b1=0,1,
+for(b2=0,1,
+test[1+8*a1+4*a2+2*b1+b2] = th1[1+2*a1+b1] * th2[1+2*a2+b2];
+))));
+}
+vecmax(abs(test - th)) < 10^(-990)
+
+th2 = theta(z2p, tau2, 0);
+th = riemanntheta(zp,tau);
+{
+for(a1=0,1,
+for(a2=0,1,
+for(b1=0,1,
+for(b2=0,1,
+test[1+8*a1+4*a2+2*b1+b2] = th1[1+2*a1+b1] * th2[1+2*a2+b2];
+))));
+}
+vecmax(abs(test - th)) < 10^(-990)
+
+\\ ERRORS
+riemanntheta(z~, tau)
+riemanntheta(z1, tau)
+riemanntheta(z, tau1)
+riemanntheta(z, matconcat([tau1]))
+riemanntheta(z, matrix(2))
+
+\\ BUG in theta
+z = 0.2795*I;
+tau = 0.12*I+Pi/4;
+th = theta(z, tau, 0);
+vecmax(abs(theta(z - 0.0002*I, tau, 0) - th))
+vecmax(abs(theta(z - 0.0001*I, tau, 0) - th))
+vecmax(abs(theta(z + 0.0001*I, tau, 0) - th))
+vecmax(abs(theta(z + 0.0002*I, tau, 0) - th))
+vecmax(abs(theta(z - 0.0003*I, tau, 0) - th))

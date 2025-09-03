@@ -1,0 +1,17 @@
+1
+1
+  ***   at top-level: riemanntheta(z~,tau)
+  ***                 ^--------------------
+  *** riemanntheta: incorrect type in riemann_theta (t_VEC).
+  ***   at top-level: riemanntheta(z1,tau)
+  ***                 ^--------------------
+  *** riemanntheta: incorrect type in riemann_theta (t_REAL).
+  ***   at top-level: riemanntheta(z,tau1)
+  ***                 ^--------------------
+  *** riemanntheta: incorrect type in siegel_check (t_COMPLEX).
+  ***   at top-level: riemanntheta(z,matconcat([tau1]))
+  ***                 ^---------------------------------
+  *** riemanntheta: inconsistent dimensions in riemann_theta.
+  ***   at top-level: riemanntheta(z,matrix(2))
+  ***                 ^-------------------------
+  *** riemanntheta: domain error in siegel_check: imaginary part is not positive definite
