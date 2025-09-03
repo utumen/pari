@@ -3627,7 +3627,7 @@ agm_mul(GEN v0, GEN v, GEN d0, GEN d, long g, long prec)
   w  = Hadamard(gprec_w(v,hprec));
   for (i = 1; i <= n; i++)
     gel(w,i) = gmul(gel(w,i), gel(w0,i));
-  return gc_upto(av, gprec(gmul2n(Hadamard(w), -g), prec));
+  return gc_upto(av, gprec_w(gmul2n(Hadamard(w), -g), prec));
 }
 
 static GEN
@@ -4086,6 +4086,11 @@ riemann_theta(GEN z, GEN tau, long prec)
     GEN mat, N, ct, exp, new_tau, new_z, r, c;
     GEN units, sqrtdet, ch, e, aux, t, res;
     long i, kappa;
+    tau = siegel_check(tau, prec);
+    if (typ(z)!=t_COL)
+        pari_err_TYPE("riemann_theta", z);
+    if (lg(z) != lg(tau))
+        pari_err_DIM("riemann_theta");
 
     new_tau = riemann_theta_reduce_tau(&new_z, &mat, &N, &ct, &exp, z, tau, prec);
     new_z = riemann_theta_reduce_z(&r, &c, new_z, new_tau, prec);
