@@ -1,0 +1,10 @@
+1
+  ***   at top-level: sp2gkappa2(matconcat([1,2]))
+  ***                 ^----------------------------
+  *** sp2gkappa2: inconsistent dimensions in sp2g_check.
+  ***   at top-level: sp2gkappa2([1,2;3,4])
+  ***                 ^---------------------
+  *** sp2gkappa2: domain error in sp2g_check: mat is not symplectic of size 2
+  ***   at top-level: sp2gkappa2(matid(3))
+  ***                 ^--------------------
+  *** sp2gkappa2: inconsistent dimensions in sp2g_check.

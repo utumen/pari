@@ -1,0 +1,22 @@
+g = 2;
+U = [17,11;3,2];
+U = matconcat([U, matrix(2); matrix(2), (U^(-1))~]);
+S = [1,2;2,2];
+S = matconcat([matid(2), S; matrix(2), matid(2)]);
+J = matconcat([matrix(2), matid(2); -matid(2), matrix(2)]);
+mat = U * J * S * J * S * J * S * J;
+[ch1,e1] = sp2gthetatransform(mat);
+[ch2,e2] = sp2gthetatransform(mat * mat);
+res = 1;
+kappa = sp2gkappa2(mat)^2 / sp2gkappa2(mat * mat);
+{
+for(i = 1, 2^(2 * g),
+    res = res && (I^(e1[i] + e1[1 + ch1[i]] - e2[i]) == kappa);
+   );
+}
+res
+
+\\ ERRORS
+sp2gkappa2(matconcat([1,2]))
+sp2gkappa2([1,2;3,4])
+sp2gkappa2(matid(3))
