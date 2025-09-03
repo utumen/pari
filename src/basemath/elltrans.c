@@ -4593,8 +4593,11 @@ riemann_theta_no_reduction(GEN z, GEN tau, long prec)
   GEN stp, t, epsilon, roots_0, roots_z, dist_0, dist_z, th_z = gen_0,
       next_th_0, c, taup, zp;
   long m, hprec, k, a, b, g = lg(tau)-1, n = 1UL<<g;
-  if (typ(z)!=t_COL) pari_err_TYPE("riemann_theta",z);
-  if (typ(tau)!=t_MAT) pari_err_TYPE("riemann_theta",tau);
+  tau = siegel_check(tau, prec);
+  if (typ(z)!=t_COL)
+      pari_err_TYPE("riemann_theta_no_reduction", z);
+  if (lg(z) != lg(tau))
+      pari_err_DIM("riemann_theta_no_reduction");
 
   m = nb_steps(tau,prec);
   if (m == 0)
