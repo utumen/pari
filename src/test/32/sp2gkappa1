@@ -1,0 +1,14 @@
+   realprecision = 211 significant digits (200 digits displayed)
+1
+1
+1
+1
+  ***   at top-level: sp2gkappa1(matconcat([1,2]),tau)
+  ***                 ^--------------------------------
+  *** sp2gkappa1: inconsistent dimensions in sp2g_check.
+  ***   at top-level: sp2gkappa1(matid(2),tau)
+  ***                 ^------------------------
+  *** sp2gkappa1: inconsistent dimensions in sp2g_kappa1.
+  ***   at top-level: sp2gkappa1(mat,matrix(2))
+  ***                 ^-------------------------
+  *** sp2gkappa1: domain error in siegel_check: imaginary part is not positive definite
