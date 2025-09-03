@@ -1,0 +1,10 @@
+1
+  ***   at top-level: sp2gthetatransform(matconcat([1,2]))
+  ***                 ^------------------------------------
+  *** sp2gthetatransform: inconsistent dimensions in sp2g_check.
+  ***   at top-level: sp2gthetatransform([1,2;3,4])
+  ***                 ^-----------------------------
+  *** sp2gthetatransform: domain error in sp2g_check: mat is not symplectic of size 2
+  ***   at top-level: sp2gthetatransform(matid(3))
+  ***                 ^----------------------------
+  *** sp2gthetatransform: inconsistent dimensions in sp2g_check.

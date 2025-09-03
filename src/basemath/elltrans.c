@@ -2697,6 +2697,7 @@ sp2g_is_embedded_g1(GEN mat)
     for (i = 0; i < 2 * g; i++)
         for (j = 0; j < 2 * g; j++)
             if (((j != 0 && j != g) || (i != 0 && i != g))
+                && j != i
                 && !gequal0(gcoeff(mat, 1 + i, 1 + j)))
                 return 0;
     return 1;
@@ -3276,6 +3277,7 @@ sp2g_theta_transform(GEN mat)
 {
     pari_sp av = avma;
     GEN ch, e;
+    sp2g_check(mat);
     theta_char_table(&ch, &e, mat, 0, 1);
     return gc_GEN(av, mkvec2(ch, e));
 }
@@ -3283,7 +3285,7 @@ sp2g_theta_transform(GEN mat)
 static long
 theta_g1_epsilon_arg(GEN a, GEN b, GEN c, GEN d)
 {
-  if (signe(c))
+  if (signe(c) == 0)
     return smodis(b, 24);
   else
   {
@@ -3363,7 +3365,7 @@ theta_g1_transform(long * R, long * S, long * C, GEN a, GEN b, GEN c, GEN d)
     {
         C[0] = 0;
 
-        if (signe(b)==0)
+        if (Mod2(b) == 1)
         {
             S[2] = 3;
             S[3] = 2;
@@ -3431,7 +3433,7 @@ sp2g_kappa_g1(GEN * sqrtdet, GEN mat, GEN tau, int sqr, long prec)
         ab = 0;
     else /* theta_1, since -theta_3 cannot happen (odd) */
         ab = 1UL << (g - 1);
-    theta_char_table(&ch, &e, mat, ab, 0);
+    theta_char_table(&ch, &e, sp2g_embed(mat, g), ab, 0);
     /* adjust root of unity based on R */
     if (gequal0(gcoeff(mat, 2, 1)))
         res = -R[2] - e[1];
