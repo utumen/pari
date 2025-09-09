@@ -1679,9 +1679,10 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
     long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
     GEN an = ellanQ_zv(E, nb);
     GEN z = sumheegner(an, L, signe(Dt), prec);
-    long i, lD;
+    long m, i, lD;
     z = gmulgs(gdiv(z, gsqrt(absi(Dt), prec)), 2*manin);
-    M = mulis(shifti(tam, omega_N_D(faN,-itos(D))), manin);
+    m = itos(ellmaninconstant(EDt , 1));
+    M = mulis(shifti(tam, omega_N_D(faN,-itos(D))), m);
     M = mulis(M, get_w(itos_or_0(Dt)));
     dv = divisors(M); lD = lg(dv);
     for (i = 1; i < lD; i++)
@@ -1701,7 +1702,7 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
 static GEN
 heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, long n)
 {
-  GEN D = *ptD;
+  GEN D = *ptD, p;
   GEN L = cgetg(n+1, t_VEC);
   GEN h = cgetg(n+1, t_VEC);
   long i;
@@ -1719,15 +1720,18 @@ heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, long n)
     gel(L,i) = !Zn_issquare(D,F) ? shifti(D, 2): D;
     gel(h,i) = quadclassno(mulii(gel(L,i), f2));
   }
-  *ptD = D;
-  return vecpermute(L, ZV_indexsort(h));
+  *ptD = D; if (!DEBUGVAR) return L;
+  p = ZV_indexsort(h);
+  output(h);
+  output(p);
+  return vecpermute(L, p);
 }
 
 GEN
 ellheegnertwist(GEN E, GEN d)
 {
   pari_sp av = avma;
-  GEN Et, Ed, iso, N, D1 = gen_0, D, P, f, f2, g, F;
+  GEN Et, Ed, iso, N, D1 = gen_0, P, f, f2, g, F;
   long m;
   checkell(E);
   if (d)
@@ -1748,22 +1752,19 @@ ellheegnertwist(GEN E, GEN d)
   f = gcdii(N,d); f2 = sqri(f);
   g = diviiexact(absi(d), gcdii(d, f2));
   F = Z_factor(shifti(diviiexact(N, f), 2));
-  for (;;)
+  for(;;)
   {
-    for (;;)
+    const long n = 20;
+    GEN L =  heegnertwistdisc(&D1, d, g, f2, F, n);
+    long i;
+    for(i = 1; i <= n; i++)
     {
-      D1 = subii(D1, g);
-      if (Mod4(D1)<=1 && isfundamental(D1) && Zn_issquare(shifti(D1, 2), F))
-      {
-        GEN r, q = dvmdii(mulii(coredisc(D1), f2), d, &r);
-        if (signe(r)==0 && Mod4(q)<=1) break;
-      }
+      GEN Di = gel(L,i);
+      if (DEBUGLEVEL>1) err_printf("ellheegnertwist: using secondary disc. %Ps\n", Di);
+      P = findpoint(E, N, Di, d, f, m);
+      if (P) return gc_GEN(av, ellchangepointinv(P, iso));
+      if (DEBUGLEVEL) err_printf("ellheegnertwist: torsion point found for D=%Ps\n", Di);
     }
-    if (!Zn_issquare(D1,F)) D = shifti(D1, 2); else D = D1;
-    if (DEBUGLEVEL>1) err_printf("ellheegnertwist: using secondary disc. %Ps\n", D);
-    P = findpoint(E, N, D, d, f, m);
-    if (P) return gc_GEN(av, ellchangepointinv(P, iso));
-    if (DEBUGLEVEL) err_printf("ellheegnertwist: torsion point found for D=%Ps\n", D);
   }
 }
 
