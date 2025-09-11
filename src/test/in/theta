@@ -23,6 +23,11 @@ exponent(U[1]*U[2]*U[3]*U[4]-e^3*theta(2*z1,tau1,[1,1]))
 exponent(U[1]^4+U[4]^4-U[2]^4-U[3]^4)
 
 theta(10^30,I,0)
+
+\\ #2635
+z = 0.2795*I; tau = 0.12*I+Pi/4; th = theta(z, tau, 0);
+for(j=8,12,print(j,":",vecmax(abs(theta(z + j*I/100000., tau, 0) - th))))
+
 \\ ERRORS, keep at end of file
 \\ #2616
 theta(2+x,3+2*I,[0,0])

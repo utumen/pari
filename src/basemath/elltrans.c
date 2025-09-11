@@ -1047,6 +1047,7 @@ thetaall(GEN z, GEN tau, GEN *pT0, long prec)
    *   theta[1,0]: exp(-I*Pi/4*sumr)
    *   theta[0,1]: (-1)^k
    *   theta[1,1]: (-1)^k exp(-I*Pi/4*sumr) */
+  if (!theta1p && mpodd(k)) { S01 = gneg(S01); S11 = gneg(S11); }
   S11 = z? mulcxpowIs(S11, ct + 3): gmul(mppi(prec), S11);
   if (pT0) Z11 = gmul(mppi(prec), Z11);
   if (ct&1L) { swap(S10, S01); if (pT0) swap(Z10, Z01); }
@@ -1058,7 +1059,6 @@ thetaall(GEN z, GEN tau, GEN *pT0, long prec)
     if (pT0) { Z10 = gmul(Z10, zet); Z11 = gmul(Z11, zet); }
   }
   if (theta1p) S11 = gmul(gsqr(S), S11);
-  else if (mpodd(k)) { S01 = gneg(S01); S11 = gneg(S11); }
   if (pT0) Z11 = gmul(gsqr(Skeep), Z11);
   S = gmul(S, mkvec4(S00, S01, S10, S11));
   if (precold < prec) S = gprec_wtrunc(S, precold);
