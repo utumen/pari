@@ -4643,7 +4643,7 @@ GEN     lfunshift(GEN ldata, GEN s, long flag, long bitprec);
 GEN     lfuntwist(GEN ldata1, GEN ldata2, long bitprec);
 GEN     lfuntheta(GEN data, GEN t, long m, long bitprec);
 long    lfunthetacost0(GEN L, GEN tdom, long m, long bitprec);
-long    lfunthetacost(GEN ldata, GEN tdom, long m, long bitprec);
+long    lfunthetacost(GEN ldata, GEN tdom, long m, long bit, long *extrabit);
 GEN     lfunthetainit(GEN ldata, GEN tdom, long m, long bitprec);
 GEN     lfunthetacheckinit(GEN data, GEN tinf, long m, long bitprec);
 GEN     lfunzeros(GEN ldata, GEN lim, long divz, long bitprec);

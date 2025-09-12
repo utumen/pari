@@ -7306,7 +7306,7 @@ mfeval_i(GEN mf, GEN F, GEN vtau, long flag, long bitprec)
     tau = cxredga0N(N, z, &U, &gel(vczd,i), flag);
     if (!flag) w = 0; else { w = mfZC_width(N, gel(U,1)); tau = gdivgu(tau,w); }
     gel(vTAU,i) = mulcxmI(gmul(tau, sqN));
-    n = lfunthetacost(L0, real_i(gel(vTAU,i)), 0, bitprec);
+    n = lfunthetacost(L0, real_i(gel(vTAU,i)), 0, bitprec, NULL);
     if (N0 < n) N0 = n;
     if (flag)
     {
@@ -7525,7 +7525,7 @@ mffrickeeigen_i(GEN mf, GEN F, GEN vE, long prec)
 
   L0 = mfthetaancreate(NULL, gN, gk); /* only for thetacost */
 START:
-  N0 = lfunthetacost(L0, gen_1, LIM, bit);
+  N0 = lfunthetacost(L0, gen_1, LIM, bit, NULL);
   M = mfcoefs_mf(mf, N0, 1);
   lM = lg(F);
   Z = cgetg(lM, t_VEC);
@@ -7610,8 +7610,8 @@ mfatkineigenquad(GEN mf, GEN CHIP, long Q, GEN MF, long bitprec)
   wtau = mulcxmI(gmul(wtau, sqrtN));
   gN = utoipos(N);
   L0 = mfthetaancreate(NULL, gN, gk); /* only for thetacost */
-  N0 = maxss(lfunthetacost(L0,real_i(tau), 0,bitprec),
-             lfunthetacost(L0,real_i(wtau),0,bitprec));
+  N0 = maxss(lfunthetacost(L0,real_i(tau), 0,bitprec, NULL),
+             lfunthetacost(L0,real_i(wtau),0,bitprec, NULL));
   M = mfcoefs_mf(mf, N0, 1);
   va = cgetg(dim+1, t_VEC);
   vb = cgetg(dim+1, t_VEC);

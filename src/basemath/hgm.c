@@ -1789,7 +1789,7 @@ hgmlfuninfty(GEN hgm, GEN t)
 static GEN
 vecmellin(GEN L, GEN K, GEN t, GEN td, GEN vroots, long bitprec)
 {
-  long i, N = lfunthetacost(L, t, 0, bitprec);
+  long i, N = lfunthetacost(L, t, 0, bitprec, NULL);
   GEN v = cgetg(N+1, t_VEC);
   for (i = 1; i <= N; i++)
     gel(v,i) = gammamellininvrt(K, gmul(td, gel(vroots,i)), bitprec);
@@ -2027,7 +2027,7 @@ lfunhgmwild(GEN L, GEN H, GEN t, GEN BAD, long pole, GEN hint, long bitprec)
     for (i = 1; i < lN; i++) gel(vN, i) = muliu(N0, z[i]);
     gel(L, 5) = gel(vN, lN - 1);
     if (DEBUGLEVEL) err_printf("\nmaxN = %ld\n", itos(gel(L,5)));
-    lim = lfunthetacost(L, t0i, 0, bitprec);
+    lim = lfunthetacost(L, t0i, 0, bitprec, NULL);
     vroots = dirpowers(lim, sstoQ(2, d), prec + EXTRAPREC64);
     an0 = hgmcoefs(H, t, lim);
     if (pole)
