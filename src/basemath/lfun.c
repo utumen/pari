@@ -689,6 +689,17 @@ lfunthetainit0(GEN ldata, GEN tdom, GEN an2, long m,
   return mkvec3(mkvecsmall(t_LDESC_THETA), ldata, tech);
 }
 
+static long
+antwist_extrabit(GEN Vga, long L)
+{
+  GEN c = vecmin(Vga);
+  if (gsigne(c) > 0)
+  {
+    long e = gtodouble(c) * log2(L);
+    if (e > 32) return e;
+  }
+  return 0;
+}
 /* tdom: 1) positive real number r, t real, t >= r; or
  *       2) [r,a], describing the cone |t| >= r, |arg(t)| <= a */
 static GEN
@@ -697,9 +708,16 @@ lfunthetainit_i(GEN data, GEN tdom, long m, long bit)
   GEN ldata = lfunmisc_to_ldata_shallow(data);
   long b = 32, L = lfunthetacost(ldata, tdom, m, bit), prec = nbits2prec(bit);
   GEN ldatan = ldata_newprec(ldata, prec);
-  GEN an = ldata_vecan(ldata_get_an(ldatan), L, prec);
-  GEN Vga = ldata_get_gammavec(ldatan);
-  if (m == 0 && Vgaeasytheta(Vga)) an = antwist(an, Vga, prec);
+  GEN an = ldata_get_an(ldatan), Vga = ldata_get_gammavec(ldatan);
+  if (m == 0 && Vgaeasytheta(Vga))
+  {
+    long bit = antwist_extrabit(Vga, L);
+    if (bit) prec += nbits2extraprec(bit);
+    an = ldata_vecan(an, L, prec);
+    an = antwist(an, Vga, prec);
+  }
+  else
+    an = ldata_vecan(an, L, prec);
   if (typ(an) != t_VECSMALL) b = maxss(b, gexpo(an));
   return lfunthetainit0(ldatan, tdom, an, m, bit, b);
 }
@@ -1383,7 +1401,7 @@ static GEN
 lfun_init_theta(GEN ldata, GEN eno, struct lfunp *S)
 {
   GEN an2, dual, tdom = NULL, Vga = ldata_get_gammavec(ldata);
-  long L, prec = S->precmax;
+  long L, extrabit = 0, prec = S->precmax;
   if (eno)
     L = S->nmax;
   else
@@ -1392,6 +1410,11 @@ lfun_init_theta(GEN ldata, GEN eno, struct lfunp *S)
     L = maxss(S->nmax, lfunthetacost(ldata, tdom, 0, S->D));
   }
   dual = ldata_get_dual(ldata);
+  if (Vgaeasytheta(Vga))
+  {
+    extrabit = antwist_extrabit(Vga, L);
+    prec += nbits2extraprec(extrabit);
+  }
   S->an = ldata_vecan(ldata_get_an(ldata), L, prec);
   S->bn = typ(dual)==t_INT? NULL: ldata_vecan(dual, S->nmax, prec);
   if (!vgaell(Vga)) lfunparams2(S);
@@ -1402,7 +1425,7 @@ lfun_init_theta(GEN ldata, GEN eno, struct lfunp *S)
     S->vgaell = 1;
   }
   an2 = lg(Vga)-1 == 1? antwist(S->an, Vga, prec): S->an;
-  return lfunthetainit0(ldata, tdom, an2, 0, S->Dmax, 0);
+  return lfunthetainit0(ldata, tdom, an2, 0, S->Dmax, extrabit);
 }
 
 GEN

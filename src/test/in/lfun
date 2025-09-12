@@ -461,6 +461,11 @@ lfun(L,-100+50*I); \\ SEGV at low accuracy
 
 lfun(y^8-4*y^7+7*y^6-7*y^5+7*y^4-7*y^3+2*y^2+y-1,0,1)
 
+\\#2634
+char = [gcharinit(bnfinit(x^2+1), 2+2*x), [229]~];
+lfun(char, 1/2)
+localbitprec(384); lfun(char, 1/2)
+
 \\ ERRORS: keep them at end of file
 lfuntheta(1,0)
 lfunhardy(1,I)
