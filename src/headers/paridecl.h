@@ -5565,6 +5565,7 @@ long    uposisfundamental(ulong x);
 ulong   uposquadclassnoF(ulong x, ulong *pD);
 ulong   uquadclassnoF_fact(ulong d, long s, GEN P, GEN E);
 GEN     Zn_quad_roots(GEN N, GEN B, GEN C);
+GEN     Zn_sqrtall(GEN D, GEN  fa);
 
 /* random.c */
 

@@ -3697,6 +3697,11 @@ modulo \kbd{n} (possibly not prime), where \kbd{x} is a \typ{INT} and \kbd{n}
 is either a \typ{INT} or is given by its factorization matrix.  Return
 \kbd{NULL} if no such square root exist.
 
+\fun{GEN}{Zn_sqrtall}{GEN x, GEN n} returns all the square roots of \kbd{x}
+modulo \kbd{n} (possibly not prime), as a \typ{VEC} of representatives,
+ where \kbd{x} is a \typ{INT} and \kbd{n} is either a \typ{INT} or is given by
+its factorization matrix.  Return \kbd{NULL} if no such square root exist.
+
 \fun{GEN}{Zn_quad_roots}{GEN N, GEN B, GEN C} solves the equation $X^2 + B X
 + C$ modulo $N$. Return \kbd{NULL} if there are no solutions. Else returns
  $[M, v]$ where $M \mid N$ and the \kbd{FpV} $v$ of distinct integers

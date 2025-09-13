@@ -1256,3 +1256,27 @@ Zn_quad_roots(GEN N, GEN B, GEN C)
   }
   return gc_upto(av, w);
 }
+
+GEN
+Zn_sqrtall(GEN D, GEN  fa)
+{
+  pari_sp av = avma;
+  long i, j, k, lB, aN;
+  GEN a, L, V, B, N;
+  a = typ(fa) == t_INT ? fa: typ(fa) == t_VEC? gel(fa,1): factorback(fa);
+  V = Zn_quad_roots(fa, gen_0, negi(D));
+  if (!V) return NULL;
+  N = gel(V,1); B = gel(V,2); lB = lg(B);
+  aN = itou(diviiexact(a, N)); /* |a|/N */
+  L = cgetg((lB-1)*aN+1, t_VEC);
+  for (k = 1, i = 1; i < lB; i++)
+  {
+    GEN b = gel(B,i);
+    for (j = 0;; b = addii(b, N))
+    {
+      gel(L, k++) = b;
+      if (++j == aN) break;
+    }
+  }
+  return gc_upto(av, ZV_sort(L));
+}
