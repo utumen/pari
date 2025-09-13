@@ -322,8 +322,8 @@ O(x^2)
 [0.98840426632758622164719972283433390539, 0.9884042663275862216471997228343
 3390539]
 0
-0.E-133 + 0.E-406*I
-0.E-210 + 0.E-484*I
+-444
+-700
   ***   at top-level: lfuntheta(1,0)
   ***                 ^--------------
   *** lfuntheta: domain error in lfunthetainit: t = 0
@@ -396,4 +396,4 @@ O(x^2)
   ***   at top-level: lfuncheckfeq(1,I)
   ***                 ^-----------------
   *** lfuncheckfeq: domain error in lfunthetaneed: arg t > 0.7853981633974482790
-Total time spent: 4818
+Total time spent: 5571
