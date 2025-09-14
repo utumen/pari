@@ -507,7 +507,7 @@ lfunthetacost(GEN ldata, GEN tdom, long m, long bit, long *extrabit)
   if (B <= 0) return 0;
   A = floor(0.9 + dblcoro526(a,c,B) / T * sqrt(N));
   if (dblexpo(A) >= BITS_IN_LONG-1) pari_err_OVERFLOW("lfunthetacost");
-  if (extrabit && a * log2(A) > 16) *extrabit = a * log2(A);
+  if (extrabit && A && a * log2(A) > 16) *extrabit = a * log2(A);
   return (long)A;
 }
 long
