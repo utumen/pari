@@ -4293,6 +4293,7 @@ void    hash_insert2(hashtable *h, void *k, void *v, ulong hash);
 GEN     hash_keys(hashtable *h);
 GEN     hash_keys_GEN(hashtable *h);
 GEN     hash_values(hashtable *h);
+GEN     hash_values_GEN(hashtable *h);
 hashentry *hash_search(hashtable *h, void *k);
 hashentry *hash_search2(hashtable *h, void *k, ulong hash);
 hashentry *hash_select(hashtable *h, void *k, void *E,int(*select)(void *,hashentry *));

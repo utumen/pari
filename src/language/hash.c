@@ -204,6 +204,20 @@ hash_values(hashtable *h)
   return v;
 }
 
+GEN
+hash_values_GEN(hashtable *h)
+{
+  long k = 1;
+  ulong i;
+  GEN v = cgetg(h->nb+1, t_VEC);
+  for (i = 0; i < h->len; i++)
+  {
+    hashentry *e = h->table[i];
+    while (e) { gel(v,k++) = (GEN)e->val; e = e->next; }
+  }
+  return v;
+}
+
 /* assume hash = h->hash(k) */
 hashentry *
 hash_search2(hashtable *h, void *k, ulong hash)
