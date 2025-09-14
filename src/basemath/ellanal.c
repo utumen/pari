@@ -1442,10 +1442,10 @@ listheegnertwist(GEN Q, GEN D, GEN P, GEN Dt)
 {
   pari_sp av = avma;
   hashtable H;
-  GEN beta = Zn_sqrt(D, shifti(Q, 2)), Q2 = shifti(Q, 1), L, V;
+  GEN beta = Zn_sqrt(D, shifti(Q, 2)), Q2 = shifti(Q, 1);
   GEN P2 = sqri(P), DP2 = mulii(D, P2);
   long h = itos(quadclassno(DP2));
-  long i, k, s = 0;
+  long k, s = 0;
   hash_init_GEN(&H, h, gequal, 1);
   for (k = 1; s < h ; k++)
   {
@@ -1457,25 +1457,23 @@ listheegnertwist(GEN Q, GEN D, GEN P, GEN Dt)
       {
         GEN F = gel(LF, i), a = gel(F,1), b = gel(F,2), c = gel(F,3);
         GEN bi = mulii(P,b), ci = mulii(P2, c);
-        if (is_pm1(gcdii(gcdii(a, bi), ci)) && is_pm1(gcdii(a, Dt)))
+        if (is_pm1(gcdii(gcdii(a, bi), ci)))
         {
           GEN f = qfi_red(mkqfb(a,bi,ci,DP2)), k = hash_haskey_GEN(&H, f);
+          long e = kronecker(Dt,a);
           if (!k)
           {
-            hash_insert(&H, f, mkvec3(a,b,c)); s++;
+            hash_insert(&H, f, mkvec2(mkvec3(a,b,c),stoi(e)));
+            s += !!e;
+          } else if (e && signe(gel(k,2))==0)
+          {
+            gel(k,2) = stoi(e); s++;
           }
         }
       }
     }
   }
-  V = hash_values_GEN(&H);
-  L = cgetg(h+1, t_VEC);
-  for (i = 1; i <= h; i++)
-  {
-    GEN l = gel(V,i);
-    gel(L,i) = mkvec2(l, kronecker(Dt,gel(l,1))==1 ? gen_1: gen_m1);
-  }
-  return gc_GEN(av, L);
+  return gc_GEN(av, hash_values_GEN(&H));
 }
 
 static GEN
