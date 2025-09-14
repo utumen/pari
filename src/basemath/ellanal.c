@@ -1437,54 +1437,45 @@ ellheegner(GEN E)
 
 /* ellheegnertwist */
 
-static void
-listfilltwist(GEN Q, GEN D, GEN b, GEN d, GEN P, GEN L)
-{
-  long k, l = lg(L);
-  GEN a = mulii(d,Q), c = diviiexact(subii(sqri(b), D), shifti(a, 2));
-  GEN frm;
-  GEN P2 = sqri(P), bi = mulii(P,b), ci = mulii(P2, c);
-  if (!is_pm1(gcdii(gcdii(a, bi), ci)))
-    return;
-  frm = qfbred(mkqfb(a,bi,ci,mulii(P2, D)));
-  for (k = 1; k < l; k++)
-  {
-    GEN Lk = gel(L, k);
-    if (gequal(frm, gel(Lk,2)))
-    {
-      if (cmpii(a, gmael(Lk,1,1))<0)
-        gel(Lk,1) = mkvec3(a,b,c);
-      return;
-    }
-  }
-  vectrunc_append(L,mkvec2(mkvec3(a,b,c),frm));
-}
-
 static GEN
 listheegnertwist(GEN Q, GEN D, GEN P, GEN Dt)
 {
-  long i, k1;
-  GEN b = Zn_sqrt(D, shifti(Q, 2));
-  long h = itos(quadclassno(mulii(sqri(P),D))), kmin = 30 + 2*h;
-  GEN L = vectrunc_init(h+1);
-  for (k1 = 0; k1 < kmin || lg(L)-1 < h; k1++)
+  pari_sp av = avma;
+  hashtable H;
+  GEN beta = Zn_sqrt(D, shifti(Q, 2)), Q2 = shifti(Q, 1), L, V;
+  GEN P2 = sqri(P), DP2 = mulii(D, P2);
+  long h = itos(quadclassno(DP2));
+  long i, k, s = 0;
+  hash_init_GEN(&H, h, gequal, 1);
+  for (k = 1; s < h ; k++)
   {
-    GEN bk1 = addii(b,mului(2*k1,Q));
-    GEN di = divisors(diviiexact(subii(sqri(bk1),D), shifti(Q,2)));
-    long i, l = lg(di);
-    for (i = 1; i < l; i++)
+    GEN LF = normformsbeta(D, mulis(Q, k), beta, Q2);
+    if (LF)
     {
-      GEN d = gel(di, i);
-      if (!is_pm1(gcdii(d, Dt))) continue;
-      listfilltwist(Q, D, bk1, d, P, L);
+      long i, l = lg(LF);
+      for (i = 1; i < l && s < h; i++)
+      {
+        GEN F = gel(LF, i), a = gel(F,1), b = gel(F,2), c = gel(F,3);
+        GEN bi = mulii(P,b), ci = mulii(P2, c);
+        if (is_pm1(gcdii(gcdii(a, bi), ci)) && is_pm1(gcdii(a, Dt)))
+        {
+          GEN f = qfi_red(mkqfb(a,bi,ci,DP2)), k = hash_haskey_GEN(&H, f);
+          if (!k)
+          {
+            hash_insert(&H, f, mkvec3(a,b,c)); s++;
+          }
+        }
+      }
     }
   }
+  V = hash_values_GEN(&H);
+  L = cgetg(h+1, t_VEC);
   for (i = 1; i <= h; i++)
   {
-    GEN l = gmael(L,i,1);
+    GEN l = gel(V,i);
     gel(L,i) = mkvec2(l, kronecker(Dt,gel(l,1))==1 ? gen_1: gen_m1);
   }
-  return L;
+  return gc_GEN(av, L);
 }
 
 static GEN
@@ -1674,12 +1665,13 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
   tam = elltamagawa(EDt); faN = Z_factor(mulii(N,sqri(Dt)));
   for (prec = DEFAULTPREC ;;prec*=2)
   {
+    long m, i, lD;
+    GEN z;
     GEN T = torstoz(EDt, ET, prec), dv, M;
     GEN L = listpointstwist(D, LH, prec+EXTRAPREC64);
     long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
-    GEN an = ellanQ_zv(E, nb);
-    GEN z = sumheegner(an, L, signe(Dt), prec);
-    long m, i, lD;
+    if (DEBUGLEVEL) err_printf("min imag: %.9Pg\n",minimag(L));
+    z = sumheegner(ellanQ_zv(E, nb), L, signe(Dt), prec);
     z = gmulgs(gdiv(z, gsqrt(absi(Dt), prec)), 2*manin);
     m = itos(ellmaninconstant(EDt , 1));
     M = mulis(shifti(tam, omega_N_D(faN,-itos(D))), m);
@@ -1720,10 +1712,8 @@ heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, long n)
     gel(L,i) = !Zn_issquare(D,F) ? shifti(D, 2): D;
     gel(h,i) = quadclassno(mulii(gel(L,i), f2));
   }
-  *ptD = D; if (!DEBUGVAR) return L;
+  *ptD = D; return L;
   p = ZV_indexsort(h);
-  output(h);
-  output(p);
   return vecpermute(L, p);
 }
 
