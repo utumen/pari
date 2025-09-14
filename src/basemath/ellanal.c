@@ -1099,20 +1099,26 @@ get_bad(GEN E, GEN P)
   setlg(B, ibad); return ibad == 1? NULL: zv_prod_Z(B);
 }
 
-/* list of pairs [Q,N/Q], where Q | N and gcd(Q,N/Q) = 1 */
+/* factorization into primary factors */
+static GEN
+to_primary(GEN fa)
+{
+  GEN Q, P = gel(fa,1), E = gel(fa,2);
+  long i, l = lg(P);
+  Q = cgetg(l, t_COL);
+  for (i = 1; i < l; i++) gel(Q,i) = powii(gel(P,i), gel(E,i));
+  return mkmat2(Q, const_col(l-1, gen_1));
+}
+
+/* list of pairs [Q,N/Q], where Q || N, sorted by increasing Q. */
 static GEN
 find_div(GEN N, GEN faN)
 {
-  GEN listQ = divisors(faN);
-  long j, k, l = lg(listQ);
-
-  gel(listQ, 1) = mkvec2(gen_1, N);
-  for (j = k = 2; k < l; ++k)
-  {
-    GEN Q = gel(listQ, k), NQ = diviiexact(N, Q);
-    if (is_pm1(gcdii(Q,NQ))) gel(listQ, j++) = mkvec2(Q,NQ);
-  }
-  setlg(listQ, j); return listQ;
+  GEN L, Q = divisors(to_primary(faN));
+  long k, l = lg(Q);
+  L = cgetg(l, t_VEC);
+  for (k = 1; k < l; k++) gel(L, k) = mkvec2(gel(Q,k), gel(Q,l-k));
+  return L;
 }
 
 static long
