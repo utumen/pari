@@ -1179,17 +1179,16 @@ listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
 {
   pari_sp av = avma;
   hashtable H;
-  long h = itos(quadclassno(D));
+  long h = itos(quadclassno(D)), l, k, n;
   GEN ymin, beta = Zn_sqrt(D, faN4), N2 = shifti(N, 1), L, V;
-  long l, k, s = 0, t = 0, n;
   hash_init_GEN(&H, h, gequal, 1);
-  for (k = 1; s < h ; k++)
+  for (k = 1; H.nb < h ; k++)
   {
     GEN LF = normformsbeta(D, mulis(N, k), beta, N2);
     if (LF)
     {
       long i, l = lg(LF);
-      for (i = 1; i < l && s < h; i++)
+      for (i = 1; i < l && H.nb < h; i++)
       {
         GEN F = gel(LF, i), f = qfi_red(F), k = hash_haskey_GEN(&H, f);
         if (!k)
@@ -1198,12 +1197,11 @@ listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
           GEN F2 = mkqfb(diviiexact(a,N), negi(b), mulii(c,N), D);
           GEN f2 = qfi_red(F2);
           if (gequal(f, f2))
-          {
-            hash_insert(&H, f, mkvec(F)); s++; t++;
-          } else
+            hash_insert(&H, f, mkvec(F));
+          else
           {
             hash_insert(&H, f, mkvec2(F, F2));
-            hash_insert(&H, f2, cgetg(1,t_VEC)); s+=2; t++;
+            hash_insert(&H, f2, cgetg(1,t_VEC));
           }
         }
       }
@@ -1211,18 +1209,19 @@ listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
   }
   ymin = NULL;
   V = hash_values_GEN(&H); l = lg(V);
-  L = cgetg(t+1, t_VEC); n = 1;
-  for (k = 1; k < l; k++)
+  L = cgetg(H.nb+1, t_VEC);
+  for (k = n = 1; k < l; k++)
   {
     GEN t, Q, Vk = gel(V,k), y;
-    long  lk = lg(Vk) - 1;
-    if (lk)
+    long nk = lg(Vk) - 1;
+    if (nk)
     {
       y = lift_points(listQ, gel(Vk,1), &t, &Q);
-      gel(L, n++) = mkvec3(t, stoi(lk), Q);
+      gel(L, n++) = mkvec3(t, stoi(nk), Q);
       if (!ymin || gcmp(y, ymin) < 0) ymin = y;
     }
   }
+  setlg(L, n); /* H.nb/2 <= n-1 <= H.nb */
   if (DEBUGLEVEL > 1)
     err_printf("Disc %Ps : N*ymin = %Pg\n", D,
                            gmul(gsqrt(ymin, DEFAULTPREC),N));
