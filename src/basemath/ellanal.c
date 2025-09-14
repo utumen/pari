@@ -1137,58 +1137,91 @@ listDisc(GEN fa4N, GEN bad, long d, long ndisc)
   }
   set_avma(av); return v;
 }
-/* L = vector of [q1,q2] or [q1,q2,q2']
- * cd = (b^2 - D)/(4N) */
-static void
-listfill(GEN N, GEN b, GEN c, GEN d, GEN D, GEN L, long *s)
+
+/* as normforms, but only return solution so that b = beta [mod Q] */
+static GEN
+normformsbeta(GEN D, GEN fa, GEN beta, GEN Q)
 {
-  long k, l = lg(L);
-  GEN add, frm2, a = mulii(d, N), V = mkqfb(a,b,c,D), frm = qfi_red(V);
-  for (k = 1; k < l; ++k)
-  { /* Lk = [v,frm] or [v,frm,frm2] */
-    GEN Lk = gel(L,k);
-    long i;
-    for (i = 2; i < lg(Lk); i++) /* 1 or 2 elements */
-      if (gequal(frm, gel(Lk,i)))
-      {
-        GEN v = gel(Lk, 1);
-        if (cmpii(a, gel(v,1)) < 0) gel(Lk,1) = V;
-        return;
-      }
+  pari_sp av = avma;
+  long i, j, k, lB, aN, sa;
+  GEN a, L, V, B, N, N2;
+  int D_odd = mpodd(D);
+  a = typ(fa) == t_INT ? fa: typ(fa) == t_VEC? gel(fa,1): factorback(fa);
+  sa = signe(a);
+  if (sa==0 || (signe(D)<0 && sa<0)) return NULL;
+  V = D_odd? Zn_quad_roots(fa, gen_1, shifti(subsi(1, D), -2))
+           : Zn_quad_roots(fa, gen_0, negi(shifti(D, -2)));
+  if (!V) return NULL;
+  N = gel(V,1); B = gel(V,2); lB = lg(B);
+  N2 = shifti(N,1);
+  aN = itou(diviiexact(a, N)); /* |a|/N */
+  L = cgetg((lB-1)*aN+1, t_VEC);
+  for (k = 1, i = 1; i < lB; i++)
+  {
+    GEN b = shifti(gel(B,i), 1), c, C;
+    if (D_odd) b = addiu(b , 1);
+    c = diviiexact(shifti(subii(sqri(b), D), -2), a);
+    for (j = 0;; b = addii(b, N2))
+    {
+      if (dvdii(subii(b,beta),Q))
+        gel(L, k++) = mkqfb(a, b, c, D);
+      if (++j == aN) break;
+      C = addii(b, N); if (aN > 1) C = diviuexact(C, aN);
+      c = sa > 0? addii(c, C): subii(c, C);
+    }
   }
-  frm2 = qfi_red(mkqfb(d, negi(b), mulii(c,N), D));
-  add = gequal(frm, frm2)? mkvec2(V,frm): mkvec3(V,frm,frm2);
-  vectrunc_append(L, add);
-  *s += lg(add) - 2;
+  setlg(L, k); return gc_GEN(av, L);
 }
+
 /* faN4 = factor(4*N) */
 static GEN
 listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
 {
   pari_sp av = avma;
-  const long kmin = 30;
+  hashtable H;
   long h = itos(quadclassno(D));
-  GEN ymin, b = Zn_sqrt(D, faN4), L = vectrunc_init(h+1);
-  long l, k, s = 0;
-  for (k = 0; k < kmin || s < h; k++)
+  GEN ymin, beta = Zn_sqrt(D, faN4), N2 = shifti(N, 1), L, V;
+  long l, k, s = 0, t = 0, n;
+  hash_init_GEN(&H, h, gequal, 1);
+  for (k = 1; s < h ; k++)
   {
-    GEN bk = addii(b, mulsi(2*k, N));
-    GEN C = diviiexact(shifti(subii(sqri(bk), D), -2), N);
-    GEN div = divisors(C);
-    long i, l = lg(div);
-    for (i = 1; i < l; i++)
+    GEN LF = normformsbeta(D, mulis(N, k), beta, N2);
+    if (LF)
     {
-      GEN d = gel(div, i), c = gel(div, l-i); /* cd = C */
-      listfill(N, bk, c, d, D, L, &s);
+      long i, l = lg(LF);
+      for (i = 1; i < l && s < h; i++)
+      {
+        GEN F = gel(LF, i), f = qfi_red(F), k = hash_haskey_GEN(&H, f);
+        if (!k)
+        {
+          GEN a = gel(F,1), b = gel(F,2), c = gel(F,3);
+          GEN F2 = mkqfb(diviiexact(a,N), negi(b), mulii(c,N), D);
+          GEN f2 = qfi_red(F2);
+          if (gequal(f, f2))
+          {
+            hash_insert(&H, f, mkvec(F)); s++; t++;
+          } else
+          {
+            hash_insert(&H, f, mkvec2(F, F2));
+            hash_insert(&H, f2, cgetg(1,t_VEC)); s+=2; t++;
+          }
+        }
+      }
     }
   }
-  l = lg(L); ymin = NULL;
+  ymin = NULL;
+  V = hash_values_GEN(&H); l = lg(V);
+  L = cgetg(t+1, t_VEC); n = 1;
   for (k = 1; k < l; k++)
   {
-    GEN t, Q, Lk = gel(L,k), f = gel(Lk,1);
-    GEN y = lift_points(listQ, f, &t, &Q);
-    gel(L, k) = mkvec3(t, stoi(lg(Lk) - 2), Q);
-    if (!ymin || gcmp(y, ymin) < 0) ymin = y;
+    GEN t, Q, Vk = gel(V,k), y;
+    long  lk = lg(Vk) - 1;
+    if (lk)
+    {
+      y = lift_points(listQ, gel(Vk,1), &t, &Q);
+      gel(L, n++) = mkvec3(t, stoi(lk), Q);
+      if (!ymin || gcmp(y, ymin) < 0) ymin = y;
+    }
   }
   if (DEBUGLEVEL > 1)
     err_printf("Disc %Ps : N*ymin = %Pg\n", D,
