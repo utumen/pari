@@ -1112,7 +1112,7 @@ to_primary(GEN fa)
 
 /* list of pairs [Q,N/Q], where Q || N, sorted by increasing Q. */
 static GEN
-find_div(GEN N, GEN faN)
+find_div(GEN faN)
 {
   GEN L, Q = divisors(to_primary(faN));
   long k, l = lg(Q);
@@ -1255,7 +1255,7 @@ heegner_find_disc(GEN *points, GEN *coefs, long *pind, GEN E,
 
   ellQ_get_Nfa(E, &N, &faN);
   faN4 = fa_shift2(faN);
-  listQ = find_div(N, faN);
+  listQ = find_div(faN);
   bad = get_bad(E, gel(faN, 1));
   listR = gel(obj_check(E, Q_ROOTNO), 2);
   for(;;)
