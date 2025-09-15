@@ -1185,8 +1185,9 @@ listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
 {
   pari_sp av = avma;
   hashtable H;
-  long h = itos(quadclassno(D)), l, k, n;
+  ulong h = itou(quadclassno(D));
   GEN ymin, beta = Zn_sqrt(D, faN4), N2 = shifti(N, 1), L, V;
+  long l, k, n;
   hash_init_GEN(&H, h, gequal, 1);
   for (k = 1; H.nb < h ; k++)
   {
