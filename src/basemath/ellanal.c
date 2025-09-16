@@ -1096,17 +1096,19 @@ fa_shift2(GEN fa)
  * HACK: restrict to small primes since large ones won't divide our C-long
  * discriminants */
 static GEN
-get_bad(GEN E, GEN P)
+get_bad(GEN E, GEN F)
 {
+  GEN P = gel(F,1), e = gel(F,2);
   long k, l = lg(P), ibad = 1;
   GEN B = cgetg(l, t_VECSMALL);
   for (k = 1; k < l; k++)
-  {
-    GEN p = gel(P,k);
-    long pp = itos_or_0(p);
-    if (!pp) break;
-    if (! equalim1(ellap(E,p))) B[ibad++] = pp;
-  }
+    if (is_pm1(gel(e,k)))
+    {
+      GEN p = gel(P,k);
+      long pp = itos_or_0(p);
+      if (!pp) break;
+      if (! equalim1(ellap(E,p))) B[ibad++] = pp;
+    }
   setlg(B, ibad); return ibad == 1? NULL: zv_prod_Z(B);
 }
 
@@ -1267,7 +1269,7 @@ heegner_find_disc(GEN *points, GEN *coefs, long *pind, GEN E,
   ellQ_get_Nfa(E, &N, &faN);
   faN4 = fa_shift2(faN);
   listQ = find_div(faN);
-  bad = get_bad(E, gel(faN, 1));
+  bad = get_bad(E, faN);
   listR = gel(obj_check(E, Q_ROOTNO), 2);
   for(;;)
   {
@@ -1682,7 +1684,7 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
       {
         GEN P = finddivis(EDt, T, z, d, prec);
         if (!P) continue;
-        if (signe(ellorder(EDt, P, NULL))) { if (i==1) { err_printf("D:%Ps:oo ",D); return NULL; } }
+        if (signe(ellorder(EDt, P, NULL))) { if (i==1) { err_printf("D:%Ps: \x1b[33m oo \x1b[0m",D); return NULL; } }
         else { err_printf("[D:%Ps %ld/%Ps]\n", D, d, M); return P; }
       }
     }
@@ -1690,7 +1692,7 @@ findpoint(GEN E, GEN N, GEN D, GEN Dt, GEN f, long manin)
 }
 
 static GEN
-heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, long n)
+heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, GEN bad, long n)
 {
   GEN D = *ptD, p;
   GEN L = cgetg(n+1, t_VEC);
@@ -1701,13 +1703,13 @@ heegnertwistdisc(GEN *ptD, GEN d, GEN g, GEN f2, GEN F, long n)
     for (;;)
     {
       D = subii(D, g);
-      if (Mod4(D)<=1 && isfundamental(D) && Zn_issquare(shifti(D, 2), F))
+      if (Mod4(D)<=1 && isfundamental(D) && Zn_issquare(shifti(D, 0), F) && testDisc(bad, itos(D)))
       {
         GEN r, q = dvmdii(mulii(D, f2), d, &r);
         if (signe(r)==0 && Mod4(q)<=1) break;
       }
     }
-    gel(L,i) = !Zn_issquare(D,F) ? shifti(D, 2): D;
+    gel(L,i) = !Zn_issquare(D,F) ? shifti(D, 0): D;
     gel(h,i) = quadclassno(mulii(gel(L,i), f2));
   }
   *ptD = D; return L;
@@ -1719,7 +1721,7 @@ GEN
 ellheegnertwist(GEN E, GEN d)
 {
   pari_sp av = avma;
-  GEN Et, Ed, iso, N, D1 = gen_0, P, f, f2, g, F;
+  GEN Et, Ed, iso, N, D1 = gen_0, P, f, f2, g, F, bad;
   long m;
   checkell(E);
   if (d)
@@ -1740,10 +1742,12 @@ ellheegnertwist(GEN E, GEN d)
   f = gcdii(N,d); f2 = sqri(f);
   g = diviiexact(absi(d), gcdii(d, f2));
   F = Z_factor(shifti(diviiexact(N, f), 2));
+  GEN F2 = Z_factor(diviiexact(N, f));
+  bad = equalii(N,f) ? NULL: get_bad(Ed, F2);
   for(;;)
   {
     const long n = 20;
-    GEN L =  heegnertwistdisc(&D1, d, g, f2, F, n);
+    GEN L =  heegnertwistdisc(&D1, d, g, f2, F, bad, n);
     long i;
     for(i = 1; i <= n; i++)
     {
