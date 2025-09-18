@@ -251,7 +251,7 @@ GEN
 RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
 {
   pari_sp av = avma;
-  GEN V,N1,D1,G,R;
+  GEN V,N1,D1,G,R,s;
   ulong dx,i,dG;
   V = variables_vecsmall(N);
   if(lg(V)<3 || gvar(D)!=vx || lg(V)<3 || V[1]!=vx || V[2]!=vy)
@@ -259,17 +259,19 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
     set_avma(av);
     return gdiv(N,D);
   }
+  /* N(y)(x) = sum_i N_i(y)*x^i, i=0..dx */
+  /* N1(y)(x) = N(x)(y) = sum_j N1_j(y)*x^j, j=0..dy */
   dx = degpol(N);
   N1 = RgXY_swap(N,dy,vy);
   dy = degpol(N1);
   D1 = gcopy(D);
   setvarn(D1,vy);
-  V = cgetg(dy+3,t_VEC);
+  V = cgetg(dy+3,t_VEC); /* Vector of the N1_j(y), j=0..dy */
   for(i=0;i<=dy;i++)
   {
     gel(V,i+1) = gel(N1,i+2);
   }
-  gel(V,dy+2) = D1;
+  gel(V,dy+2) = D1; /* Append D(y) */
   G = content0(V,NULL);
   for(i=0;i<=dy;i++)
   {
@@ -278,6 +280,9 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   dG = degpol(G);
   if(degpol(D1)==dG)
   {
+    s = gdiv(gel(G,dG+2),gel(D1,dG+2));
+    for(i=0;i<=dy;i++)
+      gel(N1,i+2) = RgX_Rg_mul(gel(N1,i+2),s);
     N1 = RgXY_swap(N1,dx-dG,vy);
     return gc_GEN(av,N1);
   }
