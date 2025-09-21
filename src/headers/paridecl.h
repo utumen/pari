@@ -3024,7 +3024,7 @@ GEN     quadclassunit0(GEN x, long flag,GEN data, long prec);
 /* buch2.c */
 
 GEN     Buchall(GEN P, long flag, long prec);
-GEN     Buchall_param(GEN P, double bach, double bach2, long nbrelpid, long max_fact, long nbthr, long flun, long prec);
+GEN     Buchall_param(GEN P, double bach, double bach2, long nbrelpid, long max_fact, long idex, long nbthr, long flun, long prec);
 GEN     bnf_build_cheapfu(GEN bnf);
 GEN     bnf_build_cycgen(GEN bnf);
 GEN     bnf_build_matalpha(GEN bnf);

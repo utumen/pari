@@ -2639,7 +2639,7 @@ bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, lo
 }
 
 static void
-small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, long nbthr, long j0)
+small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, long idex, long nbthr, long j0)
 {
   GEN L_jid = F->L_jid, Np0 = NULL, p0 = j0? gel(F->LP,j0): NULL;
   long Nsmall, Nfact, n = lg(L_jid)-1, e0 = 0;
@@ -2658,7 +2658,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, l
   if (p0)
   {
     GEN N0 = pr_norm(p0);
-    e0 = logint0(sqri(pr_norm(veclast(F->LP))), N0, NULL);
+    e0 = idex ? idex: logint0(sqri(pr_norm(veclast(F->LP))), N0, NULL);
     p0 = idealpows(nf, p0, e0);
     Np0 = powiu(N0, e0);
   }
@@ -2707,7 +2707,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, l
 }
 
 static void
-small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, FACT *fact, long j0)
+small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, FACT *fact, long j0)
 {
   const long N = nf_get_degree(nf);
   FP_t fp;
@@ -2728,7 +2728,7 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, F
   if (p0)
   {
     GEN n = pr_norm(p0);
-    e0 = logint0(sqri(pr_norm(veclast(F->LP))), n, NULL);
+    e0 = idex ? idex: logint0(sqri(pr_norm(veclast(F->LP))), n, NULL);
     p0 = idealpows(nf, p0, e0);
     Np0 = powiu(n,e0);
   }
@@ -2764,12 +2764,12 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, F
 }
 
 static void
-small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long nbthr, FACT *fact, long j0)
+small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, long nbthr, FACT *fact, long j0)
 {
   if (nbthr==1)
-    return small_norm_seq(cache, F, nf, Nrelid, max_fact, fact, j0);
+    return small_norm_seq(cache, F, nf, Nrelid, max_fact, idex, fact, j0);
   else
-    return small_norm_par(cache, F, nf, Nrelid, max_fact, nbthr, j0);
+    return small_norm_par(cache, F, nf, Nrelid, max_fact, idex, nbthr, j0);
 }
 
 static GEN
@@ -3674,14 +3674,15 @@ GEN
 bnfinit0(GEN P, long flag, GEN data, long prec)
 {
   double c1 = 0., c2 = 0.;
-  long fl, relpid = BNF_RELPID, max_fact = MAXTRY_FACT, s, nbthr = 1;
+  long fl, relpid = BNF_RELPID, max_fact = MAXTRY_FACT, idex = 0, nbthr = 1, s;
 
   if (data)
   {
     long lx = lg(data);
-    if (typ(data) != t_VEC || lx > 5) pari_err_TYPE("bnfinit",data);
+    if (typ(data) != t_VEC || lx > 6) pari_err_TYPE("bnfinit",data);
     switch(lx)
     {
+      case 6: idex = itos(gel(data,5));
       case 5: s = itos(gel(data,4)); if (s) max_fact = s;
       case 4: relpid = itos(gel(data,3));
       case 3: c2 = gtodouble(gel(data,2));
@@ -3696,11 +3697,11 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     default: pari_err_FLAG("bnfinit");
       return NULL; /* LCOV_EXCL_LINE */
   }
-  return Buchall_param(P, c1, c2, relpid, max_fact, nbthr, fl, prec);
+  return Buchall_param(P, c1, c2, relpid, max_fact, idex, nbthr, fl, prec);
 }
 GEN
 Buchall(GEN P, long flag, long prec)
-{ return Buchall_param(P, 0., 0., BNF_RELPID, MAXTRY_FACT, 1, flag & nf_FORCE, prec); }
+{ return Buchall_param(P, 0., 0., BNF_RELPID, MAXTRY_FACT, 0, 1, flag & nf_FORCE, prec); }
 
 static GEN
 Buchall_deg1(GEN nf)
@@ -3945,7 +3946,7 @@ small_norm_prec(long N, double LOGD, long LIMCMAX)
 /* Nrelid = nb relations per ideal, possibly 0. If flag is set, keep data in
  * algebraic form. */
 GEN
-Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long max_fact, long nbthr, long flag, long prec)
+Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long max_fact, long idex, long nbthr, long flag, long prec)
 {
   pari_timer T;
   pari_sp av0 = avma, av, av2;
@@ -4158,7 +4159,7 @@ START:
             }
           setlg(F.L_jid, k);
         }
-        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, max_fact, nbthr, fact, j);
+        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, max_fact, idex, nbthr, fact, j);
         F.L_jid = F.perm; set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         if (LIE)
