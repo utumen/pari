@@ -3679,9 +3679,10 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
   if (data)
   {
     long lx = lg(data);
-    if (typ(data) != t_VEC || lx > 6) pari_err_TYPE("bnfinit",data);
+    if (typ(data) != t_VEC || lx > 7) pari_err_TYPE("bnfinit",data);
     switch(lx)
     {
+      case 7: nbthr = itou(gel(data,6)); if (nbthr <= 1) nbthr = 1-nbthr;
       case 6: idex = itos(gel(data,5));
       case 5: s = itos(gel(data,4)); if (s) max_fact = s;
       case 4: relpid = itos(gel(data,3));
