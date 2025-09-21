@@ -30,7 +30,7 @@ static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
 static const long BNF_RELPID = 4;
-static const long maxtry_FACT = 500;
+static const long MAXTRY_FACT = 500;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
 /* random relations */
@@ -2580,11 +2580,11 @@ Fincke_Pohst_ideal_both(RELCACHE_t *cache, GEN V, FB_t *F, GEN nf, GEN I, GEN NI
 
 static long
 Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN I, GEN NI,
-  FACT *fact, long Nrelid, FP_t *fp, GEN rex, long jid, long jid0, long e0,
+  FACT *fact, long Nrelid, long max_FACT, FP_t *fp, GEN rex, long jid, long jid0, long e0,
   long *Nsmall, long *Nfact)
 {
   return Fincke_Pohst_ideal_both(cache, NULL,
-    F, nf, I, NI, fact, maxtry_FACT, Nrelid, fp, rex, jid, jid0, e0, Nsmall, Nfact);
+    F, nf, I, NI, fact, max_FACT, Nrelid, fp, rex, jid, jid0, e0, Nsmall, Nfact);
 }
 
 static long
@@ -2639,7 +2639,7 @@ bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, lo
 }
 
 static void
-small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long nbthr, long j0)
+small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, long nbthr, long j0)
 {
   GEN L_jid = F->L_jid, Np0 = NULL, p0 = j0? gel(F->LP,j0): NULL;
   long Nsmall, Nfact, n = lg(L_jid)-1, e0 = 0;
@@ -2663,7 +2663,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long nbthr, long
     Np0 = powiu(N0, e0);
   }
   worker = snm_closure(is_entry("_bnfinit_FP_worker"),
-           mkcol6(pack_FB(F,0), nf, stoi(maxtry_FACT), gen_0, stoi(j0), stoi(e0)));
+           mkcol6(pack_FB(F,0), nf, stoi(max_FACT), gen_0, stoi(j0), stoi(e0)));
   while(n)
   {
     GEN VB;
@@ -2707,7 +2707,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long nbthr, long
 }
 
 static void
-small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, FACT *fact, long j0)
+small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, FACT *fact, long j0)
 {
   const long N = nf_get_degree(nf);
   FP_t fp;
@@ -2749,7 +2749,7 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, FACT *fact, long
     }
     else
     { Nid = pr_norm(id); id = pr_hnf(nf, id);}
-    if (Fincke_Pohst_ideal(cache, F, nf, id, Nid, fact, Nrelid, &fp,
+    if (Fincke_Pohst_ideal(cache, F, nf, id, Nid, fact, Nrelid, max_fact, &fp,
                            NULL, j, j0, e0, &Nsmall, &Nfact)) break;
   }
   if (DEBUGLEVEL && Nsmall)
@@ -2764,12 +2764,12 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, FACT *fact, long
 }
 
 static void
-small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long nbthr, FACT *fact, long j0)
+small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long nbthr, FACT *fact, long j0)
 {
   if (nbthr==1)
-    return small_norm_seq(cache, F, nf, Nrelid, fact, j0);
+    return small_norm_seq(cache, F, nf, Nrelid, max_fact, fact, j0);
   else
-    return small_norm_par(cache, F, nf, Nrelid, nbthr, j0);
+    return small_norm_par(cache, F, nf, Nrelid, max_fact, nbthr, j0);
 }
 
 static GEN
@@ -2790,7 +2790,7 @@ get_random_ideal(FB_t *F, GEN nf, GEN ex)
 }
 
 static void
-rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf)
+rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT)
 {
   pari_timer T;
   GEN L_jid = F->L_jid, R, ex;
@@ -2806,7 +2806,7 @@ rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf)
   R = get_random_ideal(F, nf, ex); /* random product from subFB */
   NR = ZM_det_triangular(R);
   worker = snm_closure(is_entry("_bnfinit_FP_worker"),
-           mkcol6(pack_FB(F,1), nf, stoi(maxtry_FACT), ex, gen_0, gen_0));
+           mkcol6(pack_FB(F,1), nf, stoi(max_FACT), ex, gen_0, gen_0));
   vec = cgetg(l, t_VEC);
   for (k = 1; k < l; k++)
   {
@@ -2843,7 +2843,7 @@ rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf)
 }
 
 static void
-rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
+rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, FACT *fact)
 {
   pari_timer T;
   GEN L_jid = F->L_jid, R, NR, ex;
@@ -2866,7 +2866,7 @@ rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
     GEN P = gel(F->LP, j), Nid = mulii(NR, pr_norm(P));
     if (DEBUGLEVEL>1) err_printf("\n*** Ideal %ld: %Ps\n", j, vecslice(P,1,4));
     if (Fincke_Pohst_ideal(cache, F, nf, idealHNF_mul(nf, R, P), Nid, fact,
-          RND_REL_RELPID, &fp, ex, j, 0, 0, NULL, &Nfact)) break;
+          RND_REL_RELPID, max_fact, &fp, ex, j, 0, 0, NULL, &Nfact)) break;
   }
   if (DEBUGLEVEL)
   {
@@ -2875,12 +2875,12 @@ rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
   }
 }
 static void
-rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, long nbthr, FACT *fact)
+rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, long nbthr, FACT *fact)
 {
   if (nbthr==1)
-    return rnd_rel_seq(cache, F, nf,fact);
+    return rnd_rel_seq(cache, F, nf, max_fact, fact);
   else
-    return rnd_rel_par(cache, F, nf);
+    return rnd_rel_par(cache, F, nf, max_fact);
 }
 
 static GEN
@@ -3042,7 +3042,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
       Nid = pr_norm(gel(P,j));
       for (nbtest=0;;)
       {
-        if (Fincke_Pohst_ideal(NULL, F, nf, id, Nid, fact, 0, &fp,
+        if (Fincke_Pohst_ideal(NULL, F, nf, id, Nid, fact, 0, MAXTRY_FACT, &fp,
                                NULL, 0, 0, 0, NULL, NULL)) break;
         if (++nbtest > maxtry_HONEST)
         {
@@ -3674,7 +3674,7 @@ GEN
 bnfinit0(GEN P, long flag, GEN data, long prec)
 {
   double c1 = 0., c2 = 0.;
-  long fl, relpid = BNF_RELPID, nbthr = 1;
+  long fl, relpid = BNF_RELPID, max_fact = MAXTRY_FACT, s, nbthr = 1;
 
   if (data)
   {
@@ -3682,6 +3682,7 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     if (typ(data) != t_VEC || lx > 5) pari_err_TYPE("bnfinit",data);
     switch(lx)
     {
+      case 5: s = itos(gel(data,4)); if (s) max_fact = s;
       case 4: relpid = itos(gel(data,3));
       case 3: c2 = gtodouble(gel(data,2));
       case 2: c1 = gtodouble(gel(data,1));
@@ -3695,11 +3696,11 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     default: pari_err_FLAG("bnfinit");
       return NULL; /* LCOV_EXCL_LINE */
   }
-  return Buchall_param(P, c1, c2, relpid, nbthr, fl, prec);
+  return Buchall_param(P, c1, c2, relpid, max_fact, nbthr, fl, prec);
 }
 GEN
 Buchall(GEN P, long flag, long prec)
-{ return Buchall_param(P, 0., 0., BNF_RELPID, 1, flag & nf_FORCE, prec); }
+{ return Buchall_param(P, 0., 0., BNF_RELPID, MAXTRY_FACT, 1, flag & nf_FORCE, prec); }
 
 static GEN
 Buchall_deg1(GEN nf)
@@ -3944,7 +3945,7 @@ small_norm_prec(long N, double LOGD, long LIMCMAX)
 /* Nrelid = nb relations per ideal, possibly 0. If flag is set, keep data in
  * algebraic form. */
 GEN
-Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long nbthr, long flag, long prec)
+Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long max_fact, long nbthr, long flag, long prec)
 {
   pari_timer T;
   pari_sp av0 = avma, av, av2;
@@ -4157,7 +4158,7 @@ START:
             }
           setlg(F.L_jid, k);
         }
-        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, nbthr, fact, j);
+        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, max_fact, nbthr, fact, j);
         F.L_jid = F.perm; set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         if (LIE)
@@ -4180,7 +4181,7 @@ START:
         else if (!(nreldep % F.MAXDEPSFB))
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
-        rnd_rel(&cache, &F, nf, nbthr, fact);
+        rnd_rel(&cache, &F, nf, max_fact, nbthr, fact);
         F.L_jid = F.perm;
       }
       if (DEBUGLEVEL) timer_start(&T);
