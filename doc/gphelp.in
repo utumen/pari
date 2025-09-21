@@ -71,7 +71,7 @@ if ($#ARGV < 0) { &treat(""); cleanexit(); }
 
 &pretex() if (!$detex);
 for (@ARGV) { &treat($_); }
-if ($apropos) { &apropos_final_print(); cleanexit(); }
+if ($apropos) { &apropos_final_print(-1); cleanexit(); }
 &posttex() if (!$detex);
 print "ugly_kludge_done\n" if (!$detex && $fromgp);
 cleanexit();
@@ -279,7 +279,7 @@ sub treat {
       {
         print "\nChapter $1:\n";
         print "==========\n";
-        &apropos_final_print();
+        &apropos_final_print($1);
       }
     }
     return not_found($help) if (!$found && !$apropos);
@@ -341,26 +341,27 @@ sub treat {
 #
 
 sub apropos_print_list {
-  my ($raw, $L) = @_;
+  my ($raw, $L, $chap) = @_;
   my ($pre) = ($raw? "": ($fromgp? "  ?? ": "  "));
   my ($current) = "";
+  my ($chap_select) = ($chap > 0 && $chap != 3)? '@' . $chap : "";
   for (sort @{$L})
   {
     next if ($_ eq $current);
     $current = $_;
     $_ = "\"$_\"" if (/ /);
-    print "$pre$_\n";
+    print "$pre$_$chap_select\n";
   }
 }
 
-sub apropos_final_print {
-  my($maxlen) = 0;
-  my($i,$nbcol,$current);
-  my($cols) = ($ENV{'COLUMNS'} || 80) - 1;
+sub apropos_final_print { my ($chap) = @_;
+  my ($maxlen) = 0;
+  my ($i,$nbcol,$current);
+  my ($cols) = ($ENV{'COLUMNS'} || 80) - 1;
 
   if ($raw) {
-    &apropos_print_list(1, \@sentence_list);
-    &apropos_print_list(1, \@list); return;
+    &apropos_print_list(1, \@sentence_list, -1);
+    &apropos_print_list(1, \@list, -1); return;
   }
   @list = sort(@list);
   for (@list)
@@ -387,7 +388,7 @@ sub apropos_final_print {
   { print "\nAlso inspect the output of:\n" }
   else
   { print "\nSee also:\n" if ($#list > 0); }
-  apropos_print_list(0, \@sentence_list);
+  apropos_print_list(0, \@sentence_list, $chap);
 }
 
 sub apropos_check {
