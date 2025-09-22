@@ -3683,9 +3683,9 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     switch(lx)
     {
       case 7: nbthr = itou(gel(data,6)); if (nbthr <= 1) nbthr = 1-nbthr;
-      case 6: idex = itos(gel(data,5));
-      case 5: s = itos(gel(data,4)); if (s) max_fact = s;
-      case 4: relpid = itos(gel(data,3));
+      case 6: idex = itou(gel(data,5));
+      case 5: s = itou(gel(data,4)); if (s) max_fact = s;
+      case 4: s = itos(gel(data,3)); if (s) relpid = s < 0 ? 0 : s;
       case 3: c2 = gtodouble(gel(data,2));
       case 2: c1 = gtodouble(gel(data,1));
     }

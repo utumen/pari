@@ -93,6 +93,7 @@ BA  45- ellmaninconstant: add flag=1: use Cremona table.
     47- allow elleisnum(w, [k1, ..., kn])
 BA  48- [libpari] Zn_sqrtall
 BA  49- bnfinit: add optional parallel search for relation
+BA  50- bnfinit: add extra technical parameters max_fact, idex, usethr
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate
