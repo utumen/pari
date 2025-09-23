@@ -1090,49 +1090,8 @@ DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxat
 }
 
 GEN
-DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS)
-{ /* { v in Ker KV | v*WA c WB } */
-  pari_sp av1,av = avma;
-  unsigned long nZ,P,nE,E,nV,nB,n,r;
-  GEN KB,K,s,res;
-  nZ = lg(KV);
-  nV = lg(gel(KV,1))-1;
-  KB = mateqnpadic(WB,T,pe,p,e);
-  nB = lg(gel(KB,1))-1;
-  /* Prepare a mat K of size a v stack of KV + nIGS copies of KB */
-  /* and copy KV at the top */
-  nE = nV + nIGS*nB;
-  K = cgetg(nZ,t_MAT);
-  for(P=1;P<nZ;P++)
-  {
-    gel(K,P) = cgetg(nE+1,t_COL);
-    for(E=1;E<=nV;E++)
-      gcoeff(K,E,P) = gcoeff(KV,E,P);
-  }
-  av1 = avma;
-  while(1)
-  {
-    /* nIGS times, take rand s in WA, and stack s.KB down K */
-    for(n=1;n<=nIGS;n++)
-    {
-      s = RandVec_padic(WA,T,p,pe); /* Note: RandVec_1 would be slower here */
-      for(E=1;E<=nB;E++)
-      {
-        for(P=1;P<nZ;P++)
-          gcoeff(K,nV+(n-1)*nB+E,P) = Fq_mul(gel(s,P),gcoeff(KB,E,P),T,pe);
-      }
-    }
-    res = matkerpadic(K,T,pe,p,e);
-    r = lg(res)-1;
-    if(r==d) return gc_upto(av,res);
-    if(DEBUGLEVEL>=4) err_printf("divsub(%lu/%lu)",r,d);
-    set_avma(av1);
-  }
-}
-
-GEN
 DivSub_safe(GEN WA, GEN WB, GEN KV, GEN T, GEN p, long e, GEN pe, long flag)
-{ /* Same as above, but without IGS.
+{ /* { v in Ker KV | v*WA c WB } as below, but computed without using an IGS.
      Useful when dim result unknown.
      If flag is set, also returns equation matrix. */
   pari_sp av = avma;
@@ -1172,6 +1131,54 @@ DivSub_safe(GEN WA, GEN WB, GEN KV, GEN T, GEN p, long e, GEN pe, long flag)
   }
   else res = L;
   return gc_upto(av,res);
+}
+
+GEN
+DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS)
+{ /* { v in Ker KV | v*WA c WB } as above, but now assumes this is known to be of dim d. */
+  pari_sp av1,av = avma;
+  ulong nZ,P,nE,E,nV,nB,n,r,i,maxattempts=10;
+  GEN KB,K,s,res;
+  nZ = lg(KV);
+  nV = lg(gel(KV,1))-1;
+  KB = mateqnpadic(WB,T,pe,p,e);
+  nB = lg(gel(KB,1))-1;
+  /* Prepare a mat K of size a v stack of KV + nIGS copies of KB */
+  /* and copy KV at the top */
+  nE = nV + nIGS*nB;
+  K = cgetg(nZ,t_MAT);
+  for(P=1;P<nZ;P++)
+  {
+    gel(K,P) = cgetg(nE+1,t_COL);
+    for(E=1;E<=nV;E++)
+      gcoeff(K,E,P) = gcoeff(KV,E,P);
+  }
+  av1 = avma;
+  for(i=1;i<=maxattempts;i++)
+  {
+    /* nIGS times, take rand s in WA, and stack s.KB down K */
+    for(n=1;n<=nIGS;n++)
+    {
+      s = RandVec_padic(WA,T,p,pe); /* Note: RandVec_1 would be slower here */
+      for(E=1;E<=nB;E++)
+      {
+        for(P=1;P<nZ;P++)
+          gcoeff(K,nV+(n-1)*nB+E,P) = Fq_mul(gel(s,P),gcoeff(KB,E,P),T,pe);
+      }
+    }
+    res = matkerpadic(K,T,pe,p,e);
+    r = lg(res)-1;
+    if(r==d) return gc_upto(av,res);
+    if(DEBUGLEVEL>=4) err_printf("divsub(%lu/%lu)",r,d);
+    set_avma(av1);
+  }
+  /* Done maxattempts, still not right dim -> fishy */
+  res = DivSub_safe(WA,WB,KV,T,p,e,pe,0);
+  if(lg(K)==d+1)
+    return gc_upto(av,res);
+  if(DEBUGLEVEL)
+    printf("DivSub: Incorrect dimension, returning 0\n");
+  return gc_const(av,gen_0);
 }
 
 ulong
@@ -2882,6 +2889,11 @@ PicEval(GEN J, GEN W)
     av1 = avma;
     S1 = DivAdd(W,gel(U1,i1),2*d0+1,T,pe,p,0,0); /* L(4D0-D-E1) */
     S1 = DivSub(V,S1,KV,1,T,p,e,pe,2); /* L(2D0-D-E1), generically 1-dimensional */
+    if(gequal0(S1))
+    {
+      if(DEBUGLEVEL) printf("Genericity 1 failed in PicEval\n");
+      return gc_const(av,gen_0);
+    }
     S1 = gc_upto(av1,gel(S1,1));
     S1 = DivMul(S1,V,T,pe); /* L(4D0-D-E1-ED) */
     S1 = gc_upto(av1,S1);
@@ -2894,6 +2906,11 @@ PicEval(GEN J, GEN W)
       S2 = DivAdd(S1,gel(U2,i2),2*d0+1,T,pe,p,0,0); /* L(4D0-E1-E2-ED) */
       S2 = gc_upto(av2,S2);
       S2 = DivSub(V,S2,KV,1,T,p,e,pe,2); /* L(2D0-E1-E2-ED), generically 1-dimensional */
+      if(gequal0(S2))
+      {
+        if(DEBUGLEVEL) printf("Genericity 2 failed in PicEval\n");
+        return gc_const(av,gen_0);
+      }
       s2 = gel(S2,1); /* Generator */
       s2 = gc_upto(av2,s2);
       /* get coords of s2 w.r.t. V */
@@ -3630,6 +3647,7 @@ PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAu
   struct pari_mt pt;
   GEN worker,res;
   long pending;
+  int evalfailed;
 
   d = lg(matFrob)-1; // Dim of rep
   ld = upowuu(l,d);
@@ -3797,10 +3815,11 @@ PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAu
   vW = cgetg(2,t_VEC);
   ZmodF = cgetg(nmodF+1,t_VEC);
   worker = snm_closure(is_entry("_PicEval_worker"),vJ);
+  evalfailed = 0;
   mt_queue_start_lim(&pt,worker,nmodF);
   for(n=1;n<=nmodF||pending;n++)
   {
-    if(n<=nmodF)
+    if(n<=nmodF && evalfailed==0)
     {
       gel(vW,1) = gel(VmodF,n);
       mt_queue_submit(&pt,n,vW);
@@ -3808,9 +3827,18 @@ PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAu
     else mt_queue_submit(&pt,0,NULL);
     res = mt_queue_get(&pt,(long*)&i,&pending);
     if(res)
+    {
+      if(gequal0(res))
+      {
+        evalfailed = 1;
+        if(DEBUGLEVEL) printf("TorsSpaceFrobEval: failure of PicEval");
+      }
       gel(ZmodF,i) = res; // TODO gerepile
+    }
   }
   mt_queue_end(&pt);
+  if(evalfailed)
+    pari_err(e_MISC,"The evaluation map J --> Qbar is not defined on all of the torsion. Try again with another choice of D0, E1, E2");
 
   ImodF2 = cgetg(nmodF+1,t_VECSMALL);
   for(n=1;n<=nmodF;n++) ImodF2[n] = ImodF[n];
@@ -3885,6 +3913,7 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
     Z1 = gen_indexsort_uniq(Z,(void*)&cmp_universal,&cmp_nodata);
     if(lg(Z1)<lg(Z))
     {
+      pari_printf("Mult root: %Ps\n",Z);
       set_avma(av1);
       Fi = gen_0;
     }
@@ -3927,7 +3956,7 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   nF = lg(F); /* Number of vectors */
   RgM_dimensions(gel(F,1),&n2,&n1);
   n12 = n1*n2;
-  lF = lg(gmael3(F,1,1,1))-1; /* Size of each vector */
+  lF = lg(gmael3(F,1,1,1)); /* Size of each vector */
   /* F = list of nF-1 matrices of size n2*n1 of vectors of size lF */
   Ft = cgetg(lF,t_VEC);
   /* Ft[j,i,i1,i2] = F[i,i1,i2,j], keeping only the j such that F[.,.,.,j] not identically 0 */
@@ -3956,7 +3985,7 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   lF = j0;
   F1 = cgetg(lF,t_VEC);
   npols = 0;
-  for(i=1;i<lF;i++) /* Find the i such that the ith coord of all the vectors in all the matrices are invertible, and store there inverses */
+  for(i=1;i<lF;i++) /* Find the i such that the ith coord of all the vectors in all the matrices are invertible, and store these inverses */
   {
     npols++;
     gel(F1,i) = cgetg(nF,t_VEC);
