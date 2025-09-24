@@ -17,7 +17,7 @@ sEqnLineJoin(GEN P, GEN Q, int s)
   c = xQ*yP-yQ*xP;
   g = cgcd(a,b);
   if(g==0)
-		pari_err(e_MISC,"Non-distinct points");
+    pari_err(e_MISC,"Non-distinct points");
   g = cgcd(g,c);
   a/=g; b/=g; c/=g;
   if(s && b<0) { a=-a; b=-b; c=-c; }
@@ -39,9 +39,9 @@ sCrossProd2(GEN A, GEN B, GEN C)
 GEN
 ConvexHullEqn(GEN Pts)
 { /* Pts vec of VECSMALLs of size 2
-		 -> vec of VECSMALLs [a,b,c]
-		 representing line eqns ax+by=c.
-		 Inside hull <=> ax+by>=c. */
+     -> vec of VECSMALLs [a,b,c]
+     representing line eqns ax+by=c.
+     Inside hull <=> ax+by>=c. */
   pari_sp av = avma;
   ulong n,i,nL,nU,h;
   GEN L,U,P,V,H;
@@ -70,7 +70,7 @@ ConvexHullEqn(GEN Pts)
   for(i=1;i<=nU;i++) gel(V,i+nL-1) = gel(U,i);
   H = cgetg(h-1,t_VEC); /* Whole hull, as line equations */
   for(i=1;i<h-1;i++) gel(H,i) = sEqnLineJoin(gel(V,i),gel(V,i+1),0);
-  return gerepileupto(av,H);
+  return gc_upto(av,H);
 }
 
 GEN
@@ -94,7 +94,7 @@ RgXY_Support(GEN f)
     }
   }
   setlg(S,n);
-  return gerepilecopy(av,S);
+  return gc_GEN(av,S);
 }
 
 GEN
@@ -131,7 +131,7 @@ RgXY_NewtonPolygon(GEN f)
     istart = iend; iend = nV;
   }
   setlg(P,nP);
-  return gerepilecopy(av,P);
+  return gc_GEN(av,P);
 }
 
 /* Newton on power series */
@@ -154,7 +154,7 @@ RgXYn_eval(GEN f, GEN a, long x, long y, ulong n)
     if(typ(c)!=t_POL || gvar(c)!=y) c = scalarpol(c,y);
     res = RgX_add(res,c);
   }
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -172,10 +172,10 @@ RgXYn_root0(GEN f, long x, long y, ulong n)
     l<<=1; if(mask&1) l--;
     z = RgXYn_eval(f,s,x,y,l);
     dz = RgXYn_eval(df,s,x,y,l);
-		dz = gvar(dz)==y ? RgXn_div(z,dz,l) : gdiv(z,dz);
+    dz = gvar(dz)==y ? RgXn_div(z,dz,l) : gdiv(z,dz);
     s = gsub(s,dz);
   }
-  return gerepileupto(av,s);
+  return gc_upto(av,s);
 }
 
 /* Polynomials */
@@ -206,12 +206,12 @@ RgX_totaldegree_vars(GEN F, GEN vars)
   long D,d,di,i,v,nv,j;
   if(gequal0(F)) return -1;
   if(typ(F)!=t_POL) return 0;
-	nv = lg(vars);
-	v = gvar(F);
-	for(j=1;j<nv;j++)
-	{
-		if(v==vars[j]) break;
-	}
+  nv = lg(vars);
+  v = gvar(F);
+  for(j=1;j<nv;j++)
+  {
+    if(v==vars[j]) break;
+  }
   d = degree(F);
   D = -1;
   for(i=0;i<=d;i++)
@@ -235,7 +235,7 @@ RgX_homogenise(GEN f, GEN z, long D)
   {
     if(D==-1) return gcopy(f);
     F = gmul(f,gpowgs(z,D));
-    return gerepileupto(av,F);
+    return gc_upto(av,F);
   }
   F = gcopy(f);
   d = degree(f);
@@ -244,7 +244,7 @@ RgX_homogenise(GEN f, GEN z, long D)
   {
     gel(F,i+2) = RgX_homogenise(gel(f,i+2),z,D-i);
   }
-  return gerepilecopy(av,F);
+  return gc_GEN(av,F);
 }
 
 GEN
@@ -255,10 +255,10 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   ulong dx,i,dG;
   V = variables_vecsmall(N);
   if(lg(V)<3 || gvar(D)!=vx || lg(V)<3 || V[1]!=vx || V[2]!=vy)
-	{
-		set_avma(av);
+  {
+    set_avma(av);
     return gdiv(N,D);
-	}
+  }
   dx = degpol(N);
   N1 = RgXY_swap(N,dy,vy);
   dy = degpol(N1);
@@ -279,24 +279,24 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   if(degpol(D1)==dG)
   {
     N1 = RgXY_swap(N1,dx-dG,vy);
-    return gerepilecopy(av,N1);
+    return gc_GEN(av,N1);
   }
   D1 = RgX_div(D1,G);
   setvarn(D1,vx);
   R = cgetg(3,t_RFRAC);
   gel(R,1) = RgXY_swap(N1,dx-dG,vy);
   gel(R,2) = D1;
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 GEN
 RgXYV_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
 {
-	ulong n,i;
-	GEN Q;
-	n = lg(N);
+  ulong n,i;
+  GEN Q;
+  n = lg(N);
   Q = cgetg(n,t_VEC);
   for(i=1;i<n;i++)
     gel(Q,i) = RgXY_RgX_div(gel(N,i),D,vx,vy,dy);
-	return Q;
+  return Q;
 }

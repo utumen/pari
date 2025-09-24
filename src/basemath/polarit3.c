@@ -3814,7 +3814,7 @@ ZX_inivals_interpol(GEN Y, long var)
       gel(Y,j) = subii(gel(Y,j+1),gel(Y,j));
     gel(Y,i) = c;
     if(gc_needed(av,1))
-      Y = gerepilecopy(av,Y);
+      Y = gc_GEN(av,Y);
   }
   /* Now Y contains the D^k(f)(0) for k from n down to 0 */
   /* Reconstruct f, using that D b_n = b_{n-1} where b_n(x) = binom(x,n) */
@@ -3830,7 +3830,7 @@ ZX_inivals_interpol(GEN Y, long var)
     gel(D,1) = subii(gel(Y,i),muliu(diviuexact(gel(C,1),n-i),n-1-i));
     C = D;
     if(gc_needed(av1,1))
-      C = gerepilecopy(av1,C);
+      C = gc_GEN(av1,C);
   }
   F = cgetg(n+1,t_POL);
   F[1] = 0;
@@ -3838,7 +3838,7 @@ ZX_inivals_interpol(GEN Y, long var)
   for(i=1;i<n;i++)
     gel(F,i+1) = gel(C,i);
   F = normalizepol(F);
-  return gerepilecopy(av,F);
+  return gc_GEN(av,F);
 }
 
 GEN
@@ -3859,7 +3859,7 @@ ZXY_disc_1(GEN A, GEN F, ulong var)
   else FA = poleval(F,A);
   FA = normalizepol(FA);
   D = ZX_disc(FA);
-  return gerepileupto(av,D);
+  return gc_upto(av,D);
 }
 
 GEN
@@ -3935,5 +3935,5 @@ ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consi
   vars = variables_vecsmall(F);
   D = ZX_inivals_interpol(Y,lg(vars)==3?vars[3-var]:0);
   if(s) D = ZX_translate(D,stoi(-s));
-  return gerepileupto(av,D);
+  return gc_upto(av,D);
 }

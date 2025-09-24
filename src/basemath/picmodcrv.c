@@ -105,7 +105,7 @@ znx_span(GEN S, ulong N)
     if(charf[i])
       H[j++] = i;
   }
-  return gerepileupto(av,H);
+  return gc_upto(av,H);
 }
 
 ulong
@@ -190,7 +190,7 @@ znx_Hlist(GEN S, ulong N)
   for(i=1;2*H[i]<=N;i++)
     H1[i] = H[i];
   setlg(H1,i);
-  return gerepilecopy(av,mkvec2(H,H1));
+  return gc_GEN(av,mkvec2(H,H1));
 }
 
 GEN
@@ -347,7 +347,7 @@ ZNZ2primH(ulong N, GEN H)
     }
   }
   setlg(A,n+1);
-  return gerepilecopy(av,mkvec2(A,tag));
+  return gc_GEN(av,mkvec2(A,tag));
 }
 
 static int
@@ -459,7 +459,7 @@ GammaHCusps(ulong N, GEN H)
   setlg(Widths,nCusp);
   setlg(CuspsGal,nOrb);
   CuspsGal = gen_sort_shallow(CuspsGal,NULL,&sort_lg_rev);
-  return gerepilecopy(av,mkvecn(6,Cusps,CuspsGal,Qqexp,Mats,Widths,tag));
+  return gc_GEN(av,mkvecn(6,Cusps,CuspsGal,Qqexp,Mats,Widths,tag));
 }
 
 GEN
@@ -502,7 +502,7 @@ GammaHCusps_GalDiam_orbits(long y, GEN Cusps, GEN CuspsGal, GEN tags)
       gel(C,j) = gel(CuspsGal,gel(Diam,i)[j]);
     gel(Diam,i) = gconcat1(C);
   }
-  return gerepilecopy(av,Diam);
+  return gc_GEN(av,Diam);
 }
 
 GEN
@@ -528,7 +528,7 @@ GammaHmodN(ulong N, GEN H)
       gel(G,j++) = gcopy(Mh);
     }
   }
-  return gerepilecopy(av,G);
+  return gc_GEN(av,G);
 }
 
 GEN
@@ -557,7 +557,7 @@ XH_decomp(ulong N, GEN H)
       gel(res,2) = S;
     }
     else gel(res,1) = gel(res,2) = cgetg(1,t_VEC);
-    return gerepileupto(av,res);
+    return gc_upto(av,res);
   }
   if(gequal1(H))
   { /* Gamma1 : consider all characters */
@@ -602,7 +602,7 @@ XH_decomp(ulong N, GEN H)
   setlg(VecS,n);
   gel(res,1) = VecChi;
   gel(res,2) = VecS;
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -620,7 +620,7 @@ LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ)
   res = cgetg(3,t_VEC);
   gel(res,1) = ZX_ZXY_resultant(Z,L1);
   gel(res,2) = RgM_Frobenius(Tp,0,NULL,NULL); /* Canonical form ensures integer coeffs, TODO slow in large dim */
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -639,7 +639,7 @@ GammaH_charpoly_multi(ulong N, GEN H, GEN Vecp)
   L = cgetg(np,t_VEC);
   for(i=1;i<np;i++) gel(L,i) = mkvec2(pol_1(0),cgetg(nChi,t_VEC));
   if(nChi==1) /* Genus 0 */
-    return gerepileupto(av,L);
+    return gc_upto(av,L);
   Psort = indexsort(Vecp);
   Params = cgetg(8,t_VEC);
   for(i=1;i<nChi;i++)
@@ -673,7 +673,7 @@ GammaH_charpoly_multi(ulong N, GEN H, GEN Vecp)
     }
     mt_queue_end(&pt);
   }
-  return gerepilecopy(av,L);
+  return gc_GEN(av,L);
 }
 
 GEN
@@ -699,7 +699,7 @@ GammaH_charpoly(ulong N, GEN H, GEN p)
     Li = LGammaH_worker(p,chi,S,t,Z,mkvec2(gmodulo(z,Z),o),matcompanion(Z));
     L = ZX_mul(L,gel(Li,1));
   }
-  return gerepileupto(av,L);
+  return gc_upto(av,L);
 }
 
 
@@ -724,7 +724,7 @@ GammaH_data(ulong N, GEN H)
     gel(reps,i) = Bot2SL2(gel(Pts,i),N);
   gel(res,7) = GammaHCusps(N,H);
   gel(res,6) = stoi(lg(gmael(res,7,1))-1);
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -897,7 +897,7 @@ NormNonSplit_data(ulong N)
     gel(G,i+1) = gcopy(mg);
     gi = Flxq_mul(gi,g,T,N);
   }
-  gel(res,3) = gerepilecopy(avG,G);
+  gel(res,3) = gc_GEN(avG,G);
   gel(res,4) = T = cgetg(nT+1,t_VEC);
   gel(res,5) = CC = cgetg(nT+1,t_VEC);
   gel(res,6) = utoi(N1);
@@ -921,7 +921,7 @@ NormNonSplit_data(ulong N)
       }
     }
   }
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -954,7 +954,7 @@ NormNonSplit_charpoly(ulong N, GEN p)
     }
     Lp = ZX_mul(Lp,Li);
   }
-  return gerepileupto(av,Lp);
+  return gc_upto(av,Lp);
 }
 
 long
@@ -1111,7 +1111,7 @@ elladd_padic(GEN a4, GEN P, GEN Q, GEN T, GEN pe, GEN p, long e)
   yR = ZX_add(yR,m);
   yR = FpX_neg(yR,pe);
   R = mkvec2(xR,yR);
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 GEN
@@ -1123,7 +1123,7 @@ FpEll_y2_from_Fqx(GEN a4, GEN a6, GEN x, GEN T, GEN p)
   y = gadd(y,a4); // x^2+a4
   y = Fq_mul(y,x,T,p); // x^3+a4*x
   y = gadd(y,a6); // x^3+a4*x+a6
-  return gerepileupto(av,y);
+  return gc_upto(av,y);
 }
 
 ulong
@@ -1147,13 +1147,13 @@ Fp_elldivpol_lv(GEN a4, GEN a6, ulong l, ulong v, GEN p)
   if(l==2 && v==1)
   {
     D = mkpoln(4,gen_1,gen_0,a4,a6);
-    return gerepilecopy(av,D);
+    return gc_GEN(av,D);
   }
   D = Fp_elldivpol(a4,a6,upowuu(l,v),p);
   if(v==1) return D;
   D1 = Fp_elldivpol(a4,a6,upowuu(l,v-1),p);
   D = FpX_div(D,D1,p);
-  return gerepileupto(av,D);
+  return gc_upto(av,D);
 }
 
 ulong
@@ -1314,7 +1314,7 @@ EllSplitTors(ulong N, GEN p, GEN T, GEN Badj, long ExactDeg)
     if(a4==NULL) continue;
     r = EllTorsIsSplit(a4,a6,N,p,d,T,q,q2);
     if((ExactDeg && r==d) || (!ExactDeg && r))
-      return gerepilecopy(av,mkvec3(a4,a6,j));
+      return gc_GEN(av,mkvec3(a4,a6,j));
     if(DEBUGLEVEL>=2)
     {
       if(r==0) printf("EllSplitTors: Unsuitable curve.\n");
@@ -1364,7 +1364,7 @@ EllTorsBasis_lv(GEN a4, GEN a6, GEN A4, ulong l, ulong v, GEN T, GEN p, GEN D)
   gcoeff(M,2,1) = Fq_log(FpXQE_weilpairing(FP,P,lv,A4,T,p),z1,lv,T,p);
   gcoeff(M,1,2) = Fq_log(FpXQE_weilpairing(FQ,Q,lv,A4,T,p),z,lv,T,p);
   gcoeff(M,2,2) = Fq_log(FpXQE_weilpairing(FQ,P,lv,A4,T,p),z1,lv,T,p);
-  return gerepilecopy(av,mkvecn(4,P,Q,z1,gmodulo(M,lv)));
+  return gc_GEN(av,mkvecn(4,P,Q,z1,gmodulo(M,lv)));
 }
 
 GEN
@@ -1377,7 +1377,7 @@ ZqE_LiftTorsPt(GEN a4, GEN a6, GEN P, GEN D, GEN T, GEN pe, GEN p, long e)
   x = ZpXQX_liftroot(D,x,T,p,e);
   y2 = FpEll_y2_from_Fqx(a4,a6,x,T,pe);
   y = gequal0(FpX_red(y2,pe)) ? gen_0 : ZpXQ_sqrtnlift(y2,gen_2,y,T,p,e);
-  return gerepilecopy(av,mkvec2(x,y));
+  return gc_GEN(av,mkvec2(x,y));
 }
 
 GEN
@@ -1416,7 +1416,7 @@ EllWithTorsBasis(ulong N, GEN T, GEN pe, GEN p, long e, GEN Badj, long ExactDeg)
     gel(M,i) = gel(B,4);
   }
   M = liftint(chinese1(M));
-  return gerepilecopy(av,mkvecn(5,E,P,Q,z,M));
+  return gc_GEN(av,mkvecn(5,E,P,Q,z,M));
 }
 
 GEN
@@ -1473,7 +1473,7 @@ Ell_l1(GEN EN, GEN a4, GEN P, GEN T, GEN pe, GEN p, long e)
   c = Ell_l1_c(EN,a4,P,o-1,T,pe,p,e);
   c = ZX_Z_mul(c,utoi(g));
   c = FpX_red(c,pe);
-  return gerepileupto(av,c);
+  return gc_upto(av,c);
 }
 
 GEN
@@ -1512,7 +1512,7 @@ Ell_l1_worker(GEN EN, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e)
     P[1] = x;
     gel(L1y,x) = Ell_l1(EN,a4,P,T,pe,p,e);
   }
-  return gerepileupto(av,L1y);
+  return gc_upto(av,L1y);
 }
 
 GEN
@@ -1586,7 +1586,7 @@ EllMl1(GEN a4, ulong N, GEN P, GEN Q, ulong m, GEN T, GEN pe, GEN p, long e)
       gel(Ml1,workid) = done;
   }
   mt_queue_end(&pt);
-  return gerepileupto(av,Ml1);
+  return gc_upto(av,Ml1);
 }
 
 GEN
@@ -1625,7 +1625,7 @@ GetMl1(GEN G, GEN T, GEN p, long e, GEN zNpref_pows, GEN Badj, long ExactDeg)
   gel(M,1)[1] = a; gel(M,2)[1] = b;
   gel(M,1)[2] = c; gel(M,2)[2] = d;
   PtsFrob = CongGp_Frob_perm(G,M,itou(p));
-  return gerepilecopy(av,mkvecn(4,gel(E,1),Ml1,PtsFrob,zN));
+  return gc_GEN(av,mkvecn(4,gel(E,1),Ml1,PtsFrob,zN));
 }
 
 /* Divisors */
@@ -1740,7 +1740,7 @@ MRRsubspace(GEN Mqexps, GEN D, GEN B, GEN T, GEN pe, GEN p, long e)
     }
   }
   K = matkerpadic(K,T,pe,p,e);
-  return gerepileupto(av,K);
+  return gc_upto(av,K);
 }
 
 /* permutations */
@@ -1828,7 +1828,7 @@ Perms_orbits_ind(GEN S)
   setlg(Orbs,nOrbs+1);
   setlg(SOrbs,nOrbs+1);
   setlg(lOrbs,nOrbs+1);
-  return gerepilecopy(av,mkvec3(Orbs,SOrbs,lOrbs));
+  return gc_GEN(av,mkvec3(Orbs,SOrbs,lOrbs));
 }
 
 GEN
@@ -1869,7 +1869,7 @@ SubPerms_from_orbits_sup(ulong N, GEN Orbs, GEN SOrbs, GEN lOrbs, GEN I, ulong M
   setlg(Sub,m+1);
   for(i=1;i<nS;i++)
     setlg(gel(SubS,i),m+1);
-  return gerepilecopy(av,mkvec2(Sub,SubS));
+  return gc_GEN(av,mkvec2(Sub,SubS));
 }
 
 GEN
@@ -1910,7 +1910,7 @@ SubPerms_inf(GEN S, ulong M)
     Sub = SubPerms_from_orbits_sup(N,Orbs,SOrbs,lOrbs,I,m);
     if(lg(gel(Sub,1))>M) break;
   }
-  return gerepileupto(av,Sub);
+  return gc_upto(av,Sub);
 }
 
 /* qexp */
@@ -1961,7 +1961,7 @@ E1qexp(GEN v, ulong N, GEN zpows, ulong B, GEN T, GEN pe, GEN p, long e)
     }
   }
 
-  return gerepilecopy(av,E);
+  return gc_GEN(av,E);
 }
 
 GEN
@@ -1995,7 +1995,7 @@ TrE2qexp(GEN vw, ulong N, GEN TH, GEN M, ulong w, GEN zpows, ulong B, GEN T, GEN
     }
   }
 
-  return gerepilecopy(av,E);
+  return gc_GEN(av,E);
 }
 
 /* ModJac */
@@ -2035,7 +2035,7 @@ M2_worker(GEN vw, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe)
       Cs = ZX_add(Cs,ZX_mul(RgM_Coef_mod(Ml1,vM),RgM_Coef_mod(Ml1,wM)));
     }
     Cs = Fq_red(Cs,T,pe);
-    gel(C,s) = gerepileupto(avs,Cs);
+    gel(C,s) = gc_upto(avs,Cs);
   }
   return C;
 }
@@ -2065,7 +2065,7 @@ M2mat(GEN M2gens, GEN Ml1, GEN Gbar, GEN cosets, GEN T, GEN pe, GEN U0)
   mt_queue_end(&pt);
   if(U0 && !gequal1(U0))
     M2 = FqM_mul(M2,U0,T,pe);
-  return gerepilecopy(av,M2);
+  return gc_GEN(av,M2);
 }
 
 GEN
@@ -2083,7 +2083,7 @@ FqCSer_mul(GEN A, GEN B, ulong n, GEN T, GEN p)
     for(i=0;i<k;i++)
       Ck = ZX_add(Ck,ZX_mul(gel(A,i+1),gel(B,k+1-i)));
     Ck = Fq_red(Ck,T,p);
-    gel(C,k+1) = gerepileupto(av,Ck);
+    gel(C,k+1) = gc_upto(av,Ck);
   }
   return C;
 }
@@ -2100,7 +2100,7 @@ M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe)
   pageV2  = cgetg(d,t_MAT);
   for(j=1;j<d;j++)
     gel(pageV2,j) = FqCSer_mul(gel(pageV1,gel(V2gens,j)[1]),gel(pageV1,gel(V2gens,j)[2]),sprec,T,pe);
-  return gerepileupto(av,pageV2);
+  return gc_upto(av,pageV2);
 }
 
 static GEN
@@ -2146,15 +2146,15 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   gel(J,8) = pe = powis(p,e);
   gel(J,9) = ZpXQ_FrobMat(T,p,e,pe);
   if(zN)
-	{
-		zN = ZpXQ_sqrtnlift(pol_1(varn(T)),utoi(N),zN,T,p,e);
+  {
+    zN = ZpXQ_sqrtnlift(pol_1(varn(T)),utoi(N),zN,T,p,e);
     zNpows = Get_zNpows(zN,N,T,pe);
-	}
+  }
   gel(J,11) = V = cgetg(6,t_VEC);
   gel(J,12) = KV = cgetg(6,t_VEC);
   gel(J,14) = SV = cgetg(6,t_VEC);
-	for(i=1;i<=5;i++)
-		gel(V,i) = gel(KV,i) = gel(SV,i) = gen_0; /* Placeholders */
+  for(i=1;i<=5;i++)
+    gel(V,i) = gel(KV,i) = gel(SV,i) = gen_0; /* Placeholders */
   /* Get data about cong gp */
   Gdata = CongGp_data(N,label);
   gel(Jextra,1) = Gdata;
@@ -2393,9 +2393,9 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   if(DEBUGLEVEL) printf("Out of pruning, nZ=%lu vs %lu\n",nPts-1,5*d0+1);
   gel(V,1) = V1;
   /* Forms of weight 4 */
-	gel(Jextra,5) = cgetg(4,t_VEC);
-	for(i=1;i<4;i++)
-		gmael(Jextra,5,i) = gen_0;
+  gel(Jextra,5) = cgetg(4,t_VEC);
+  for(i=1;i<4;i++)
+    gmael(Jextra,5,i) = gen_0;
   if(e>1)
   {
     d = 2*d0+1-g;
@@ -2406,7 +2406,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   }
   gmael(Jextra,5,1) = V2gens;
   gel(V,2) = V2;
-	gel(SV,2) = ZpXQM_lsect_data(V2,T,pe,p,e);
+  gel(SV,2) = ZpXQM_lsect_data(V2,T,pe,p,e);
   if(GammaH)
   {
     if(DEBUGLEVEL) printf("modpicinit: q-exp of forms of weight 4\n");
@@ -2466,33 +2466,33 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   /* Forms of weight >=6 */
   d = 3*d0+1-g;
   if(DEBUGLEVEL) printf("modpicinit: M6(G)(-3C0), dim %lu\n",d);
-	if(ExtraSV)
-	{	
-  	V3 = DivAdd1(V1,V2,d,T,pe,p,d0,0,1); // TODO tune excess=d0
-		gmael(Jextra,5,2) = gel(V3,2);
-		gel(V,3) = V3 = gel(V3,1);
-		d = 4*d0+1-g;
-  	if(DEBUGLEVEL) printf("modpicinit: M8(G)(-3C0), dim %lu\n",d);
-		V4 = DivAdd1(V1,V3,d,T,pe,p,d0,0,1); // TODO tune excess=d0
+  if(ExtraSV)
+  {
+    V3 = DivAdd1(V1,V2,d,T,pe,p,d0,0,1); // TODO tune excess=d0
+    gmael(Jextra,5,2) = gel(V3,2);
+    gel(V,3) = V3 = gel(V3,1);
+    d = 4*d0+1-g;
+    if(DEBUGLEVEL) printf("modpicinit: M8(G)(-3C0), dim %lu\n",d);
+    V4 = DivAdd1(V1,V3,d,T,pe,p,d0,0,1); // TODO tune excess=d0
     gmael(Jextra,5,3) = gel(V4,2);
     gel(V,4) = gel(V4,1);
-		// TODO parallelise
-  	if(DEBUGLEVEL) printf("modpicinit: Section matrices (TODO parallelise)\n");
-		for(i=1;i<=4;i++)
-		{
-			if(i==2) continue;
-			gel(SV,i) = ZpXQM_lsect_data(gel(V,i),T,pe,p,e);
-		}
-	}
-	else
-	{
-		if(e>1)
-			gel(V,3) = V3 = DivAdd(V2,V1,d,T,pe,p,d0,0);
-	}
+    // TODO parallelise
+    if(DEBUGLEVEL) printf("modpicinit: Section matrices (TODO parallelise)\n");
+    for(i=1;i<=4;i++)
+    {
+      if(i==2) continue;
+      gel(SV,i) = ZpXQM_lsect_data(gel(V,i),T,pe,p,e);
+    }
+  }
+  else
+  {
+    if(e>1)
+      gel(V,3) = V3 = DivAdd(V2,V1,d,T,pe,p,d0,0);
+  }
   /* Finish constructing J */
   gel(J,7) = ie;
   if(DEBUGLEVEL) printf("modpicinit: Computing equation matrices\n");
-	gel(KV,4) = gel(KV,5) = gen_0;
+  gel(KV,4) = gel(KV,5) = gen_0;
   worker = strtofunction("_mateqnpadic");
   params = cgetg(6,t_VEC);
   gel(params,2) = T;
@@ -2515,7 +2515,7 @@ ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, i
   gel(J,13) = DivMul(gel(V1,1),V1,T,pe);
   gel(J,17) = PtsFrob;
   gel(J,18) = UseTp ? mkvec(mkvec2(PtsDiamp,gen_0)) : cgetg(1,t_VEC);
-  return gerepilecopy(av,J);
+  return gc_GEN(av,J);
 }
 
 GEN
@@ -2575,7 +2575,7 @@ ModPicRand(GEN J, GEN randseed)
   M2 = M2mat(M2gens,gel(E,2),CongGpData_Gbar(Gdata),CongGpData_cosets(Gdata),T,pe,U0);
   M4 = ModPic_M2M4(M2,M4gens,T,pe);
   M4 = vconcat(M4,JgetV(J,2));
-  return gerepileupto(av,PicRand0(J,randseed,M4));
+  return gc_upto(av,PicRand0(J,randseed,M4));
 }
 
 /* Push points and divisors */
@@ -2583,42 +2583,42 @@ ModPicRand(GEN J, GEN randseed)
 GEN
 ModCrvRandPt(GEN J) //TODO for DEBUG
 {
-	pari_sp av = avma;
-	GEN T,p,Jextra,Gdata,zNpows,E,z,P;
+  pari_sp av = avma;
+  GEN T,p,Jextra,Gdata,zNpows,E,z,P;
   long m;
   JgetTp(J,&T,&p);
   Jextra = JgetModData(J);
   Gdata = gel(Jextra,1);
   zNpows = gel(Jextra,2);
-	E = EllWithTorsBasis(CongGpData_N(Gdata),T,p,p,1,NULL,0);
+  E = EllWithTorsBasis(CongGpData_N(Gdata),T,p,p,1,NULL,0);
   if(E==NULL) /* Could not find E, and giving up? */
     return gc_const(av,gen_0);
-	z = gel(E,4);
-	for(m=1;;m++)
+  z = gel(E,4);
+  for(m=1;;m++)
     if(ZX_is0mod(ZX_sub(z,gel(zNpows,m)),p)) break;
-	P = cgetg(7,t_VEC);
-	gel(P,1) = gen_0;
-	gel(P,2) = scalarpol(gmael(E,1,1),varn(T));
-	gel(P,3) = scalarpol(gmael(E,1,2),varn(T));
-	gel(P,4) = gel(E,2);
-	gel(P,5) = gel(E,3);
-	gel(P,6) = stoi(m);
-	return gerepilecopy(av,P);
+  P = cgetg(7,t_VEC);
+  gel(P,1) = gen_0;
+  gel(P,2) = scalarpol(gmael(E,1,1),varn(T));
+  gel(P,3) = scalarpol(gmael(E,1,2),varn(T));
+  gel(P,4) = gel(E,2);
+  gel(P,5) = gel(E,3);
+  gel(P,6) = stoi(m);
+  return gc_GEN(av,P);
 }
 
 GEN
 Zq_ellj(GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 {
-	pari_sp av = avma;
-	GEN a3,b2,D,j;
-	b2 = Fq_sqr(b,T,pe);
-	b2 = gmulgu(b2,27);
-	a3 = Fq_mul(a,Fq_sqr(a,T,pe),T,pe);
-	a3 = gmulgu(a3,4);
-	D = gadd(a3,b2);
-	a3 = gmulgu(a3,1728);
-	j = ZpXQ_div(a3,D,T,pe,p,e);
-	return gerepileupto(av,j);
+  pari_sp av = avma;
+  GEN a3,b2,D,j;
+  b2 = Fq_sqr(b,T,pe);
+  b2 = gmulgu(b2,27);
+  a3 = Fq_mul(a,Fq_sqr(a,T,pe),T,pe);
+  a3 = gmulgu(a3,4);
+  D = gadd(a3,b2);
+  a3 = gmulgu(a3,1728);
+  j = ZpXQ_div(a3,D,T,pe,p,e);
+  return gc_upto(av,j);
 }
 
 /* TODO Newton iteration */
@@ -2626,48 +2626,48 @@ Zq_ellj(GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 GEN
 Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
 {
-	pari_sp av = avma;
-	GEN j,ja,jb,z,za,zb,pv;
-	long v,va,vb;
-	if(typ(a)==t_INT) a = scalarpol(a,varn(T));
-	if(typ(b)==t_INT) b = scalarpol(b,varn(T));
-	for(;;)
-	{
-		j = Zq_ellj(a,b,T,pe,p,e);
-		z = FqX_eval(minj,j,T,pe);
-		if(gequal0(z))
-		{
-			z = mkvec3(a,b,j);
-			return gerepilecopy(av,z);
-		}
-		v = gvaluation(z,p);
-		pv = powis(p,v);
-		ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
-		za = FqX_eval(minj,ja,T,pe);
-		za = gsub(za,z);
-		va = gvaluation(za,p);
-		if(v>=va)
-		{
-			pv = powis(p,va);
-			za = gdiv(za,pv);
-			z = gdiv(z,pv);
-			a = gsub(a,gmul(ZpXQ_div(z,za,T,pe,p,e),p));
-		}
-		else
-		{
-			jb = Zq_ellj(a,gadd(b,p),T,pe,p,e);
-    	zb = FqX_eval(minj,jb,T,pe);
-    	zb = gsub(zb,z);
-    	vb = gvaluation(zb,p);
-			if(v<vb)
-				pari_err(e_MISC,"Unable to deform elliptic curve to satisisfy minpoly(j)");
-			pv = powis(p,vb);
-			zb = gdiv(zb,pv);
+  pari_sp av = avma;
+  GEN j,ja,jb,z,za,zb,pv;
+  long v,va,vb;
+  if(typ(a)==t_INT) a = scalarpol(a,varn(T));
+  if(typ(b)==t_INT) b = scalarpol(b,varn(T));
+  for(;;)
+  {
+    j = Zq_ellj(a,b,T,pe,p,e);
+    z = FqX_eval(minj,j,T,pe);
+    if(gequal0(z))
+    {
+      z = mkvec3(a,b,j);
+      return gc_GEN(av,z);
+    }
+    v = gvaluation(z,p);
+    pv = powis(p,v);
+    ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
+    za = FqX_eval(minj,ja,T,pe);
+    za = gsub(za,z);
+    va = gvaluation(za,p);
+    if(v>=va)
+    {
+      pv = powis(p,va);
+      za = gdiv(za,pv);
+      z = gdiv(z,pv);
+      a = gsub(a,gmul(ZpXQ_div(z,za,T,pe,p,e),p));
+    }
+    else
+    {
+      jb = Zq_ellj(a,gadd(b,p),T,pe,p,e);
+      zb = FqX_eval(minj,jb,T,pe);
+      zb = gsub(zb,z);
+      vb = gvaluation(zb,p);
+      if(v<vb)
+        pari_err(e_MISC,"Unable to deform elliptic curve to satisisfy minpoly(j)");
+      pv = powis(p,vb);
+      zb = gdiv(zb,pv);
       z = gdiv(z,pv);
       b = gsub(b,gmul(ZpXQ_div(z,zb,T,pe,p,e),p));
-		}
-	}
-	return NULL;
+    }
+  }
+  return NULL;
 }
 
 static GEN
@@ -2694,66 +2694,66 @@ ModCrvPtEval1(GEN J, GEN P)
     m = 1;
     if(DEBUGLEVEL>=3) printf("PtX1: defaulting to m=1\n");
   }
-	minj = gel(P,1);
-	if(minj && !gequal0(minj))
-	{
-		E = Fqell_deform_minj(minj,gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
-		a = gel(E,1); b = gel(E,2);
-	}
-	else
-	{
-		a = gel(P,2); b = gel(P,3);
-	}
-	D = FpXQ_elldivpol(a,b,N,T,pe);
-	Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
-	P = ZqE_LiftTorsPt(a,b,gel(P,4),D,T,pe,p,e);
+  minj = gel(P,1);
+  if(minj && !gequal0(minj))
+  {
+    E = Fqell_deform_minj(minj,gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
+    a = gel(E,1); b = gel(E,2);
+  }
+  else
+  {
+    a = gel(P,2); b = gel(P,3);
+  }
+  D = FpXQ_elldivpol(a,b,N,T,pe);
+  Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
+  P = ZqE_LiftTorsPt(a,b,gel(P,4),D,T,pe,p,e);
   Ml1 = EllMl1(a,N,P,Q,m,T,pe,p,e);
   MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe,U0);
   /*if(!gequal1(U0))
     MP2 = FqM_mul(MP2,U0,T,pe);*/
-	MP2 = RgM1_to_RgV_shallow(MP2);
-  return gerepilecopy(av,MP2);
+  MP2 = RgM1_to_RgV_shallow(MP2);
+  return gc_GEN(av,MP2);
 }
 
 static GEN
 ModPic_MulForms(GEN A, GEN B, GEN I, GEN T, GEN pe)
 {
-	GEN C,Ii;
-	ulong n,i;
-	n = lg(I);
-	C = cgetg(n,t_VEC);
-	for(i=1;i<n;i++)
-	{
-		Ii = gel(I,i);
-		gel(C,i) = Fq_mul(gel(A,Ii[1]),gel(B,Ii[2]),T,pe);
-	}
-	return C;
+  GEN C,Ii;
+  ulong n,i;
+  n = lg(I);
+  C = cgetg(n,t_VEC);
+  for(i=1;i<n;i++)
+  {
+    Ii = gel(I,i);
+    gel(C,i) = Fq_mul(gel(A,Ii[1]),gel(B,Ii[2]),T,pe);
+  }
+  return C;
 }
 
 GEN
 ModCrvPtEvalUpTo(GEN J, GEN P, ulong n)
 {
-	GEN res,ev1,T,pe,inds;
-	ulong i;
-	if(n>4)
-		pari_err_IMPL("n>4");
-	T = JgetT(J); pe = Jgetpe(J); inds = gel(JgetModData(J),5);
-	res = cgetg(n+1,t_VEC);
-	ev1 = gel(res,1) = ModCrvPtEval1(J,P);
-	for(i=1;i<n;i++)
-		gel(res,i+1) = ModPic_MulForms(ev1,gel(res,i),gel(inds,i),T,pe);
-	return res;
+  GEN res,ev1,T,pe,inds;
+  ulong i;
+  if(n>4)
+    pari_err_IMPL("n>4");
+  T = JgetT(J); pe = Jgetpe(J); inds = gel(JgetModData(J),5);
+  res = cgetg(n+1,t_VEC);
+  ev1 = gel(res,1) = ModCrvPtEval1(J,P);
+  for(i=1;i<n;i++)
+    gel(res,i+1) = ModPic_MulForms(ev1,gel(res,i),gel(inds,i),T,pe);
+  return res;
 }
 
 GEN
 ModCrvPtEvalForm(GEN J, GEN f, GEN P, ulong n)
 {
-	pari_sp av = avma;
-	GEN T,pe,MP,cf;
-	T = JgetT(J); pe = Jgetpe(J);
-	MP = ModCrvPtEvalUpTo(J,P,n);
-	cf = FqC_lsect_apply(JgetSV(J,n),f,T,pe);
-	return gerepileupto(av,FqV_FqC_mul(gel(MP,n),cf,T,pe));
+  pari_sp av = avma;
+  GEN T,pe,MP,cf;
+  T = JgetT(J); pe = Jgetpe(J);
+  MP = ModCrvPtEvalUpTo(J,P,n);
+  cf = FqC_lsect_apply(JgetSV(J,n),f,T,pe);
+  return gc_upto(av,FqV_FqC_mul(gel(MP,n),cf,T,pe));
 }
 
 static GEN
@@ -2779,7 +2779,7 @@ ModPicPushPt(GEN J, GEN P, GEN Pad)
   VP = FqM_mul(V2,matkerpadic(MP4,T,pe,p,e),T,pe); /* Subspace vanishing on V2 */
   WP = DivAdd0(VP,Pad,3*d0+1-g,T,pe,p,0,0);
   WP = DivSub(V2,WP,KV2,d0+1-g,T,p,e,pe,2);
-  return gerepileupto(av,WP);
+  return gc_upto(av,WP);
 }
 
 GEN
@@ -2805,91 +2805,91 @@ ModPicPushDiv(GEN J, GEN D)
   for(i=1;i<n;i++)
     gel(WPD,i) = ModPicPushPt(J,gcoeff(D,i,1),Pad);
   WD = PicLC(J,nD,WPD);
-  return gerepileupto(av,WD);
+  return gc_upto(av,WD);
 }
 
 long
 ModCrvPtEqVal(GEN J, GEN P, GEN Q)
 {
-	pari_sp av = avma;
-	GEN MP,MQ,u,T,pe,p;
-	long e,n,i,j;
-	JgetTpe(J,&T,&pe,&p,&e);
-	MP = ModCrvPtEval1(J,P);
-	MQ = ModCrvPtEval1(J,Q);
-	n = lg(MP)-1;
+  pari_sp av = avma;
+  GEN MP,MQ,u,T,pe,p;
+  long e,n,i,j;
+  JgetTpe(J,&T,&pe,&p,&e);
+  MP = ModCrvPtEval1(J,P);
+  MQ = ModCrvPtEval1(J,Q);
+  n = lg(MP)-1;
   for(j=1;gequal0(FpX_red(gel(MP,j),p));j++){}
-	if(gequal0(FpX_red(gel(MQ,j),p)))
-		return gc_long(av,0);
-	u = gel(MP,j);
-	u = ZpXQ_inv(u,T,p,e);
-	for(i=1;i<=n;i++)
-		gel(MP,i) = i==j? NULL : Fq_mul(gel(MP,i),u,T,pe);
-	u = gel(MQ,j);
+  if(gequal0(FpX_red(gel(MQ,j),p)))
+    return gc_long(av,0);
+  u = gel(MP,j);
+  u = ZpXQ_inv(u,T,p,e);
+  for(i=1;i<=n;i++)
+    gel(MP,i) = i==j? NULL : Fq_mul(gel(MP,i),u,T,pe);
+  u = gel(MQ,j);
   u = ZpXQ_inv(u,T,p,e);
   for(i=1;i<=n;i++)
     gel(MQ,i) = i==j? gen_0 : FpX_sub(Fq_mul(gel(MQ,i),u,T,pe),gel(MP,i),pe);
-	if(gequal0(MQ))
-		return gc_long(av,e);
-	return gc_long(av,gvaluation(MQ,p));
+  if(gequal0(MQ))
+    return gc_long(av,e);
+  return gc_long(av,gvaluation(MQ,p));
 }
 
 GEN
 ModCrvParamInit(GEN J, GEN P)
 {
-	pari_sp av = avma;
-	GEN T,pe,p,p2,MP,Q,MQ,fP,fQ,f;
-	ulong i,j,n;
-	long e;
-	JgetTpe(J,&T,&pe,&p,&e);
-	p2 = sqri(p);
-	MP = ModCrvPtEval1(J,P);
-	n = lg(MP)-1;
-	for(;;)
-	{
-		j = random_Fl(n)+1;
-		if(gequal0(FpX_red(gel(MP,j),p)))
-			continue;
-		i = random_Fl(n)+1;
-		fP = ZpXQ_div(gel(MP,i),gel(MP,j),T,pe,p,e);
-		Q = cgetg(6,t_VEC);
-		gel(Q,1) = NULL;
-		gel(Q,2) = gadd(gel(P,2),ZX_Z_mul(random_Fq(T,p),p));
-		gel(Q,3) = gadd(gel(P,3),ZX_Z_mul(random_Fq(T,p),p));
-		gel(Q,4) = gel(P,4); gel(Q,5) = gel(P,5);
-		MQ = ModCrvPtEval1(J,Q);
-		fQ = ZpXQ_div(gel(MQ,i),gel(MQ,j),T,pe,p,e);
-		fQ = ZX_sub(fQ,fP);
-		if(!gequal0(FpX_red(fQ,p2)))
-		{
-			f = cgetg(3,t_VEC);
-			gel(f,1) = mkvecsmall2(i,j);
-			gel(f,2) = gcopy(fP);
-			return gerepileupto(av,f);
-		}
-	}
-	return NULL;
+  pari_sp av = avma;
+  GEN T,pe,p,p2,MP,Q,MQ,fP,fQ,f;
+  ulong i,j,n;
+  long e;
+  JgetTpe(J,&T,&pe,&p,&e);
+  p2 = sqri(p);
+  MP = ModCrvPtEval1(J,P);
+  n = lg(MP)-1;
+  for(;;)
+  {
+    j = random_Fl(n)+1;
+    if(gequal0(FpX_red(gel(MP,j),p)))
+      continue;
+    i = random_Fl(n)+1;
+    fP = ZpXQ_div(gel(MP,i),gel(MP,j),T,pe,p,e);
+    Q = cgetg(6,t_VEC);
+    gel(Q,1) = NULL;
+    gel(Q,2) = gadd(gel(P,2),ZX_Z_mul(random_Fq(T,p),p));
+    gel(Q,3) = gadd(gel(P,3),ZX_Z_mul(random_Fq(T,p),p));
+    gel(Q,4) = gel(P,4); gel(Q,5) = gel(P,5);
+    MQ = ModCrvPtEval1(J,Q);
+    fQ = ZpXQ_div(gel(MQ,i),gel(MQ,j),T,pe,p,e);
+    fQ = ZX_sub(fQ,fP);
+    if(!gequal0(FpX_red(fQ,p2)))
+    {
+      f = cgetg(3,t_VEC);
+      gel(f,1) = mkvecsmall2(i,j);
+      gel(f,2) = gcopy(fP);
+      return gc_upto(av,f);
+    }
+  }
+  return NULL;
 }
 
 GEN
 ModCrvParam(GEN J, GEN f, GEN P, long centre)
 {
-	pari_sp av = avma;
-	GEN T,pe,p,MP,d,n;
-	long e;
-	JgetTpe(J,&T,&pe,&p,&e);
-	MP = ModCrvPtEval1(J,P);
-	d = gel(MP,gel(f,1)[2]);
-	if(ZX_is0mod(d,p))
-	{
-		set_avma(av);
-		return mkoo();
-	}
-	n = gel(MP,gel(f,1)[1]);
-	n = ZpXQ_div(n,d,T,pe,p,e);
-	if(centre)
-		n = FpX_sub(n,gel(f,2),pe);
-	return gerepileupto(av,n);
+  pari_sp av = avma;
+  GEN T,pe,p,MP,d,n;
+  long e;
+  JgetTpe(J,&T,&pe,&p,&e);
+  MP = ModCrvPtEval1(J,P);
+  d = gel(MP,gel(f,1)[2]);
+  if(ZX_is0mod(d,p))
+  {
+    set_avma(av);
+    return mkoo();
+  }
+  n = gel(MP,gel(f,1)[1]);
+  n = ZpXQ_div(n,d,T,pe,p,e);
+  if(centre)
+    n = FpX_sub(n,gel(f,2),pe);
+  return gc_upto(av,n);
 }
 
 GEN
@@ -2899,15 +2899,15 @@ gpModCrvParam(GEN J, GEN f, GEN P)
 static GEN
 ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
 { /* Returns s1 in V2, s2 in V3, V2(-D2), where (s2/s1) = P2-P1+D2 */
-	GEN T,pe,p,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sV2,V3DD1,MV3DD1P2,s2,V5DD1D2,V2P2D2,V3P2D2,WD2;
-	ulong i,j,nV2,d0,g;
-	long e;
-	JgetTpe(J,&T,&pe,&p,&e);
-	Jgetgd0(J,&g,&d0);
-	V1 = JgetV(J,1);
-	V2 = JgetV(J,2); nV2 = lg(V2);
-	SV3 = JgetSV(J,3);
-	K = cgetg(nV2,t_MAT);
+  GEN T,pe,p,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sV2,V3DD1,MV3DD1P2,s2,V5DD1D2,V2P2D2,V3P2D2,WD2;
+  ulong i,j,nV2,d0,g;
+  long e;
+  JgetTpe(J,&T,&pe,&p,&e);
+  Jgetgd0(J,&g,&d0);
+  V1 = JgetV(J,1);
+  V2 = JgetV(J,2); nV2 = lg(V2);
+  SV3 = JgetSV(J,3);
+  K = cgetg(nV2,t_MAT);
   for(j=1;j<nV2;j++)
   {
     gel(K,j) = cgetg(d0,t_COL);
@@ -2915,78 +2915,78 @@ ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
       gcoeff(K,i,j) = gcoeff(V2,ID[i],j);
   }
   K = matkerpadic(K,T,pe,p,e); /* V2(-D) = V2*K */
-	V2D = FqM_mul(V2,K,T,pe);
-	MV2DP1 = FqV_FqM_mul(gel(MallP1,2),K,T,pe); /* Values of V2(-D) at P1 */
-	if(ZXV_is0mod(MV2DP1,p)) /* Does P1 meet D ? */
-	{
-		printf("P1 meets D\n");
-	  return NULL;
+  V2D = FqM_mul(V2,K,T,pe);
+  MV2DP1 = FqV_FqM_mul(gel(MallP1,2),K,T,pe); /* Values of V2(-D) at P1 */
+  if(ZXV_is0mod(MV2DP1,p)) /* Does P1 meet D ? */
+  {
+    printf("P1 meets D\n");
+    return NULL;
   }
-	s1 = FqM_FqC_mul(V2D,ZqLinForm_randsol(MV2DP1,T,pe,p,e),T,pe); /* Random elt in V2(-D-P1) */
-	/* (s1) = P1+D+D1 */
+  s1 = FqM_FqC_mul(V2D,ZqLinForm_randsol(MV2DP1,T,pe,p,e),T,pe); /* Random elt in V2(-D-P1) */
+  /* (s1) = P1+D+D1 */
 
-	V1P1 = FqM_mul(V1,ZqLinForm_ker(gel(MallP1,1),T,pe,p,e),T,pe); /* V1(-P1) */
-	V1P2 = FqM_mul(V1,ZqLinForm_ker(gel(MallP2,1),T,pe,p,e),T,pe); /* V1(-P2) */
+  V1P1 = FqM_mul(V1,ZqLinForm_ker(gel(MallP1,1),T,pe,p,e),T,pe); /* V1(-P1) */
+  V1P2 = FqM_mul(V1,ZqLinForm_ker(gel(MallP2,1),T,pe,p,e),T,pe); /* V1(-P2) */
 
-	sV2 = DivMul(s1,V2,T,pe);
-	V3DD1 = DivSub(V1P1,sV2,JgetKV(J,3),d0+2-g,T,p,e,pe,2); /* V3(-D-D1) */
-	MV3DD1P2 = FqM_lsect_apply(SV3,V3DD1,T,pe); /* Identify coords // basis of V3 */
-	MV3DD1P2 = FqV_FqM_mul(gel(MallP2,3),MV3DD1P2,T,pe); /* Values at P2 */
-	if(ZXV_is0mod(MV3DD1P2,p)) /* Does P2 meet D+D1 ? */
+  sV2 = DivMul(s1,V2,T,pe);
+  V3DD1 = DivSub(V1P1,sV2,JgetKV(J,3),d0+2-g,T,p,e,pe,2); /* V3(-D-D1) */
+  MV3DD1P2 = FqM_lsect_apply(SV3,V3DD1,T,pe); /* Identify coords // basis of V3 */
+  MV3DD1P2 = FqV_FqM_mul(gel(MallP2,3),MV3DD1P2,T,pe); /* Values at P2 */
+  if(ZXV_is0mod(MV3DD1P2,p)) /* Does P2 meet D+D1 ? */
   {
     printf("P2 meets D+D1\n");
     return NULL;
   }
-	s2 = FqM_FqC_mul(V3DD1,ZqLinForm_randsol(MV3DD1P2,T,pe,p,e),T,pe); /* Random elt in V3(-D-D1-P2) */
-	/* (s2) = P2+D+D1+D2 */
-	V5DD1D2 = DivMul(s2,V2,T,pe); /* V5(-P2-D-D1-D2) */
-	V2P2D2 = DivSub(V3DD1,V5DD1D2,JgetKV(J,2),d0-g,T,p,e,pe,2); /* V2(-P2-D2) */
-	V3P2D2 = DivAdd(V2P2D2,V1,2*d0-g,T,pe,p,0,0); /* V3(-P2-D2), TODO excess */
-	WD2 = DivSub(V1P2,V3P2D2,JgetKV(J,2),d0+1-g,T,p,e,pe,2); /* V2(-D2). D2 = (s2)-(s1)+P1-P2. */
-	return mkvec3(s1,s2,WD2);
+  s2 = FqM_FqC_mul(V3DD1,ZqLinForm_randsol(MV3DD1P2,T,pe,p,e),T,pe); /* Random elt in V3(-D-D1-P2) */
+  /* (s2) = P2+D+D1+D2 */
+  V5DD1D2 = DivMul(s2,V2,T,pe); /* V5(-P2-D-D1-D2) */
+  V2P2D2 = DivSub(V3DD1,V5DD1D2,JgetKV(J,2),d0-g,T,p,e,pe,2); /* V2(-P2-D2) */
+  V3P2D2 = DivAdd(V2P2D2,V1,2*d0-g,T,pe,p,0,0); /* V3(-P2-D2), TODO excess */
+  WD2 = DivSub(V1P2,V3P2D2,JgetKV(J,2),d0+1-g,T,p,e,pe,2); /* V2(-D2). D2 = (s2)-(s1)+P1-P2. */
+  return mkvec3(s1,s2,WD2);
 }
 
 static GEN
 ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GEN MallP1, GEN MallP2, ulong nattempts)
 { /* Finds (x,y) in Ker (Vl*Vr -> V5, (x,y) |-> x*u+y*v) such that x,y do not vanish at P1,P2.
-	Returns (y/x)(P1-P2). */
-	pari_sp av = avma;
-	ulong nl,nr,n,i,j;
-	long e;
-	GEN T,pe,p,K,x,y,xy,xP1,xP2,yP1,yP2;
-	JgetTpe(J,&T,&pe,&p,&e);
-	nl = lg(Vl)-1; nr = lg(Vr)-1;
-	n = nl+nr;
-	K = cgetg(n+1,t_MAT);
-	for(i=1;i<=nl;i++)
-		gel(K,i) = PicFnMul(gel(Vl,i),u,T,pe);
-	for(i=1;i<=nr;i++)
-		gel(K,nl+i) = PicFnMul(gel(Vr,i),v,T,pe);
-	K = matkerpadic(K,T,pe,p,e);
-	/*printf("Dim ker: %ld\n",lg(K)-1);
-	if(!gequal0(FqM_mul(M,K,T,pe)))
-		pari_err(e_MISC,"Bad ker!!!");*/
-	x = cgetg(nl+1,t_COL);
-	y = cgetg(nr+1,t_COL);
-	for(j=1;j<=nattempts;j++)
-	{
-		//printf("Attempt %lu\n",j);
-		xy = RandVec_padic(K,T,p,pe);
-		for(i=1;i<=nl;i++)
-			gel(x,i) = gel(xy,i);
-		xP1 = FqV_FqC_mul(gel(MallP1,l),x,T,pe);
-		if(ZX_is0mod(xP1,p))
-		{
-			printf("x(P1)=0\n");
-			continue;
-		}
-		xP2 = FqV_FqC_mul(gel(MallP2,l),x,T,pe);
+  Returns (y/x)(P1-P2). */
+  pari_sp av = avma;
+  ulong nl,nr,n,i,j;
+  long e;
+  GEN T,pe,p,K,x,y,xy,xP1,xP2,yP1,yP2;
+  JgetTpe(J,&T,&pe,&p,&e);
+  nl = lg(Vl)-1; nr = lg(Vr)-1;
+  n = nl+nr;
+  K = cgetg(n+1,t_MAT);
+  for(i=1;i<=nl;i++)
+    gel(K,i) = PicFnMul(gel(Vl,i),u,T,pe);
+  for(i=1;i<=nr;i++)
+    gel(K,nl+i) = PicFnMul(gel(Vr,i),v,T,pe);
+  K = matkerpadic(K,T,pe,p,e);
+  /*printf("Dim ker: %ld\n",lg(K)-1);
+  if(!gequal0(FqM_mul(M,K,T,pe)))
+    pari_err(e_MISC,"Bad ker!!!");*/
+  x = cgetg(nl+1,t_COL);
+  y = cgetg(nr+1,t_COL);
+  for(j=1;j<=nattempts;j++)
+  {
+    //printf("Attempt %lu\n",j);
+    xy = RandVec_padic(K,T,p,pe);
+    for(i=1;i<=nl;i++)
+      gel(x,i) = gel(xy,i);
+    xP1 = FqV_FqC_mul(gel(MallP1,l),x,T,pe);
+    if(ZX_is0mod(xP1,p))
+    {
+      printf("x(P1)=0\n");
+      continue;
+    }
+    xP2 = FqV_FqC_mul(gel(MallP2,l),x,T,pe);
     if(ZX_is0mod(xP2,p))
     {
       printf("x(P2)=0\n");
       continue;
     }
-		for(i=1;i<=nr;i++)
+    for(i=1;i<=nr;i++)
       gel(y,i) = gel(xy,nl+i);
     yP1 = FqV_FqC_mul(gel(MallP1,r),y,T,pe);
     if(ZX_is0mod(yP1,p))
@@ -3000,181 +3000,181 @@ ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GE
       printf("y(P2)=0\n");
       continue;
     }
-		else
-		{
-			yP1 = Fq_mul(yP1,xP2,T,pe); /* y(P1)*x(P2) */
-			yP2 = Fq_mul(yP2,xP1,T,pe); /* y(P2)*x(P1) */
-			return gerepileupto(av,ZpXQ_div(yP1,yP2,T,pe,p,e)); /* (y(P1)*x(P2))/(y(P2)*x(P1)) = y(P1-P2)*x(P2-P1) = (y/x)(P1-P2). */
-		}
-	}
-	printf("Run out of attempts\n");
-	return NULL;
+    else
+    {
+      yP1 = Fq_mul(yP1,xP2,T,pe); /* y(P1)*x(P2) */
+      yP2 = Fq_mul(yP2,xP1,T,pe); /* y(P2)*x(P1) */
+      return gc_upto(av,ZpXQ_div(yP1,yP2,T,pe,p,e)); /* (y(P1)*x(P2))/(y(P2)*x(P1)) = y(P1-P2)*x(P2-P1) = (y/x)(P1-P2). */
+    }
+  }
+  printf("Run out of attempts\n");
+  return NULL;
 }
 
 static GEN
 ModPoincarePush_u0(GEN J, GEN MP1, GEN MP2)
 { /* Selects random u0 in V1. Returns [u0,u0(P1)/u0(P2)]. */
-	GEN V1,T,pe,p,c,uP1,uP2,res;
-	long n,i,e;
-	JgetTpe(J,&T,&pe,&p,&e);
-	V1 = JgetV(J,1);
-	n = lg(V1);
-	c = cgetg(n,t_COL);
-	for(;;)
-	{
-		for(i=1;i<n;i++)
-			gel(c,i) = random_Fq(T,p);
-		uP1 = FqV_FqC_mul(MP1,c,T,pe);
-		if(ZX_is0mod(uP1,p))
-			continue;
-		uP2 = FqV_FqC_mul(MP2,c,T,pe);
+  GEN V1,T,pe,p,c,uP1,uP2,res;
+  long n,i,e;
+  JgetTpe(J,&T,&pe,&p,&e);
+  V1 = JgetV(J,1);
+  n = lg(V1);
+  c = cgetg(n,t_COL);
+  for(;;)
+  {
+    for(i=1;i<n;i++)
+      gel(c,i) = random_Fq(T,p);
+    uP1 = FqV_FqC_mul(MP1,c,T,pe);
+    if(ZX_is0mod(uP1,p))
+      continue;
+    uP2 = FqV_FqC_mul(MP2,c,T,pe);
     if(ZX_is0mod(uP2,p))
       continue;
-		else
-		{
-			res = cgetg(3,t_VEC);
-			gel(res,1) = FqM_FqC_mul(V1,c,T,pe);
-			gel(res,2) = ZpXQ_div(uP1,uP2,T,pe,p,e);
-			return res;
-		}
-	}
-	return NULL;
+    else
+    {
+      res = cgetg(3,t_VEC);
+      gel(res,1) = FqM_FqC_mul(V1,c,T,pe);
+      gel(res,2) = ZpXQ_div(uP1,uP2,T,pe,p,e);
+      return res;
+    }
+  }
+  return NULL;
 }
 
 /*GEN
 GetVn_minusP(GEN J, GEN P, ulong n)
 {
-	GEN T,pe,p,MP,VP,ev;
-	long e,m,i;
-	JgetTpe(J,&T,&pe,&p,&e);
-	MP = ModCrvPtEvalUpTo(J,P,n);
-	MP = gel(MP,n);
-	if(gequal0(FpXV_red(MP,p))) pari_err(e_MISC,"ALL Vn vanishes at P");
-	VP = ZqLinForm_ker(MP,T,pe,p,e);
-	VP = FqM_mul(JgetV(J,n),VP,T,pe);
-	m = lg(VP);
-	ev = cgetg(m,t_VEC);
-	for(i=1;i<m;i++)
-		gel(ev,i) = ModCrvPtEvalForm(J,gel(VP,i),P,n);
-	if(!gequal0(ev)) pari_err(e_MISC,"Error in VminusP");
-	return VP;
+  GEN T,pe,p,MP,VP,ev;
+  long e,m,i;
+  JgetTpe(J,&T,&pe,&p,&e);
+  MP = ModCrvPtEvalUpTo(J,P,n);
+  MP = gel(MP,n);
+  if(gequal0(FpXV_red(MP,p))) pari_err(e_MISC,"ALL Vn vanishes at P");
+  VP = ZqLinForm_ker(MP,T,pe,p,e);
+  VP = FqM_mul(JgetV(J,n),VP,T,pe);
+  m = lg(VP);
+  ev = cgetg(m,t_VEC);
+  for(i=1;i<m;i++)
+    gel(ev,i) = ModCrvPtEvalForm(J,gel(VP,i),P,n);
+  if(!gequal0(ev)) pari_err(e_MISC,"Error in VminusP");
+  return VP;
 }
 
 void
 CheckStep1(GEN J, GEN P1, GEN P2, GEN WD, GEN s1, GEN s2)
 {
-	pari_sp av = avma;
-	GEN T,pe,p,V1P2,V2P1,LHS,RHS;
-	long e;
-	ulong g,d0;
-	JgetTpe(J,&T,&pe,&p,&e);
-	Jgetgd0(J,&g,&d0);
-	V1P2 = GetVn_minusP(J,P2,1);
-	V2P1 = GetVn_minusP(J,P1,2);
-	LHS = DivAdd(WD,V1P2,2*d0-g,T,pe,p,0,0);
-	LHS = DivMul(s1,LHS,T,pe);
-	RHS = DivMul(s2,V2P1,T,pe);
-	LHS = matechelonpadic(LHS,T,pe,p,e);
-	RHS = matechelonpadic(RHS,T,pe,p,e);
-	if(!gequal(LHS,RHS)) pari_err(e_MISC,"Error in Step 1");
-	printf("Step 1 looks OK\n");
-	set_avma(av);
-	return;
+  pari_sp av = avma;
+  GEN T,pe,p,V1P2,V2P1,LHS,RHS;
+  long e;
+  ulong g,d0;
+  JgetTpe(J,&T,&pe,&p,&e);
+  Jgetgd0(J,&g,&d0);
+  V1P2 = GetVn_minusP(J,P2,1);
+  V2P1 = GetVn_minusP(J,P1,2);
+  LHS = DivAdd(WD,V1P2,2*d0-g,T,pe,p,0,0);
+  LHS = DivMul(s1,LHS,T,pe);
+  RHS = DivMul(s2,V2P1,T,pe);
+  LHS = matechelonpadic(LHS,T,pe,p,e);
+  RHS = matechelonpadic(RHS,T,pe,p,e);
+  if(!gequal(LHS,RHS)) pari_err(e_MISC,"Error in Step 1");
+  printf("Step 1 looks OK\n");
+  set_avma(av);
+  return;
 }*/
 
 GEN
 ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
 {
-	pari_sp av = avma, av1;
-	GEN J,V,V1,V2,V3,V4,m0,n0,M0,T,pe,p,MallP1,MallP2,MallQ1,MallQ2,ID,X,s1,s2,WD,u1,u2,WE,u0,u0P,f,f1,f2,tQ1,tQ2,v,phi,psi;
-	long e,ti,tj;
-	ulong d0,nZ;
+  pari_sp av = avma, av1;
+  GEN J,V,V1,V2,V3,V4,m0,n0,M0,T,pe,p,MallP1,MallP2,MallQ1,MallQ2,ID,X,s1,s2,WD,u1,u2,WE,u0,u0P,f,f1,f2,tQ1,tQ2,v,phi,psi;
+  long e,ti,tj;
+  ulong d0,nZ;
 
-	J = gel(PJ,1);
-	m0 = gmael(PJ,2,1); n0 = gmael(PJ,2,2); M0 = gmael(PJ,2,3);
-	JgetTpe(J,&T,&pe,&p,&e);
-	d0 = Jgetd0(J); nZ = JgetnZ(J);
-	V = JgetV_all(J); V1 = gel(V,1); V2 = gel(V,2); V3 = gel(V,3); V4 = gel(V,4);
+  J = gel(PJ,1);
+  m0 = gmael(PJ,2,1); n0 = gmael(PJ,2,2); M0 = gmael(PJ,2,3);
+  JgetTpe(J,&T,&pe,&p,&e);
+  d0 = Jgetd0(J); nZ = JgetnZ(J);
+  V = JgetV_all(J); V1 = gel(V,1); V2 = gel(V,2); V3 = gel(V,3); V4 = gel(V,4);
 
-	MallP1 = ModCrvPtEvalUpTo(J,P1,4);
-	MallP2 = ModCrvPtEvalUpTo(J,P2,4);
-	MallQ1 = ModCrvPtEvalUpTo(J,Q1,2);
-	MallQ2 = ModCrvPtEvalUpTo(J,Q2,3);
-	av1 = avma;
-	for(;;)
-	{
-		//printf("New attempt\n");
-		set_avma(av1);
-		ID = rand_subset(nZ,d0-1);
+  MallP1 = ModCrvPtEvalUpTo(J,P1,4);
+  MallP2 = ModCrvPtEvalUpTo(J,P2,4);
+  MallQ1 = ModCrvPtEvalUpTo(J,Q1,2);
+  MallQ2 = ModCrvPtEvalUpTo(J,Q2,3);
+  av1 = avma;
+  for(;;)
+  {
+    //printf("New attempt\n");
+    set_avma(av1);
+    ID = rand_subset(nZ,d0-1);
 
-		X = ModPoincarePush_1(J,MallP1,MallP2,ID);
-		if(X==NULL)
-		{
-			printf("WD failed\n");
-			continue;
-		}
-		s1 = gel(X,1); s2 = gel(X,2); WD = gel(X,3);
+    X = ModPoincarePush_1(J,MallP1,MallP2,ID);
+    if(X==NULL)
+    {
+      printf("WD failed\n");
+      continue;
+    }
+    s1 = gel(X,1); s2 = gel(X,2); WD = gel(X,3);
 
-		X = ModPoincarePush_1(J,MallQ1,MallQ2,ID);
-		if(X==NULL)
+    X = ModPoincarePush_1(J,MallQ1,MallQ2,ID);
+    if(X==NULL)
     {
       printf("WE failed\n");
       continue;
     }
     u1 = gel(X,1); u2 = gel(X,2); WE = gel(X,3);
 
-		u0 = ModPoincarePush_u0(J,gel(MallP1,1),gel(MallP2,1));
-		if(u0==NULL)
-		{
-			printf("Unable to find u0\n");
-			continue;
-		}
-		u0P = gel(u0,2); u0 = gel(u0,1);
-		s1 = PicFnMul(s1,m0,T,pe);
-		f = PicNorm2(J,s1,s2,WE,DivMul(u0,V1,T,pe),3); /* (s1*m0/s2)(E-(u0)) */
-		if(f==NULL)
-		{
-			printf("Unable to evaluate f(E-u0)\n");
-			continue;
-		}
-		X = PicNorm2(J,n0,u0,WD,M0,1);
-		if(X==NULL)
-		{
-			printf("Unable to evaluate (n0/u0)(D-D0)\n");
-			continue;
-		}
-		f = Fq_mul(f,X,T,pe);
+    u0 = ModPoincarePush_u0(J,gel(MallP1,1),gel(MallP2,1));
+    if(u0==NULL)
+    {
+      printf("Unable to find u0\n");
+      continue;
+    }
+    u0P = gel(u0,2); u0 = gel(u0,1);
+    s1 = PicFnMul(s1,m0,T,pe);
+    f = PicNorm2(J,s1,s2,WE,DivMul(u0,V1,T,pe),3); /* (s1*m0/s2)(E-(u0)) */
+    if(f==NULL)
+    {
+      printf("Unable to evaluate f(E-u0)\n");
+      continue;
+    }
+    X = PicNorm2(J,n0,u0,WD,M0,1);
+    if(X==NULL)
+    {
+      printf("Unable to evaluate (n0/u0)(D-D0)\n");
+      continue;
+    }
+    f = Fq_mul(f,X,T,pe);
 
-		ti = gel(t,1)[1]; tj = gel(t,1)[2];
-		f1 = gel(V1,ti); f2 = gel(V1,tj);
-		tQ1 = ZpXQ_div(gmael(MallQ1,1,ti),gmael(MallQ1,1,tj),T,pe,p,e);
-		tQ2 = ZpXQ_div(gmael(MallQ2,1,ti),gmael(MallQ2,1,tj),T,pe,p,e);
+    ti = gel(t,1)[1]; tj = gel(t,1)[2];
+    f1 = gel(V1,ti); f2 = gel(V1,tj);
+    tQ1 = ZpXQ_div(gmael(MallQ1,1,ti),gmael(MallQ1,1,tj),T,pe,p,e);
+    tQ2 = ZpXQ_div(gmael(MallQ2,1,ti),gmael(MallQ2,1,tj),T,pe,p,e);
 
-		v = FqC_Fq_mul(f2,tQ1,T,pe);
-		v = FpXC_sub(f1,v,pe); /* f1 - t(Q1)*f2 */
-		phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MallP1,MallP2,10);
-		if(phi==NULL)
-		{
-			printf("phi failed\n");
-			continue;
-		}
+    v = FqC_Fq_mul(f2,tQ1,T,pe);
+    v = FpXC_sub(f1,v,pe); /* f1 - t(Q1)*f2 */
+    phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MallP1,MallP2,10);
+    if(phi==NULL)
+    {
+      printf("phi failed\n");
+      continue;
+    }
 
-		v = FqC_Fq_mul(f2,tQ2,T,pe);
+    v = FqC_Fq_mul(f2,tQ2,T,pe);
     v = FpXC_sub(f1,v,pe); /* f1 - t(Q2)*f2 */
-		psi = ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MallP2,MallP1,10);
-		if(psi==NULL)
+    psi = ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MallP2,MallP1,10);
+    if(psi==NULL)
     {
       printf("psi failed\n");
       continue;
     }
 
-		f = Fq_mul(f,u0P,T,pe);
-		f = Fq_mul(f,phi,T,pe);
-		f = Fq_mul(f,psi,T,pe);
-		X = mkvec3(WD,WE,f);
-		return gerepilecopy(av,X);
-	}
-	return NULL;
+    f = Fq_mul(f,u0P,T,pe);
+    f = Fq_mul(f,phi,T,pe);
+    f = Fq_mul(f,psi,T,pe);
+    X = mkvec3(WD,WE,f);
+    return gc_GEN(av,X);
+  }
+  return NULL;
 }
 
 /* Hecke Tp */
@@ -3197,7 +3197,7 @@ PicTp(GEN J, GEN W, GEN l)
   }
   W2 = PicMul(J,W2,p,2);
   W3 = PicAdd(J,W1,W2);
-  return gerepileupto(av,W3);
+  return gc_upto(av,W3);
 }
 
 /* mfgalrep */
@@ -3261,7 +3261,7 @@ mfyt(GEN pf, GEN qf, GEN l, GEN coefs)
     if(V[i]==0) continue;
     break;
   }
-  return gerepilecopy(av,mkvec2(gel(Y,i),gel(T,i)));
+  return gc_GEN(av,mkvec2(gel(Y,i),gel(T,i)));
 }
 
 GEN
@@ -3401,7 +3401,7 @@ mfgalrep_bestp(GEN f, GEN l, GEN coefs, GEN prange, long UseTp)
   gel(res1,1) = gcopy(ilN);
   gel(res1,2) = gcopy(H);
   gel(res,2) = i1==2 ? gcopy(listp) : lexsort(listp);
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 long
@@ -3615,7 +3615,7 @@ PicTors_TpEigen(GEN J, GEN l, GEN ap, GEN epsp, GEN chi)
           gel(B,1) = EBT;
           gel(B,2) = FrobMat;
           gel(B,3) = mkvec(DiamMat);
-          return gerepilecopy(av,B);
+          return gc_GEN(av,B);
         }
         if(++iFrob==dB) break;
       }
@@ -3704,5 +3704,5 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     else R = PicTorsGalRep(J,l,chi,0);
     nwatch++;
   } while(R==NULL);
-  return gerepileupto(av,R);
+  return gc_upto(av,R);
 }

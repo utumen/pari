@@ -154,7 +154,7 @@ AlgContent(GEN a, long e)
   l = lg(vfa);
   for(i=1;i<l;i++)
     gel(vfa,i) = ground(gdiv(gel(vfa,i),E));
-  return gerepileupto(av,factorback(fa));
+  return gc_upto(av,factorback(fa));
 }
 
 static int
@@ -182,7 +182,7 @@ RelMinPoly(GEN X, long x, long a)
   {
     av = avma;
     U = deg1pol(gen_1,gneg(X),x);
-    return gerepileupto(av,U);
+    return gc_upto(av,U);
   }
 }
 
@@ -192,7 +192,7 @@ ExtApply(GEN X, long a, GEN aB)
   pari_sp av = avma;
   X = lift0(X,a);
   X = gsubst(X,a,aB);
-  return gerepileupto(av,X);
+  return gc_upto(av,X);
 }
 
 int
@@ -253,22 +253,22 @@ RootRed(GEN F, GEN K)
       z = cgetg(3,t_VEC);
       gel(z,1) = gcopy(F);
       gel(z,2) = gmodulo(gmodulo(pol_x(varn(F)),p),F);
-      return gerepileupto(av,z);
+      return gc_upto(av,z);
     case FIELD_Q:
       if(d<=PLNCRV_MAXREDBEST)
       {
         z = d<=PLNCRV_MAXREDABS ? polredabs0(F,nf_ORIG|nf_PARTIALFACT) : polredbest(F,1);
-        return gerepileupto(av,z);
+        return gc_upto(av,z);
       }
     case FIELD_NF:
       T = get_nfpol(Kdata,&nf);
       if(d*degpol(T)<=PLNCRV_MAXREDBEST)
-        return gerepileupto(av,rnfpolredbest(nf,F,1));
+        return gc_upto(av,rnfpolredbest(nf,F,1));
   }
   z = cgetg(3,t_VEC);
   gel(z,1) = gcopy(F);
   gel(z,2) = gmodulo(pol_x(varn(F)),F);
-  return gerepileupto(av,z);
+  return gc_upto(av,z);
 }
 
 /* Factorisation */
@@ -294,7 +294,7 @@ factor_other(GEN f, long x)
   }
   setlg(gel(fa,1),j);
   setlg(gel(fa,2),j);
-  return gerepilecopy(av,fa);
+  return gc_GEN(av,fa);
 }
 
 GEN
@@ -323,13 +323,13 @@ nffactor_denom(GEN A, GEN F)
   long a;
   c = gel(A,lg(A)-1);
   if(gequal1(c))
-    return gerepilecopy(av,gel(nffactor(A,F),1));
+    return gc_GEN(av,gel(nffactor(A,F),1));
   a = gvar(A);
   B = RgX_rescale(A,c);
   B = gdiv(B,c);
   fa = gel(nffactor(B,F),1);
   fa = gsubst(lift0(fa,a),a,gmodulo(deg1pol(c,gen_0,a),A));
-  return gerepileupto(av,fa);
+  return gc_upto(av,fa);
 }
 
 GEN
@@ -337,7 +337,7 @@ AlgFactor_Q(GEN A, GEN F)
 {
   pari_sp av = avma;
   if(A) return nffactor_denom(A,F);
-  return gerepilecopy(av,gel(factor(F),1));
+  return gc_GEN(av,gel(factor(F),1));
 }
 
 GEN
@@ -346,7 +346,7 @@ AlgFactor_Fp(GEN p, GEN A, GEN F)
   pari_sp av = avma;
   F = liftall(F);
   A = liftall(A);
-  return gerepilecopy(av,gel(A?FpXQX_factor(F,A,p):FpX_factor(F,p),1));
+  return gc_GEN(av,gel(A?FpXQX_factor(F,A,p):FpX_factor(F,p),1));
 }
 
 static GEN
@@ -406,12 +406,12 @@ AlgFactor_nf(GEN K, GEN A, GEN F, long vx)
       f = RgX_normalize(f);
       gel(fa,i) = f;
     }
-    return gerepilecopy(av,fa);
+    return gc_GEN(av,fa);
   }
   else
   {
     fa = K ? nffactor(K,F) : factor_other(F,vx);
-    return gerepilecopy(av,gel(fa,1));
+    return gc_GEN(av,gel(fa,1));
   }
 }
 
@@ -525,7 +525,7 @@ AlgFactor_Fq(GEN Fqelt, GEN B, GEN F)
     setvarn(gel(res,i),x);
   }
   delete_var();
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -591,7 +591,7 @@ AlgExtend_Q(GEN A, long a, GEN f)
     else
     {
       if(A)
-      {  
+      {
         eq = rnfequation2(A,fi);
         B = gel(eq,1);
         aB = gel(eq,2);
@@ -628,7 +628,7 @@ AlgExtend_Q(GEN A, long a, GEN f)
     }
     gel(res,i) = mkvec3(B,r,aB);
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -718,7 +718,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F, long vx)
     }
     delete_var();
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -792,7 +792,7 @@ AlgExtend_Fp(GEN p, GEN A, long a, GEN F)
       }
     }
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 static GEN
@@ -814,7 +814,7 @@ AlgExtend_Fq_1(GEN Fqelt, GEN B, GEN F, long t, long X)
     gel(res,1) = gcopy(B);
     gel(res,2) = gcopy(xt);
     gel(res,3) = gmodulo(pol_x(varn(B)),B);
-    return gerepileupto(av,res);
+    return gc_upto(av,res);
   }
   p = FF_p(Fqelt); A = FF_mod(Fqelt);
   a = varn(A); b = varn(B);
@@ -846,7 +846,7 @@ AlgExtend_Fq_1(GEN Fqelt, GEN B, GEN F, long t, long X)
       gel(res,1) = T1 = gcopy(gel(faT,i));
       gel(res,2) = xt1 = gmodulo(xt,T1);
       gel(res,3) = bt1 = gmodulo(bt,T1);
-      return gerepileupto(av,res);
+      return gc_upto(av,res);
     }
   }
   pari_err_BUG("AlgExt_Fq");
@@ -889,7 +889,7 @@ AlgExtend_Fq(GEN Fqelt, GEN B, long b, GEN F)
         gmael(res,i,2) = gmodulo(pol_x(b),fi);
       }
     }
-    return gerepilecopy(av,res);
+    return gc_GEN(av,res);
   }
   fa = AlgFactor_Fq(Fqelt,B,F);
   n = lg(fa);
@@ -898,7 +898,7 @@ AlgExtend_Fq(GEN Fqelt, GEN B, long b, GEN F)
   for(i=1;i<n;i++)
     gel(res,i) = AlgExtend_Fq_1(Fqelt,B,gel(fa,i),x,X);
   delete_var();
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN AlgExtend(GEN K, GEN A, long a, GEN f, long vx)
@@ -1151,7 +1151,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
     }
   }
   setlg(branches,nB);
-  return gerepilecopy(av,branches);
+  return gc_GEN(av,branches);
 }
 
 static void
@@ -1230,14 +1230,14 @@ BranchExpand(GEN B, ulong e)
   if(gequal0(s))
     s = zeroser(t,e);
   else
-  {  
+  {
     w = RgX_val(s);
     s = RgX_to_ser_i(s,e-w+2,w,0);
   }
   PQ = cgetg(3,t_VEC);
   gel(PQ,1) = gsubst(P,y,s);
   gel(PQ,2) = gsubst(Q,y,s);
-  return gerepileupto(av,PQ);
+  return gc_upto(av,PQ);
 }
 
 static GEN
@@ -1295,7 +1295,7 @@ BranchOrigin(GEN B)
     gel(org,2) = polcoef_i(gel(Be,2),v,t);
     gel(org,3) = gen_0;
   }
-  return gerepilecopy(av,PtSimplify_shallow(org));
+  return gc_GEN(av,PtSimplify_shallow(org));
 }
 
 GEN
@@ -1363,7 +1363,7 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
       gel(BU,i) = b;
     }
   }
-  return gerepilecopy(av,BU);
+  return gc_GEN(av,BU);
 }
 
 GEN
@@ -1443,7 +1443,7 @@ RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
   {
     printf("Out of M\n");
     ev = gsubst(gsubst(f,y,Y),x,X);
-    return gerepileupto(av,ev);
+    return gc_upto(av,ev);
   }
   ev = gen_0;
   for(i=0;i<=dx;i++)
@@ -1453,7 +1453,7 @@ RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
     for(j=0;j<=dy;j++)
       ev = gadd(ev,gmul(polcoef(c,j,y),gmael(M,i+1,j+1)));
   }
-  return gerepileupto(av,ev);
+  return gc_upto(av,ev);
 }
 
 static GEN
@@ -1575,7 +1575,7 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
     else
       break;
   }
-  return gerepilecopy(av,Fx);
+  return gc_GEN(av,Fx);
 }
 
 /* TODO debug */
@@ -1630,7 +1630,7 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN deriv, lo
   F = FnsBranchSers(B,F,den,e,pprec,diff,deriv,x,y,t);
   v = gval(F,t);
   prec = pprec ? *pprec : serprec(F,t); /* If precision target, truncate */
-  return gerepilecopy(av,Sers2Mat(F,v,prec,BranchGetDeg(B),t,a));
+  return gc_GEN(av,Sers2Mat(F,v,prec,BranchGetDeg(B),t,a));
 }
 
 GEN
@@ -1693,7 +1693,7 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
     }
   }
   L = mkvec2(L,den);
-  return gerepilecopy(av,L);
+  return gc_GEN(av,L);
 }
 
 GEN
@@ -1717,7 +1717,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
     gel(OC,1) = gpowers(y1,dy-1);
     gel(OC,2) = pol_1(x);
     gel(OC,3) = matid(dy);
-    return gerepileupto(av,OC);
+    return gc_upto(av,OC);
   }
   args = cgetg(9,t_VEC);
   gel(args,1) = y1;
@@ -1761,7 +1761,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
     gel(OC,1) = gpowers(y1,dy-1);
     gel(OC,2) = pol_1(x);
     gel(OC,3) = matid(dy);
-    return gerepileupto(av,OC);
+    return gc_upto(av,OC);
   }
   if(nB==2)
   {
@@ -1812,7 +1812,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
   }
   M = gmul(ginv(M),dens);
   OC = mkvec3(OC,dens,M);
-  return gerepilecopy(av,OC);
+  return gc_GEN(av,OC);
 }
 
 /* Differentials */
@@ -1862,7 +1862,7 @@ Branch_PolarMat_diff_old(GEN B, GEN D, GEN den, long m, long x, long y, long t, 
   }
   v = gval(Dx,t);
   M = Sers2Mat(Dx,v,me,d,t,a);
-  return gerepilecopy(av,M);
+  return gc_GEN(av,M);
 }
 
 static GEN
@@ -1908,7 +1908,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
     W = RgV_RgM_mul(W,P);
     if(nW==1) break;
   }
-  return gerepileupto(av,W);
+  return gc_upto(av,W);
 }
 
 /* CrvInit */
@@ -2080,7 +2080,7 @@ Crv_oo_reg(GEN f, GEN K, ulong d, long x, long y, long a)
       gel(res,m++) = P;
   }
   setlg(res,m);
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 /* Format Crv: [f,K,[x,y,t,a],Branches,indices_sing_branches,OC,W1,deg,reg_oo] */
@@ -2195,7 +2195,7 @@ CrvInit(GEN f, long t, long a, GEN K)
   gel(C,8) = utoi(d);
   if(DEBUGLEVEL>3) printf("CrvInit: Degree %lu\n",d);
   gel(C,9) = Crv_oo_reg(f,K,d,x,y,a);
-  return gerepilecopy(av,C);
+  return gc_GEN(av,C);
 }
 
 GEN
@@ -2711,7 +2711,7 @@ Crv_x010(GEN f)
     return mkoo();
   }
   a0 = polcoef(polcoef(f,0,x),d-1,y);
-  return gerepileupto(av,gdiv(gneg(a0),a1));
+  return gc_upto(av,gdiv(gneg(a0),a1));
 }
 
 void
@@ -2810,7 +2810,7 @@ PtUx(GEN f, GEN P, long x, long a)
   }
   else
     xP = gel(P,1);
-  return gerepileupto(av,RelMinPoly(xP,x,a));
+  return gc_upto(av,RelMinPoly(xP,x,a));
 }
 
 int
@@ -3053,7 +3053,7 @@ DivZerosPoles(GEN D)
   setlg(gel(D1,2),i1);
   setlg(gel(D2,1),i2);
   setlg(gel(D2,2),i2);
-  return gerepilecopy(av,mkvec2(D1,D2));
+  return gc_GEN(av,mkvec2(D1,D2));
 }
 
 static void
@@ -3100,7 +3100,7 @@ famatD_reduce(GEN C, GEN D)
     }
   }
   famatD_remove0(R,m);
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 GEN
@@ -3109,7 +3109,7 @@ famatD_add(GEN C, GEN D1, GEN D2)
   pari_sp av = avma;
   GEN D;
   D = vconcat(Div2Mat(D1),Div2Mat(D2));
-  return gerepileupto(av,famatD_reduce(C,D));
+  return gc_upto(av,famatD_reduce(C,D));
 }
 
 GEN
@@ -3120,7 +3120,7 @@ famatD_sub(GEN C, GEN D1, GEN D2)
   D = Div2MatCopy(D2);
   gel(D,2) = gneg(gel(D,2));
   D = vconcat(Div2Mat(D1),D);
-  return gerepileupto(av,famatD_reduce(C,D));
+  return gc_upto(av,famatD_reduce(C,D));
 }
 
 GEN
@@ -3134,7 +3134,7 @@ famatD_shift(GEN D, GEN s)
   l = lg(N);
   for(i=1;i<l;i++)
     gel(N,i) = addii(gel(N,i),s);
-  return gerepilecopy(av,D1);
+  return gc_GEN(av,D1);
 }
 
 GEN
@@ -3169,7 +3169,7 @@ famatD_sup(GEN C, GEN D1, GEN D2)
   }
   setlg(gel(D,1),m);
   setlg(gel(D,2),m);
-  return gerepilecopy(av,D);
+  return gc_GEN(av,D);
 }
 
 int
@@ -3501,9 +3501,9 @@ CrvRR(GEN C, GEN D, long flag)
     L = vec_Q_primpart(L);
   den = RgX_mul(den,OCden);
   if(flag)
-    return gerepilecopy(av,mkvec2(L,den));
+    return gc_GEN(av,mkvec2(L,den));
   L = RgXYV_RgX_div(L,den,x,y,dy);
-  return gerepileupto(av,L);
+  return gc_upto(av,L);
 }
 
 /* Divisors of functions and of forms */
@@ -3525,7 +3525,7 @@ FnNormalise(GEN C, GEN f)
   eqn = gsubst(CrvGetEqn(C),x,T);
   f1 = gmodulo(f1,eqn);
   f1 = gsubst(gel(f1,2),t,pol_x(x));
-  return gerepileupto(av,f1);
+  return gc_upto(av,f1);
 }
 
 static GEN
@@ -3551,7 +3551,7 @@ FnOnOC(GEN C, GEN f)
   F = RgM_RgC_mul(OCM,F);
   if(fden)
     F = gdiv(F,fden);
-  return gerepileupto(av,F);
+  return gc_upto(av,F);
 }
 
 GEN
@@ -3590,7 +3590,7 @@ CrvFnEval(GEN C, GEN f, GEN B)
       if(gequal0(dx))
       {
         if(v<0)
-          return gerepileupto(av,mkoo());
+          return gc_upto(av,mkoo());
         else continue; /* dx not accurate enough to decide */
       }
     }
@@ -3599,11 +3599,11 @@ CrvFnEval(GEN C, GEN f, GEN B)
     if(gequal0(nx))
       continue; /* O(t^nonpositive) */
     if(v<0)
-      return gerepileupto(av,mkoo());
+      return gc_upto(av,mkoo());
     res = gel(nx,2); /* Constant term */
     if(d)
       res = gdiv(res,gel(dx,2));
-    return gerepileupto(av,res);
+    return gc_upto(av,res);
   }
   return NULL;
 }
@@ -3835,7 +3835,7 @@ FnDiv2(GEN C, GEN f, long print)
   }
   if(print)
     DivPrint(C,D,print);
-  return gerepilecopy(av,D);
+  return gc_GEN(av,D);
 }
 
 GEN
@@ -3920,7 +3920,7 @@ FnDiv(GEN C, GEN f, long print)
   }
   if(print)
     DivPrint(C,D,print);
-  return gerepilecopy(av,D);
+  return gc_GEN(av,D);
 }
 
 GEN
@@ -3964,7 +3964,7 @@ dxDiv(GEN C, long print)
     setlg(gel(D,j),n);
   if(print)
     DivPrint(C,D,print);
-  return gerepilecopy(av,D);
+  return gc_GEN(av,D);
 }
 
 GEN
@@ -3981,7 +3981,7 @@ DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
   D = famatD_add(C,D,dxdiv);
   if(print)
     DivPrint(C,D,print);
-  return gerepileupto(av,D);
+  return gc_upto(av,D);
 }
 
 static GEN
@@ -4072,7 +4072,7 @@ DiffResidueVal(GEN C, GEN w, GEN den, GEN P, long* val)
         v = gval(we,t);
         *val = v>0?0:v;
       }
-      return gerepilecopy(av,polcoef(we,-1,t));
+      return gc_GEN(av,polcoef(we,-1,t));
     }
     e -= p;
   }
@@ -4085,7 +4085,7 @@ DiffResidue(GEN C, GEN w, GEN P)
   GEN res;
   w = FnNormalise(C,w);
   res = DiffResidueVal(C,w,NULL,P,NULL);
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -4115,7 +4115,7 @@ DiffResidueDiv(GEN C, GEN w, long normalised, GEN places)
   }
   for(i=1;i<4;i++)
     setlg(gel(R,i),m);
-  return gerepilecopy(av,R);
+  return gc_GEN(av,R);
 }
 
 /* Reduction of a curve */
@@ -4160,7 +4160,7 @@ nfmodpr_rec(GEN K, GEN x, GEN P)
   GEN pr;
   pr = nfmodprinit(K,P);
   x = gcopy(x);
-  return gerepilecopy(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
+  return gc_GEN(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
 }
 
 GEN
@@ -4186,7 +4186,7 @@ CrvRed(GEN C, GEN P)
       return NULL;
   }
   Cp = CrvInit(f,t,a,Fq);
-  return gerepileupto(av,Cp);
+  return gc_upto(av,Cp);
 }
 
 /* Zeta functions */
@@ -4221,7 +4221,7 @@ ZetaFromPointCount(GEN N, ulong q)
     Qi = muliu(Qi,q);
     gel(L,g+2-i) = mulii(gel(L,g+2+i),Qi);
   }
-  return gerepilecopy(av,L);
+  return gc_GEN(av,L);
 }
 
 ulong
@@ -4243,7 +4243,7 @@ CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong q, ulong p, GEN u1, GEN s, ulong
   for(i=1;i<=r;i++)
   {
     u = Flxq_mul(u,s,T,p);
-    if(gc_needed(av1,3)) u = gerepileupto(av1,u);
+    if(gc_needed(av1,3)) u = gc_upto(av1,u);
     if(done[i])
       continue;
     m = 0;
@@ -4316,7 +4316,7 @@ CrvPtCount(GEN C, GEN deg)
     Z = glog(Z,0);
     for(d=dmin;d<=dmax;d++)
       gel(N,d-dmin+1) = gmul(polcoef(Z,d,0),utoi(d));
-    return gerepilecopy(av,N);
+    return gc_GEN(av,N);
   }
   f = CrvGetEqn(C);
   f0 = gel(f,2); /* f(x=0,y) */
@@ -4415,7 +4415,7 @@ CrvPtCount(GEN C, GEN deg)
           Nd = addiu(Nd,Flx_nbroots(FlxY_evalx(f,i,p),p));
         }
       }
-      gel(N,1) = gerepileupto(avd,Nd);
+      gel(N,1) = gc_upto(avd,Nd);
       continue;
     }
     /* Prepare Fq^d */
@@ -4454,9 +4454,9 @@ CrvPtCount(GEN C, GEN deg)
         Nd = addii(Nd,done);
     }
     mt_queue_end(&pt);
-    gel(N,d-dmin+1) = gerepileupto(avd,Nd);
+    gel(N,d-dmin+1) = gc_upto(avd,Nd);
   }
-  return gerepilecopy(av,N);
+  return gc_GEN(av,N);
 }
 
 GEN
@@ -4480,7 +4480,7 @@ CrvZeta(GEN C, GEN p, long frac)
     D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
     Z = gdiv(polrecip(Z),D);
   }
-  return gerepileupto(av,Z);
+  return gc_upto(av,Z);
 }
 
 GEN
@@ -4497,7 +4497,7 @@ CrvZeta_Basechange(GEN L, ulong d)
   L = polresultant0(L,M,x,0);
   setvarn(L,x);
   delete_var();
-  return gerepileupto(av,L);
+  return gc_upto(av,L);
 }
 
 GEN
@@ -4507,7 +4507,7 @@ Crvh(GEN C, GEN p)
   GEN L,h;
   L = CrvZeta(C,p,0);
   h = poleval(L,gen_1);
-  return gerepileupto(av,h);
+  return gc_upto(av,h);
 }
 
 /* Bound #Jtors over number fields */
@@ -4633,7 +4633,7 @@ CrvTorsBound_Q_Basechange(GEN C, GEN K, long effort)
       effort--;
     B = Bp;
   }
-  return gerepilecopy(av,B);
+  return gc_GEN(av,B);
 }
 
 static GEN
@@ -4717,7 +4717,7 @@ CrvTorsBound(GEN C, long effort, long skipconjs)
       pari_err_IMPL("Ground fields other than number fields");
       res = NULL;
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 /* Generators of Pic(C) */
@@ -4806,7 +4806,7 @@ CrvGenPlaces_worker(GEN f, ulong dy, GEN BadU, GEN T, ulong p, GEN TT, ulong q, 
     }
   }
   setlg(Pts,m);
-  gel(res,1) = gerepilecopy(av,Pts);
+  gel(res,1) = gc_GEN(av,Pts);
   gel(res,2) = utoi(n);
   return res;
   /* TODO avoid long copy */
@@ -4957,7 +4957,7 @@ CrvPicGenPlaces(GEN C)
         }
       }
       else
-      {  
+      {
         for(i=1;i<up;i++)
         {
           if(BadU && Flx_eval(BadU,i,up)==0)
@@ -5046,7 +5046,7 @@ CrvPicGenPlaces(GEN C)
       res = cgetg(3,t_VEC);
       gel(res,1) = N;
       gel(res,2) = Places;
-      return gerepilecopy(av,res);
+      return gc_GEN(av,res);
     }
   }
 }
@@ -5153,12 +5153,12 @@ CrvGetSunits(GEN C, GEN S, ulong dS, ulong t, GEN D1)
     {
       //printf("Got relation\n");
       if(D1)
-        return gerepilecopy(av,Df);
+        return gc_GEN(av,Df);
       gel(SU,m++) = Df;
     }
   }
   setlg(SU,m);
-  return gerepilecopy(av,SU);
+  return gc_GEN(av,SU);
 }
 
 GEN
@@ -5260,7 +5260,7 @@ CrvPicStruct(GEN C)
       for(i=1;i<nPts;i++)
         setlg(gel(U,i),n);
       gel(res,5) = U;
-      return gerepilecopy(av,res);
+      return gc_GEN(av,res);
     }
   }
 }
@@ -5284,7 +5284,7 @@ CrvPicWord(GEN C, GEN J, GEN X)
       R = ZM_ZC_mul(U,R);
       for(i=2;i<n;i++)
         gel(R,i) = gmodulo(gel(R,i),gel(D,i));
-      return gerepilecopy(av,R);
+      return gc_GEN(av,R);
     }
   }
   return NULL;
@@ -5305,7 +5305,7 @@ Fns1Rel(GEN F, GEN B, GEN vars)
     M = FnsBranchMat(B,F,NULL,e,NULL,0,NULL,vars[1],vars[2],vars[3],vars[4]);
     K = ker(M);
     if(lg(K)==2)
-      return gerepilecopy(av,gel(K,1));
+      return gc_GEN(av,gel(K,1));
     e += lg(K);
   }
   return NULL;
@@ -5329,7 +5329,7 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
     for(m=0,i=1;i<n;i++) /* Count fake relations */
       if(!gequal0(FnNormalise(C,gel(FK,i)))) m++;
   }
-  return gerepilecopy(av,K);
+  return gc_GEN(av,K);
 }
 
 static GEN
@@ -5368,7 +5368,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   M = Sers2Mat(F2,2*v,etg,BranchGetDeg(B),t,a);
   M = ker(M);
   M = gel(M,1);
-  return gerepilecopy(av,M);
+  return gc_GEN(av,M);
 }
 
 static GEN
@@ -5422,7 +5422,7 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
   M = Sers2Mat(F2,v,etg,dB,t,a);
   M = ker(M);
   M = gel(M,1);
-  return gerepileupto(av,RgV_RgC_mul(T,M));
+  return gc_upto(av,RgV_RgC_mul(T,M));
 }
 
 GEN
@@ -5440,7 +5440,7 @@ Crv0_conic(GEN C)
   F = cgetg(3,t_VEC);
   gel(F,1) = gdiv(gel(L,2),gel(L,1));
   gel(F,2) = gdiv(gel(L,3),gel(L,1));
-  gel(res,2) = F = gerepileupto(av,F);
+  gel(res,2) = F = gc_upto(av,F);
   gel(res,1) = Fns2QuadRel(C,F,2,1);
   return res;
 }
@@ -5509,7 +5509,7 @@ QfDiag1(GEN M)
     gel(B,i) = RgM_RgC_mul(vPerp,gel(B1,i));
     gel(D,i) = gel(D1,i);
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -5546,7 +5546,7 @@ QfDiag(GEN M)
     gel(B,i) = RgM_RgC_mul(S,gel(B1,i-k+1));
     gel(D,i) = gel(D1,i-k+1);
   }
-  return gerepilecopy(av,res);
+  return gc_GEN(av,res);
 }
 
 GEN
@@ -5609,7 +5609,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
     if(CrvK_is_Q(K))
     {
       P = Conic_easy(C,10);
-      if(P) return gerepilecopy(av,P);
+      if(P) return gc_GEN(av,P);
     }
     set_avma(av);
     MC = Conic2Mat(C);
@@ -5617,7 +5617,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
     if(lg(KC)>1)
     {
       printf("Singular conic\n");
-      return gerepilecopy(av,gel(KC,1));
+      return gc_GEN(av,gel(KC,1));
     }
     BD = QfDiag1(MC);
     B = gel(BD,1);
@@ -5629,7 +5629,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
       return NULL;
     }
     P = RgM_RgC_mul(B,P);
-    return gerepileupto(av,P);
+    return gc_upto(av,P);
   }
   /* Now C = [a,b,c] meaning ax^2+by^2+cz^2=0 */
   if(gequal0(gel(C,1)))
@@ -5659,7 +5659,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
         gel(P,1) = gdiv(gel(fa,2),gmul(gel(fa,3),den)); /* sqrt -d */
         gel(P,2) = gen_1;
         gel(P,3) = gen_0;
-        return gerepileupto(av,P);
+        return gc_upto(av,P);
       }
       /* -d is not a square -> norm eqn over K(sqrt -d) */
       if(tK==FIELD_Q)
@@ -5681,7 +5681,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
         gel(P,1) = gdiv(polcoef(N,0,vx),den);
         gel(P,2) = polcoef(N,1,vx);
         gel(P,3) = gcopy(gen_1);
-        return gerepileupto(av,P);
+        return gc_upto(av,P);
       }
       else
       {
@@ -5701,7 +5701,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
       gel(P,2) = Y;
       gel(P,3) = gcopy(gen_1);
       P = gmodulo(P,Kdata);
-      return gerepileupto(av,P);
+      return gc_upto(av,P);
     case FIELD_Fq:
       g = FF_primroot(Kdata,NULL);
       for(Y=g;;Y=FF_mul(Y,g))
@@ -5714,7 +5714,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
       gel(P,1) = FF_sqrt(x2);
       gel(P,2) = Y;
       gel(P,3) = gen_1;
-      return gerepilecopy(av,P);
+      return gc_GEN(av,P);
     default:
       pari_err_IMPL("General ground fields");
       return NULL;
@@ -5749,7 +5749,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q)
     if(P==NULL)
       return Conrs; /* No rat pt -> return conic form */
     t = Conic_param(rs,P);
-    return gerepileupto(av,FnNormalise(C,t));
+    return gc_upto(av,FnNormalise(C,t));
   }
   /* Rat pt provided -> Find param by RR so t(P)=oo */
   if(typ(P)==t_VEC)
@@ -5777,7 +5777,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q)
   v = gvar(t);
   if(v!=x && v!=y) /* Constant? */
     t = gel(L,2);
-  return gerepilecopy(av,t);
+  return gc_GEN(av,t);
 }
 
 static GEN
@@ -5802,7 +5802,7 @@ Crv0_parametrisation(GEN C, GEN txy)
   gel(xy,1) = gdiv(gneg(gel(x,2)),gel(x,3));
   gel(xy,2) = gdiv(gneg(gel(y,2)),gel(y,3));
   (void)delete_var();
-  return gerepileupto(av,xy);
+  return gc_upto(av,xy);
 }
 
 GEN
@@ -5813,7 +5813,7 @@ Crv0Rat(GEN C, GEN P, GEN Q)
   res = cgetg(3,t_VEC);
   gel(res,1) = t = Crv0_parameter(C,P,Q);
   if(typ(t)==t_VEC)
-    return gerepileupto(av,t); /* Pointless conic */
+    return gc_upto(av,t); /* Pointless conic */
   gel(res,2) = Crv0_parametrisation(C,t);
   return res;
 }
@@ -5847,7 +5847,7 @@ CrvCan(GEN C, GEN uvw)
   gel(rs,1) = r = FnNormalise(C,gdiv(gel(W,u),gel(W,w)));
   gel(rs,2) = s = FnNormalise(C,gdiv(gel(W,v),gel(W,w))); // TODO
   gel(res,1) = Fns2PolyRel(C,rs,d,d,0);
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -5919,7 +5919,7 @@ CrvEll(GEN C, GEN P)
     }
   }
   else ID = gen_0;
-  return gerepilecopy(av,mkvec3(E,ID,XY));
+  return gc_GEN(av,mkvec3(E,ID,XY));
 }
 
 int
@@ -6006,7 +6006,7 @@ CrvHyperell_Quot(GEN C)
     u = gsubstvec(u,CrvGetXY(C),rs);
     u = FnNormalise(C,u);
     if(FnDeg(C,u,0)==2)
-      return gerepileupto(av,u);
+      return gc_upto(av,u);
     //printf(">>>>>WRONG DEGREE!!!!<<<<<\n");
   }
 }
@@ -6135,7 +6135,7 @@ CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n)
   v = gdiv(gadd(gmul(gmul(A,v),gen_2),B),S); /* v <- (2Av+B)/S */
   v = lift0(v,varn(f));
   /* Now v^2=R(u), R squarefree */
-  return gerepilecopy(av,mkvec2(R,mkvec2(u,v)));
+  return gc_GEN(av,mkvec2(R,mkvec2(u,v)));
 }
 
 static GEN
@@ -6296,7 +6296,7 @@ CrvHyperell(GEN C, GEN P)
   H = CrvHyperell_simplify(H);
   gmael(H,2,1) = FnNormalise(C,gmael(H,2,1));
   gmael(H,2,2) = FnNormalise(C,gmael(H,2,2));
-  return gerepilecopy(av,H);
+  return gc_GEN(av,H);
 }
 
 /* crv -> pic */
@@ -6356,7 +6356,7 @@ CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
   Lbad = Crv_get_Mak_L_bad(C,D0,E12);
   Lp = CrvZeta(Cp,NULL,0);
   J = PicInit(CrvGetEqn(C),cgetg(1,t_VEC),g,d0,gel(Lbad,1),gel(Lbad,2),p,a,e,Lp);
-  return gerepileupto(av,J);
+  return gc_upto(av,J);
 }
 
 long
@@ -6450,7 +6450,7 @@ DivPushMakInit(GEN C, GEN p, GEN aP, GEN D0, ulong d0, GEN L, GEN bad, GEN Lp)
     VPn = DivSub(V2,VPn,KV2,2*d0+1-g-n,T,p,e,pe,2);
     gel(VP,n) = VPn;
   }
-  return gerepilecopy(av,PJ);
+  return gc_GEN(av,PJ);
 }
 
 GEN
@@ -6507,7 +6507,7 @@ DivPushMak(GEN PJ, GEN D)
   }
   W = PicLC(J,gneg(v),W);
   W = PicChord(J,W,PicMul(J,gel(VP,d0),vecsum(v),2),0);
-  return gerepileupto(av,W);
+  return gc_upto(av,W);
 }
 
 /* Torsion in Jac(C) */
@@ -6524,7 +6524,7 @@ DivIsPpal(GEN C, GEN D)
   L = CrvRR(C,D,0);
   if(lg(L)==1)
     return gc_const(av,gen_0);
-  return gerepilecopy(av,gel(L,1));
+  return gc_GEN(av,gel(L,1));
 }
 
 GEN
@@ -6557,12 +6557,12 @@ DivIsTorsion_RR(GEN C, GEN D, GEN B)
       gcoeff(B,i,2) = stoi(vi); /* vi was the best exponent */
   }
   if(f)
-    return gerepilecopy(av,mkvec2(factorback(B),f));
+    return gc_GEN(av,mkvec2(factorback(B),f));
   N = factorback(B);
   gel(Dn,2) = gmul(V,negi(N));
   L = CrvRR(C,Dn,0);
   if(lg(L)>1)
-    return gerepilecopy(av,mkvec2(N,gel(L,1)));
+    return gc_GEN(av,mkvec2(N,gel(L,1)));
   return gc_const(av,gen_0);
 }
 
@@ -6635,7 +6635,7 @@ DivIsTorsion_init_Q(GEN C, GEN MakMin)
     n1 = poleval(Lp,gen_1);
     Lp1 = Lp;
   }
-  return gerepilecopy(av,DivIsTorsion_init_end(C,p1,n1,Lp1,NULL,p2,n2,Lp2,NULL,MakMin));
+  return gc_GEN(av,DivIsTorsion_init_end(C,p1,n1,Lp1,NULL,p2,n2,Lp2,NULL,MakMin));
 }
 
 GEN
@@ -6693,7 +6693,7 @@ DivIsTorsion_init_Q_Basechange(GEN K, GEN C, GEN MakMin)
     aP1 = aP;
     Lp1 = Lp;
   }
-  return gerepilecopy(av,DivIsTorsion_init_end(CK,p1,n1,Lp1,aP1,p2,n2,Lp2,aP2,MakMin));
+  return gc_GEN(av,DivIsTorsion_init_end(CK,p1,n1,Lp1,aP1,p2,n2,Lp2,aP2,MakMin));
 }
 
 GEN
@@ -6743,7 +6743,7 @@ DivIsTorsion_init_nf(GEN K, GEN C, GEN MakMin)
     Lp1 = LP;
     aP1 = aP;
   }
-  return gerepilecopy(av,DivIsTorsion_init_end(C,p1,n1,Lp1,aP1,p2,n2,Lp2,aP2,MakMin));
+  return gc_GEN(av,DivIsTorsion_init_end(C,p1,n1,Lp1,aP1,p2,n2,Lp2,aP2,MakMin));
 }
 
 GEN
@@ -6756,7 +6756,7 @@ DivIsTorsion_init(GEN C, GEN BaseChange, GEN MakMin)
     CK = BaseChange ? CrvBaseChange(C,BaseChange) : C;
     B = cgetg(3,t_MAT);
     gel(B,1) = gel(B,2) = cgetg(1,t_COL);
-    return gerepilecopy(av,mkvec4(CK,B,gen_0,gen_0));
+    return gc_GEN(av,mkvec4(CK,B,gen_0,gen_0));
   }
   if(MakMin==NULL)
     MakMin = utoi(10);
@@ -6764,12 +6764,12 @@ DivIsTorsion_init(GEN C, GEN BaseChange, GEN MakMin)
   {
     case FIELD_Q:
       if(BaseChange)
-        return gerepilecopy(av,DivIsTorsion_init_Q_Basechange(BaseChange,C,MakMin));
-      return gerepilecopy(av,DivIsTorsion_init_Q(C,MakMin));
+        return gc_GEN(av,DivIsTorsion_init_Q_Basechange(BaseChange,C,MakMin));
+      return gc_GEN(av,DivIsTorsion_init_Q(C,MakMin));
     case FIELD_NF:
       if(BaseChange)
         pari_err_IMPL("Base change from number field othe than Q");
-     return gerepilecopy(av,DivIsTorsion_init_nf(Kdata,C,MakMin));
+     return gc_GEN(av,DivIsTorsion_init_nf(Kdata,C,MakMin));
     default:
       pari_err_IMPL("Ground fields other than number fields");
     return NULL;
@@ -6795,7 +6795,7 @@ DivPushMak_order(GEN PJ, GEN D, GEN B)
   W = DivPushMak(PJ,D);
   J = PJ_get_J(PJ);
   n = PicTorsOrd(J,W,B);
-  return gerepileupto(av,n);
+  return gc_upto(av,n);
 }
 
 GEN
@@ -6807,7 +6807,7 @@ DivIsNTorsion(GEN C, GEN D, GEN n) // TODO use in gp
   Dn = Div2MatCopy(D);
   gel(Dn,2) = gmul(gel(D,2),negi(n));
   L = CrvRR(C,Dn,0);
-  return lg(L)==2 ? gerepilecopy(av,mkvec2(n,gel(L,1))) : gc_const(av,gen_0);
+  return lg(L)==2 ? gc_GEN(av,mkvec2(n,gel(L,1))) : gc_const(av,gen_0);
 }
 
 GEN
@@ -6837,7 +6837,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
   {
     if(DEBUGLEVEL) printf("Divistorsion: Using Riemann-Roch method\n");
     //TODO sort B!!!! TODO
-    return gerepilecopy(av,DivIsTorsion_RR(C,D,B));
+    return gc_GEN(av,DivIsTorsion_RR(C,D,B));
   }
   /* Check that ord(D) | B on J1 */
   PJ1 = gel(PJ,1);
@@ -6853,7 +6853,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
   n1 = factorback(fan1);
   Bvp1 = gvaluation(factorback(B),p1); // If D is tors, then ord(D) = p1^x * n1, x<=Bvp1
   if(Bvp1==0 && cmpii(n1,MinMak)<0) /* n1 small, check if it is correct order */
-    return gerepileupto(av,DivIsNTorsion(C,D,n1));
+    return gc_upto(av,DivIsNTorsion(C,D,n1));
   PJ2 = gel(PJ,2);
   p2 = PJ_get_p(PJ2);
   B2 = famat_reduce(famat_mul(fan1,to_famat(p1,stoi(Bvp1-gvaluation(n1,p1))))); /* Bound on order, assuming order n1 mop p1 */
@@ -6868,7 +6868,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
     return gc_const(av,gen_0);
   if(!Z_is_power_of(diviiexact(n,n2),p2))
     return gc_const(av,gen_0);
-  return gerepileupto(av,DivIsNTorsion(C,D,n));
+  return gc_upto(av,DivIsNTorsion(C,D,n));
 }
 
 /* Symbolic integration of algebraic functions */
@@ -6884,7 +6884,7 @@ Fn_deriv_x(GEN C, GEN f)
   mdydx = gdiv(deriv(F,x),deriv(F,y));
   fx = gsub(deriv(f,x),gmul(deriv(f,y),mdydx));
   fx = FnNormalise(C,fx);
-  return gerepileupto(av,fx);
+  return gc_upto(av,fx);
 }
 
 GEN
@@ -6902,7 +6902,7 @@ Diffto3(GEN C, GEN w)
   if(m==1)
   {
     f = mkvec3(gen_0,w,gel(D,3));
-    return gerepilecopy(av,f);
+    return gc_GEN(av,f);
   }
   for(i=1;i<m;i++)
     gel(Dn,i) = gsub(gen_m1,gel(Dn,i));
@@ -6944,7 +6944,7 @@ Diffto3(GEN C, GEN w)
         f = gsub(f,gmul(c,gel(L,i)));
       }
       w = gsub(w,Fn_deriv_x(C,f));
-      return gerepilecopy(av,mkvec3(f,w,gel(D,3)));
+      return gc_GEN(av,mkvec3(f,w,gel(D,3)));
     }
   }
   set_avma(av);
@@ -6981,7 +6981,7 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
   if(gval(s,t)>=prec)
     return gc_const(av,gen_0);
   if(identify==0)
-    return gerepileupto(av,s);
+    return gc_upto(av,s);
   W = CrvGetDiffs(C);
   S = FnsBranchSers(B,gel(W,1),gel(W,2),2,&prec,1,NULL,x,y,t);
   S = concat(S,s);
@@ -6993,7 +6993,7 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
   s = gel(KM,g+1);
   setlg(KM,g+1);
   KM = gdiv(KM,gneg(s));
-  return gerepilecopy(av,KM);
+  return gc_GEN(av,KM);
 }
 
 /* de Rham cohomology */
@@ -7140,7 +7140,7 @@ deRham_init(GEN C, GEN D)
   H = concat(W,H);
   H = RgV_RgM_mul(KR,H);
   //H = RgXYV_RgX_div(H,WDden,x,y,CrvGetDegy(C));
-  return gerepilecopy(av,mkvec2(mkvec2(H,WDden),D));
+  return gc_GEN(av,mkvec2(mkvec2(H,WDden),D));
 }
 
 GEN
@@ -7190,7 +7190,7 @@ deRham_decomp(GEN C, GEN H, GEN w)
     gel(K1,i) = gcopy(gel(KM,nLD+i-1));
   setlg(KM,nLD);
   gel(res,2) = RgXY_RgX_div(RgV_RgC_mul(LD,KM),den,CrvGetVarx(C),CrvGetVary(C),CrvGetDegy(C));
-  return gerepileupto(av,res);
+  return gc_upto(av,res);
 }
 
 GEN
@@ -7208,5 +7208,5 @@ deRham_pairing(GEN C, GEN H, GEN w, GEN h)
     c = gadd(c,gmul(gel(w,i),gel(h,g+i)));
     c = gsub(c,gmul(gel(w,g+i),gel(h,i)));
   }
-  return gerepileupto(av,c);
+  return gc_upto(av,c);
 }
