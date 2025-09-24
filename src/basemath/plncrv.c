@@ -2960,7 +2960,7 @@ PtEq(GEN C, GEN P, GEN Q)
     P = CrvGetSingBranch(C,P);
   if(typ(Q)==t_INT)
     Q = CrvGetSingBranch(C,Q);
-  if(gequal(P,Q))
+  if(gidentical(P,Q))
     return 1;
   if(lg(P)>4)
   { /* P branch */
