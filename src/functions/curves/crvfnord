@@ -8,5 +8,5 @@ Doc: Order at point $P$ of the rational function $f$ on the curve $C$.
  \bprog
  C = crvinit(x^4*y-y^4*x+2,t,a);
  crvfnord(C,x,[0,1,0])
- % = 4
+ % = 4 \\@com{The function $x$ has a quadruple zero at $(0:1:0)$.}
  @eprog
