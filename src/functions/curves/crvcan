@@ -2,5 +2,35 @@ Function: crvcan
 Section: curves
 C-Name: crvcan
 Prototype: GDG
-Help: crvcan(C,{Diffs}): Image of the projection of the canonical image of the curve C onto the projective plane spanned by Diffs.
-Doc: TODO
+Help: crvcan(C,{Diffs}): Image of the projection of the canonical image of
+ the curve C onto the projective plane spanned by Diffs.
+Doc: Let $C$ be a curge of genus $g \geq 3$, and let
+ $\omega_1, \cdots, \omega_g$ be the basis of regular differentials on $C$
+ computed by \kbd{crvinit}.
+ If \kbd{Diffs} is present, it must be a vector $[i,j,k]$ of positive
+ integers $\geq g$; otherwise, set $i=3$, $j=2$, $k=1$.
+ Computes the rational functions $u=\omega_i/\omega_k$ and $v=\omega_j/\omega_k$
+ on $C$, and returns $[e,[u,v]]$, where $e$ is the affine equation of the image
+ of $C$ by $(\omega_i:\omega_j:\omega_k)$, i.e. by $(u,v)$.
+ \bprog
+ ? K=crvinit(y^7-x*(x+1)^2,t,a); \\ Klein quartic
+ ? crvcan(K)
+ % = [y*x^3 - x - y^3, [y^5/(x^2 + x), y^4/(x^2 + x)]]
+ \\@com{Smooth plane canonically-embedded model, and change of variable}
+
+ ? C=crvinit(x^5+x^2*y+y^4,t,a);crvgenus(C)
+ % = 3
+ ? crvcan(C)
+ % = [-x + y^2, [(-y^2*x^3 + x^2 + y^3)/x^6, (-x^2 - y^3)/x^4]]
+ \\@com{Canonical image is a conic, so $C$ must be hyperelliptic}
+ ? crvishyperell(C)
+ % = 1
+
+ ? C=crvinit(x^12+x^7*y^8+y^17,t,a);crvgenus(C)
+ % = 5
+ \\@com{Let us try to find a nicer plane model of this curve}
+ ? D=crvcan(C,[2,3,4])
+ % = [y^3*x^3 + x + y^4, [y^4/x^3, y^3/x^2]]
+ ? crvgenus(crvinit(D[1],t,a))
+ % = 5 \\@com{$D[1]=0$ is another (and simpler) model of $C$ by Riemann-Hurwitz}
+ @eprog

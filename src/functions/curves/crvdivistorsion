@@ -2,5 +2,30 @@ Function: crvdivistorsion
 Section: curves
 C-Name: DivIsTorsion
 Prototype: GG
-Help: crvdivistorsion(X,D): X being output by crvdivistorsioninit(C), checks if the divisor D on C has finite order in Pic(C). If not, returns 0; otherwise, returns [n,f], where n is the order of D in Pic(C) and f is a rational function on C of divisor n*D.
-Doc: TODO
+Help: crvdivistorsion(C,D): Checks whether the divisor D on C has finite order
+ in Pic(C).
+Doc: Let $C$ be a curve defined over $\Q$ or over a number field, and let $D$ be
+ a divisor on $C$. Checks whether $D$ has finite order in ${\rm Pic}(C)$.
+ If so, returns $[n,f]$, where the integer $n$ is the exact order of $D$ in
+ ${\rm Pic(C)}$ and $f$ is a rational function on $C$ of divisor $(f)=nD$;
+ otherwise (and in particular, if $\deg D \neq 0$), returns $0$.
+ \bprog
+ ? C=crvinit(x^5+x*y-x^2*y^2+y^4,t,a);
+ ? [P,Q]=crvbranchesabove(C,[0,0]);
+ ? crvdivistorsion(C,[P,1;Q,-1])
+ % = [11, (-x^4 + y^2*x - y)/x^4]
+ \\@com{So $P-Q$ is $11$-torsion, and we get a torsion certificate}
+ ? crvdivistorsion(C,[[-1,-1],1;[0,1,0],-1])
+ % = 0
+ \\@com{So $(-1,-1)-(0:1:0)$ has infinite order}
+ \\@com{Thus ${\rm Pic}(C)$ contains $\Z \times \Z/11\Z$.}
+ @eprog
+
+ Note: The calculation may be sped up by replacing the first argument $C$ with
+ the output of \kbd{crvdivistorsioninit(C)}:
+ \bprog
+ ? X=crvdivistorsioninit(C); \\@com{Small overhead...}
+ ? crvdivistorsion(X,[P,1;Q,-1]) \\@com{...but this...}
+ ? crvdivistorsion(X,[[-1,-1],1;[0,1,0],-1]) \\@com{...and this are now faster.}
+ @eprog
+
