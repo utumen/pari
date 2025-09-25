@@ -6225,7 +6225,7 @@ GEN
 CrvEll(GEN C, GEN P)
 {
   pari_sp av = avma;
-  GEN B,D,L,M,K,X,Y,Z,XY,E,U,ID;
+  GEN B,D,L,M,K,X,Y,Z,XY,E,U;
   long x,y,t,a,prec;
   ulong i;
   if(CrvGetg(C)!=1)
@@ -6282,15 +6282,14 @@ CrvEll(GEN C, GEN P)
     E = ellminimalmodel(E,&U);
     XY = ellchangepoint(XY,U); // TODO divide by Z only after that
     for(i=1;i<=2;i++) gel(XY,i) = FnNormalise(C,gel(XY,i));
-    ID = ellidentify(E);
+    /*ID = ellidentify(E);
     if(lg(ID)>1)
-    { /* Identified */
+    {  Identified
       ID = gmael(ID,1,1);
-      /* TODO pull-back basis of E(Q) */
-    }
+      TODO pull-back basis of E(Q)
+    }*/
   }
-  else ID = gen_0;
-  return gc_GEN(av,mkvec3(E,ID,XY));
+  return gc_GEN(av,mkvec2(E,XY));
 }
 
 GEN

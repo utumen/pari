@@ -2,5 +2,19 @@ Function: crvell
 Section: curves
 C-Name: crvell
 Prototype: GG
-Help: crvell(C,P): C being a curve of genus 1 and P a rational point or branch on C, returns an elliptic curve isomorphic to C, and the change of variable from C to this elliptic curve.
-Doc: TODO
+Help: crvell(C,P): Elliptic curve E isomorphic to the genus-1 curve C,
+ and change of variable C->E mapping P to oo.
+Doc: Let $C$ being a curve of genus $1$, and let $P$ be a rational point on $C$.
+ Returns $[E,[u,v]]$, where $E$ is an elliptic curve isomorphic to $C$,
+ and $[u,v]$ is a pair of rational functions on $C$ defining an isomorphism
+ from $C$ to $E$ mapping $P$ to the point at infinity on $E$.
+ \bprog
+ ? C=crvinit(x^3+y^3-489489,t,a);
+ ? E=crvell(C,[1,-1,0]);
+ ? ellrank(E[1])
+ % = [5, 5, 0, [[12103, 394439], ...]]
+ ? Q=crvfndiv(C,E[2][1]-12103)[1,1] \\@com{Pullback of $(12103,394439)$ to $C$}
+ % = [19871/399, 28540/399]
+ ? Q[1]^3+Q[2]^3
+ % = 489489
+ @eprog
