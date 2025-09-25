@@ -7190,9 +7190,8 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
   pari_sp av = avma;
   GEN C,B,MinMak,PJ,PJ1,fan1,n1,p1,PJ2,fan2,n2,p2,B2,n;
   long Bvp1;
-  if(lg(TorsBoundData)!=5)
-    TorsBoundData = DivIsTorsion_init(TorsBoundData,NULL,NULL);
-  C = gel(TorsBoundData,1);
+  if(lg(TorsBoundData)==5) C = gel(TorsBoundData,1);
+  else { C = TorsBoundData; TorsBoundData = NULL; }
   D = famatD_reduce(C,D);
   /* D==0 ? */
   if(lg(gel(D,1))==1)
@@ -7203,6 +7202,8 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
     if(DEBUGLEVEL) printf("DivIsTorsion: nonzero degree\n");
     return gc_const(av,gen_0);
   }
+  if(TorsBoundData==NULL)
+    TorsBoundData = DivIsTorsion_init(C,NULL,NULL);
   /* Unpack data */
   B = gel(TorsBoundData,2);
   MinMak = gel(TorsBoundData,3);
