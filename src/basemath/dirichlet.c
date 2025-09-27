@@ -81,12 +81,11 @@ direuler_Sbad(GEN V, GEN v, GEN Sbad, ulong *n)
   for (i = 1; i < l; i++)
   {
     GEN ai = gel(Sbad,i);
-    ulong q;
     if (typ(ai) != t_VEC || lg(ai) != 3)
       pari_err_TYPE("direuler [bad primes]",ai);
-    q = gtou(gel(ai,1));
-    if (q <= X)
+    if (cmpiu(gel(ai,1), X) <= 0)
     {
+      ulong q = gtou(gel(ai,1));
       long d = ulogint(X, q) + 1;
       GEN s = direuler_factor(gel(ai,2), d);
       *n = dirmuleuler_small(V, v, *n, q, s, d);

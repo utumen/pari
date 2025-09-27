@@ -36,6 +36,7 @@ BA  26- 12*harmonic(1) -> 12/1
 BA  29- qfeval(Qfb(2,3,4),[1,2;3,4]).disc was wrong [#2630]
     30- bnfisunit: could fail to detect non-S-units
     31- elliptic functions ignored ellperiods(,1) quasi-period component
+BA  32- lfunan: overflow error with large bad primes.
 
   Added
      1- [libpari] prodprimes, prodprimeslim

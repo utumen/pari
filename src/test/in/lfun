@@ -470,6 +470,9 @@ char = [gcharinit(bnfinit(x^2+1), 2+2*x), [229]~];
 exponent(lfun(char, 1/2))
 localbitprec(384); exponent(lfun(char, 1/2))
 
+L=lfungenus2(x^6+nextprime(2^100));
+lfunan(L,100)
+
 \\ ERRORS: keep them at end of file
 lfuntheta(1,0)
 lfunhardy(1,I)
