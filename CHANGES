@@ -18,6 +18,7 @@ BA  8- 12*harmonic(1) -> 12/1                                             [F26]
         factorization whose prime ideals were not sorted]                 [F28]
 BA  11- qfeval(Qfb(2,3,4),[1,2;3,4]).disc was wrong [#2630]               [F29]
     12- bnfsunit: could fail to detect non-S-units                        [F30]
+BA  13- lfunan: overflow error with large bad primes.                     [F32]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
