@@ -1539,15 +1539,15 @@ GEN ZV_Z_prodmod(GEN xa, GEN v, GEN S, GEN T);
 GEN ZMV_prod(GEN x);
 
 static GEN
-ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
+ZX_hyperellallmat(GEN P, long B, GEN D, GEN S, GEN TS)
 {
   pari_sp av = avma;
   GEN P0 = constant_coeff(P);
   long i, c = signe(P0)==0, d = degpol(P), r = d-c, g = (d-1)>>1, lS = lg(S);
-  GEN A, V, W, D = NULL;
+  GEN A, V, W;
   if (c) P = RgX_shift_shallow(P, -1);
-  V = c==1 ? gel(ZX_hyperellmat(P,1),r)
-           : gel(ZM_mul(ZX_hyperellmat(P,2), ZX_hyperellmat(P,1)),r);
+  V = c ? gel(ZX_hyperellmat(P,1),r)
+        : gel(ZM_mul(ZX_hyperellmat(P,2), ZX_hyperellmat(P,1)),r);
   A = cgetg(lS-1,t_VEC);
   for (i = 1; i < lS-1; i++)
   {
@@ -1557,29 +1557,11 @@ ZX_hyperellallmat(GEN P, long B, GEN S, GEN TS)
     for (j = 1; j <= n; j++)
     {
       long k = (S[i]>>c)+(j-1+c);
-      gel(v,j) = ZX_hyperellmat(P,k);
+      gel(v,n+1-j) = ZX_hyperellmat(P,k);
     }
-    vecreverse_inplace(v);
     gel(A,i) = gc_upto(btop, ZMV_prod(v));
   }
   W = gc_upto(av, ZMV_ZV_prodmod(A,V,Flc_to_ZC(S),TS));
-  if (c == 1)
-  {
-    GEN A = cgetg(lS-1,t_VEC);
-    for (i = 1; i < lS-1; i++)
-    {
-      pari_sp btop = avma;
-      long j, n = (S[i+1]-S[i])>>c;
-      GEN v = cgetg(n+1, t_VEC);
-      for (j = 1; j <= n; j++)
-      {
-        long k = (S[i]>>1)+j;
-        gel(v,j) = utoi(2*k);
-      }
-      gel(A,i) = gc_upto(btop, ZV_prod(v));
-    }
-    D = ZV_Z_prodmod(A, gen_2, S, TS);
-  }
   for (i = 1; i < lS; i++)
   {
     ulong p = uel(S,i);
@@ -1615,20 +1597,20 @@ _ZX_translate(GEN P, GEN r) { return signe(r)? ZX_Z_translate(P, r): P; }
 static GEN
 ZX_genus2ap(GEN P, GEN R, long B)
 {
-  pari_sp av2, av = avma;
-  GEN Pa, Pb, pa, pb, Ma, Mb, A, L, r, bestd = NULL;
+  pari_sp av2, av = avma, ltop;
+  GEN Pa, Pb, pa, pb, Ma, Mb, shft, L, r, bestd = NULL, D;
   GEN S = primes_interval_zv(3, B);
   GEN TS = ZV_producttree(S);
   long i, lR = lg(R), lS = lg(S);
   if (lR > 2)
   { /* at least 2 rational roots: best case */
-    GEN D = cgetg(lR, t_VEC), P0 = P;
+    GEN Den = cgetg(lR, t_VEC), P0 = P;
     long j, besti = 0, bestj = 0;
-    for (i = 1; i < lR; i++) gel(D,i) = Q_denom(gel(R,i));
+    for (i = 1; i < lR; i++) gel(Den,i) = Q_denom(gel(R,i));
     for (i = 1; i < lR; i++)
       for (j = i+1; j < lR; j++)
       {
-        GEN d = lcmii(gel(D,i), gel(D,j));
+        GEN d = lcmii(gel(Den,i), gel(Den,j));
         if (!bestd || cmpii(d, bestd) < 0)
         {
           besti = i; bestj = j; bestd = d;
@@ -1640,13 +1622,15 @@ ZX_genus2ap(GEN P, GEN R, long B)
     Pa = _ZX_translate(P0, gel(R,besti));
     Pb = _ZX_translate(P0, gel(R,bestj));
     r = subii(gel(R,bestj), gel(R,besti)); /* > 0 */
-    A = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
+    shft = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
     pa = pb = NULL; /* both constant terms are 0 */
+    if (signe(constant_coeff(Pa))!=0 || signe(constant_coeff(Pb))!=0)
+      pari_err_BUG("ttt");
   }
   else
   { /* at most one rational root */
     Pa = P;
-    A = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
+    shft = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
     if (lR == 2 && typ(gel(R,1)) == t_INT)
     { /* exactly one rational root and it is integral */
       r = gel(R,1);
@@ -1655,20 +1639,40 @@ ZX_genus2ap(GEN P, GEN R, long B)
       else if (equalim1(r))
       {
         Pb = ZX_translate(P, gen_2); /* we must use Pa(X+2) */
-        A = mkvecsmall2(0, 2);
+        shft = mkvecsmall2(0, 2);
       }
     }
     if (!Pb)
     {
       Pb = ZX_translate(Pa, gen_1);
-      A = mkvecsmall2(0, 1);
+      shft = mkvecsmall2(0, 1);
     }
     pa = constant_term(Pa);
     pb = constant_term(Pb); /* both non-0 */
+   // if (signe(pa)==0 || signe(pb)==0) pari_err_BUG("sss");
   }
-  /* A[1] = 0; Pb = Pa(X + A[2]) */
-  Ma = ZX_hyperellallmat(Pa, B, S,TS);
-  Mb = ZX_hyperellallmat(Pb, B, S,TS);
+  if (signe(constant_coeff(Pa))==0 || signe(constant_coeff(Pb))==0)
+  {
+    GEN A;
+    ltop = avma;
+    A = cgetg(lS-1,t_VEC);
+    for (i = 1; i < lS-1; i++)
+    {
+      pari_sp btop = avma;
+      long j, n = (S[i+1]-S[i])>>1;
+      GEN v = cgetg(n+1, t_VEC);
+      for (j = 1; j <= n; j++)
+      {
+        long k = (S[i]>>1)+j;
+        gel(v,j) = utoi(2*k);
+      }
+      gel(A,i) = gc_upto(btop, ZV_prod(v));
+    }
+    D = gc_upto(ltop, ZV_Z_prodmod(A, gen_2, S, TS));
+  } else D = NULL;
+  /* shft[1] = 0; Pb = Pa(X + shft[2]) */
+  Ma = ZX_hyperellallmat(Pa, B, D,S,TS);
+  Mb = ZX_hyperellallmat(Pb, B, D,S,TS);
   L = zero_zv((B+1)>>1); av2 = avma;
   for (i = 1; i < lS; i++, set_avma(av2))
   {
@@ -1677,7 +1681,7 @@ ZX_genus2ap(GEN P, GEN R, long B)
                                   || (bestd && !umodiu(bestd,p)))
          ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i),
-                                 typ(A) == t_VEC? ZV_to_Flv(A,p): A, p);
+                                 typ(shft) == t_VEC? ZV_to_Flv(shft,p): shft, p);
   }
   return gc_leaf(av, L);
 }
