@@ -1597,7 +1597,7 @@ _ZX_translate(GEN P, GEN r) { return signe(r)? ZX_Z_translate(P, r): P; }
 static GEN
 ZX_genus2ap(GEN P, GEN R, long B)
 {
-  pari_sp av2, av = avma, ltop;
+  pari_sp av2, av = avma;
   GEN Pa, Pb, pa, pb, Ma, Mb, shft, L, r, bestd = NULL, D;
   GEN S = primes_interval_zv(3, B);
   GEN TS = ZV_producttree(S);
@@ -1624,8 +1624,6 @@ ZX_genus2ap(GEN P, GEN R, long B)
     r = subii(gel(R,bestj), gel(R,besti)); /* > 0 */
     shft = cmpiu(r, 64) <= 0? mkvecsmall2(0, itou(r)): mkvec2(gen_0, r);
     pa = pb = NULL; /* both constant terms are 0 */
-    if (signe(constant_coeff(Pa))!=0 || signe(constant_coeff(Pb))!=0)
-      pari_err_BUG("ttt");
   }
   else
   { /* at most one rational root */
@@ -1649,13 +1647,11 @@ ZX_genus2ap(GEN P, GEN R, long B)
     }
     pa = constant_term(Pa);
     pb = constant_term(Pb); /* both non-0 */
-   // if (signe(pa)==0 || signe(pb)==0) pari_err_BUG("sss");
   }
-  if (signe(constant_coeff(Pa))==0 || signe(constant_coeff(Pb))==0)
+  if (!pa)
   {
-    GEN A;
-    ltop = avma;
-    A = cgetg(lS-1,t_VEC);
+    pari_sp av3 = avma;
+    GEN A = cgetg(lS-1,t_VEC);
     for (i = 1; i < lS-1; i++)
     {
       pari_sp btop = avma;
@@ -1668,7 +1664,7 @@ ZX_genus2ap(GEN P, GEN R, long B)
       }
       gel(A,i) = gc_upto(btop, ZV_prod(v));
     }
-    D = gc_upto(ltop, ZV_Z_prodmod(A, gen_2, S, TS));
+    D = gc_upto(av3, ZV_Z_prodmod(A, gen_2, S, TS));
   } else D = NULL;
   /* shft[1] = 0; Pb = Pa(X + shft[2]) */
   Ma = ZX_hyperellallmat(Pa, B, D,S,TS);
