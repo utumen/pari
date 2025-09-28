@@ -386,7 +386,7 @@ O(x^2)
   *** lfunan: domain error in direuler: constant term != 1
   ***   at top-level: ...["",3]]],0,[0],1,1,1,1]);lfunan(L,5)
   ***                                             ^-----------
-  *** lfunan: incorrect type in gtou [integer >=0 expected] (t_STR).
+  *** lfunan: incorrect type in direuler [prime expected] (t_STR).
   ***   at top-level: ...[2,""]]],0,[0],1,1,1,1]);lfunan(L,5)
   ***                                             ^-----------
   *** lfunan: incorrect type in direuler (t_STR).
@@ -402,4 +402,4 @@ O(x^2)
   ***   at top-level: lfuncheckfeq(1,I)
   ***                 ^-----------------
   *** lfuncheckfeq: domain error in lfunthetaneed: arg t > 0.7853981633974482790
-Total time spent: 5043
+Total time spent: 5062
