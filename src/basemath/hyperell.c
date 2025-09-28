@@ -1630,13 +1630,13 @@ ZX_genus2ap(GEN P, GEN R, long B)
   else
   { /* at most one rational root */
     Pa = P;
-    shft = Pb = NULL; /* Pb = Pa(X+1), OK iff -1 is not a root of Pa */
+    shft = Pb = NULL; /* Pb = Pa(X+1), OK iff 1 is not a root of Pa */
     if (lR == 2 && typ(gel(R,1)) == t_INT)
     { /* exactly one rational root and it is integral */
       r = gel(R,1);
       if (!signe(r))
         Pa = ZX_translate(P, gen_1);
-      else if (equalim1(r))
+      else if (equali1(r))
       {
         Pb = ZX_translate(P, gen_2); /* we must use Pa(X+2) */
         shft = mkvecsmall2(0, 2);
