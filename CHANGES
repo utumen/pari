@@ -20,7 +20,7 @@ BA  15- Flx_mod_Xn1(T,n), deg T >= 2*n -> wrong result
     16- forprime(p=1099505335069-100000,1099505335069+10000,) -> crash [#2612]
     17- sumnumrat & friends: use full precision estimates to avoid failing with
         domain error when "close" to boundary, e.g., sumeulerrat(1/p, 1+1e-17)
-    18- Z[CM]_hnfremdiv(A, B, &Q) set Q to the negative of documented value
+    18- zeta([3,2,1]) -> oo-loop
 BA  19- parforeach([1..1000],j,vector(10^5,i,i)) -> stack overflow
     20- mfpetersson() incorrect when one form not cuspidal
     21- gc_all: support any number of arguments
