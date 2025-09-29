@@ -6064,7 +6064,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
       gel(P,3) = gen_1;
       return gc_GEN(av,P);
     default:
-      pari_err_IMPL("General ground fields");
+      //pari_err_IMPL("General ground fields");
       return NULL;
   }
 }
@@ -6109,6 +6109,8 @@ Crv0_parameter(GEN C, GEN P, GEN Q, GEN R)
   { /* Adjust so t(Q)=0 */
     if(typ(Q)==t_VEC)
       CheckRegRatPt(C,Q);
+    if(PtEq(C,P,Q))
+      pari_err(e_MISC,"P and Q must be distinct");
     gel(D,1) = cgetg(3,t_COL);
     gel(D,2) = cgetg(3,t_COL);
     gcoeff(D,2,1) = Q;
@@ -6128,7 +6130,15 @@ Crv0_parameter(GEN C, GEN P, GEN Q, GEN R)
   if(v!=x && v!=y) /* Constant? */
     t = gel(L,2);
   if(R)
+  { /* Adjust so t(R)=1 */
+    if(typ(R)==t_VEC)
+      CheckRegRatPt(C,R);
+    if(PtEq(C,P,R))
+      pari_err(e_MISC,"P and R must be distinct");
+    if(PtEq(C,Q,R))
+      pari_err(e_MISC,"Q and R must be distinct");
     t = gdiv(t,CrvFnEval(C,t,R));
+  }
   return gc_GEN(av,t);
 }
 

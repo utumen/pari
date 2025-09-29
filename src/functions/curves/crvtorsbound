@@ -40,7 +40,7 @@ Doc: $C$ being a curve defined over $\Q$ or a number field,
 
  [7 3]
 
- ? crvboundtorsion(C,1,1) \\@com{Much faster}
+ ? crvtorsbound(C,1,1) \\@com{Much faster}
  % =
  [2 6]
 

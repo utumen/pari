@@ -2,21 +2,35 @@ Function: crvrat
 Section: curves
 C-Name: crvrat
 Prototype: GDGDGDG
-Help: crvrat(C,{P},{Q},{R}): C being a curve of genus 0, parametrisation of C if C has rational points, and conic model of C otherwise.
-Doc: Let $C$ be a curve of genus $0$.
+Help: crvrat(C,{P},{Q},{R}): C being a curve of genus 0, parametrisation of C
+ if C has rational points, and conic model of C otherwise.
+Doc: Let $C$ be a curve of genus $0$ defined over a field $K$.
 
- \item If $C$ has no rational points, returns a vector $[a,b,c,d,e,f]$ of coefficients of a conic $ax^2+bxy+cy^2+dx+ey+f=0$ isomorphic to $C$.
+ Returns either a conic model $[[a,b,c,d,e,f],[u,v]]$ of $C$, where
+ $(u,v) \in K(C)^2$ defines an isomorphism from $C$ to the conic
+ $au^2+buv+cv^2+du+ev+f=0$, or a pair
+ $[t(x,y),[x(t),y(t)]]$ where $(x(t),y(t)) \in K(t)^2$ is a rational
+ parametrisation of $C$ and $t(x,y) \in K(C)$ expresses the parameter $t$ as a
+ rational function on $C$ (in other words, an isomorphism from the projective
+ line to $C$ and its inverse).
 
- \item Otherwise, returns a pair $[t(x,y),[x(t),y(t)]]$ where $[x(t),y(t)]$ is a rational parametrisation of $C$
- and $t(x,y)$ expresses the parameter $t$ as a rational function on $C$.
+ If $P$ is present, it must be a rational point or branch of $C$, and we return
+ a parametrisation adjusted so that $t(P)=\infty$.
 
- If $P$ is present, it must be a rational point or branch of $C$, and the parametrisation is adjusted so that $t(P)=\infty$.
-
- If $Q$ is present, it must be a rational point or branch of $C$ and $P$ must be present, and the parametrisation is adjusted so that
+ If $Q$ is present, it must be a rational point or branch of $C$ and $P$ must be
+ present and distinct from $Q$, and we return a parametrisation adjusted so that
  $t(P)=\infty$ and $t(Q)=0$.
 
- If $R$ is present, it must be a rational point or branch of $C$ and $P$ and $Q$ must both be present, and the parametrisation is adjusted so that
+ If $R$ is present, it must be a rational point or branch of $C$ and $P$ and $Q$
+ must both be present and $P$, $Q$, and $R$ must be pairwise distinct, and we
+ return the unique parametrisation such that
  $t(P)=\infty$, $t(Q)=0$, and $t(R)=1$.
 
- Furthermore, $P$ must be present if the ground field is neither a finite field nor a number field.
+ If $P$ is not present, and $K$ is a number field or a finite field,
+ returns a parametrisation of $C$ if and only if $C(K) \neq \emptyset$,
+ and a conic model if and only if $C(K) = \emptyset$.
+
+ If $P$ is not present and $K$ is neither a number field nor a finite field,
+ returns a conic model, independently of whether $C(K)$ is empty or not.
+ Therefore, for such $K$, $P$ must be provided if a parametrisation is desired.
 
