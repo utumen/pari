@@ -27,7 +27,8 @@ Major contributors (large modules written or rewritten from scratch):
     subcyclo, black-box groups, elliptic curves, multithread model,
     PARI description system, FLTK support, Bug tracking system, administration
     of pari.math.u-bordeaux.fr, the http://pari.math.u-bordeaux.fr website,
-    finite fields, Lfun module, ratpoints port, ellrank port, fplll port.
+    finite fields, Lfun module, ratpoints port, ellrank port, fplll port,
+    qfauto port, FLATTER port.
   Jared ASUNCION: ECPP
   Christian BATUT: 68k multiprecision kernel, Linear algebra, lattices
   Karim BELABAS: native multiprecision kernel, modular kernel, polynomial
@@ -71,7 +72,7 @@ Major contributors (large modules written or rewritten from scratch):
   Michel OLIVIER: 68k multiprecision kernel, number fields, original polgalois
     and nfsubfields implementation
   Aurel PAGE: current project leader. Associative and central simple algebras
-    module, linear algebra over Z/NZ, Hecke characters
+    module, linear algebra over Z/NZ, Hecke characters, FLATTER port.
   Thomas PAPANIKOlAOU: MPQS integration, Pari-Lidia project
   Bernadette PERRIN-RIOU: elliptic curves, modular symbols, p-adic
     L-functions, documentation, WIMS integration
