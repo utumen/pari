@@ -39,6 +39,7 @@ BA  29- qfeval(Qfb(2,3,4),[1,2;3,4]).disc was wrong [#2630]
 BA  32- lfunan: overflow error with large bad primes.
     33- Z[CM]_hnfremdiv(A,B,&Q) was setting Q to the negative of the
         documented value
+    34- mftonew: fix problem with mfbd forms [#2619]
 
   Added
      1- [libpari] prodprimes, prodprimeslim
