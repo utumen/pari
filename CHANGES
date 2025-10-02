@@ -23,6 +23,7 @@ BA  13- lfunan: overflow error with large bad primes.                     [F32]
     15- lfunthetainit: lost accuracy for large shifts.                    [F35]
 HC  16- hypergeom([8,8.5],7,-0.4) was wrong [#2628]                       [F36]
 HC  17- lfunmfspec(L) divided by zero if period vanishes                  [F37]
+BA  18- fforder(,factor(1)) -> crash [#2618]                              [F38]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
