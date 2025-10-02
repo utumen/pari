@@ -22,6 +22,7 @@ BA  13- lfunan: overflow error with large bad primes.                     [F32]
     14- mftonew: fix problem with mfbd forms [#2619]                      [F34]
     15- lfunthetainit: lost accuracy for large shifts.                    [F35]
 HC  16- hypergeom([8,8.5],7,-0.4) was wrong [#2628]                       [F36]
+HC  17- lfunmfspec(L) divided by zero if period vanishes                  [F37]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
