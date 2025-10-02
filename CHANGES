@@ -21,6 +21,7 @@ BA  11- qfeval(Qfb(2,3,4),[1,2;3,4]).disc was wrong [#2630]               [F29]
 BA  13- lfunan: overflow error with large bad primes.                     [F32]
     14- mftonew: fix problem with mfbd forms [#2619]                      [F34]
     15- lfunthetainit: lost accuracy for large shifts.                    [F35]
+HC  16- hypergeom([8,8.5],7,-0.4) was wrong [#2628]                       [F36]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
