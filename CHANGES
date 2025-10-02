@@ -40,6 +40,7 @@ BA  32- lfunan: overflow error with large bad primes.
     33- Z[CM]_hnfremdiv(A,B,&Q) was setting Q to the negative of the
         documented value
     34- mftonew: fix problem with mfbd forms [#2619]
+    35- lfunthetainit: lost accuracy for large shifts.
 
   Added
      1- [libpari] prodprimes, prodprimeslim
