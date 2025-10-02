@@ -41,6 +41,7 @@ BA  32- lfunan: overflow error with large bad primes.
         documented value
     34- mftonew: fix problem with mfbd forms [#2619]
     35- lfunthetainit: lost accuracy for large shifts.
+HC  36- hypergeom([8,8.5],7,-0.4) was wrong [#2628]
 
   Added
      1- [libpari] prodprimes, prodprimeslim
