@@ -43,6 +43,7 @@ BA  32- lfunan: overflow error with large bad primes.
     35- lfunthetainit: lost accuracy for large shifts.
 HC  36- hypergeom([8,8.5],7,-0.4) was wrong [#2628]
 HC  37- lfunmfspec(L) divided by zero if period vanishes
+BA  38- fforder(,factor(1)) -> crash [#2618]
 
   Added
      1- [libpari] prodprimes, prodprimeslim
