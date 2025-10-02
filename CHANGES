@@ -44,6 +44,7 @@ BA  32- lfunan: overflow error with large bad primes.
 HC  36- hypergeom([8,8.5],7,-0.4) was wrong [#2628]
 HC  37- lfunmfspec(L) divided by zero if period vanishes
 BA  38- fforder(,factor(1)) -> crash [#2618]
+    39- mateigen must not call qfjacobi on non-real matrices [#2636]
 
   Added
      1- [libpari] prodprimes, prodprimeslim

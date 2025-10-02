@@ -4874,16 +4874,21 @@ F2Ms_colelim(GEN M, long nbrow)
 /*******************************************************************/
 /* assume x is square of dimension > 0 */
 static int
-RgM_is_symmetric_cx(GEN x, long bit)
+RgM_is_symmetric_real(GEN x, long bit)
 {
   pari_sp av = avma;
   long i, j, l = lg(x);
   for (i = 1; i < l; i++)
+  {
+    if (!is_real_t(typ(gcoeff(x,i,i)))) return gc_long(av, 0);
     for (j = 1; j < i; j++)
     {
-      GEN a = gcoeff(x,i,j), b = gcoeff(x,j,i), c = gsub(a,b);
+      GEN a = gcoeff(x,i,j), b = gcoeff(x,j,i), c;
+      if (!is_real_t(typ(a)) || !is_real_t(typ(b))) return gc_long(av, 0);
+      c = gsub(a,b);
       if (!gequal0(c) && gexpo(c) - gexpo(a) > -bit) return gc_long(av,0);
     }
+  }
   return gc_long(av,1);
 }
 static GEN
@@ -4891,8 +4896,8 @@ eigen_err(int exact, GEN x, long flag, long prec)
 {
   pari_sp av = avma;
   GEN y;
-  if (RgM_is_symmetric_cx(x, prec - 10))
-  { /* approximately symmetric: recover */
+  if (RgM_is_symmetric_real(x, prec - 10))
+  { /* real and approximately symmetric: recover */
     x = jacobi(x, prec); if (flag) return x;
     return gc_GEN(av, gel(x,2));
   }
