@@ -2060,6 +2060,7 @@ void    parforvec(GEN x, GEN code, long flag, void *E, long call(void*, GEN, GEN
 void    parforvec_init(parforvec_t *T, GEN x, GEN code, long flag);
 GEN     parforvec_next(parforvec_t *T);
 void    parforvec_stop(parforvec_t *T);
+GEN     parpairwiseop(GEN worker, GEN D, long percent);
 GEN     parselect(GEN C, GEN D, long flag);
 GEN     select0(GEN A, GEN f, long flag);
 GEN     shallowextract(GEN x, GEN L);

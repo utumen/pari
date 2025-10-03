@@ -861,6 +861,40 @@ parapply(GEN C, GEN D)
 }
 
 GEN
+parpairwiseop(GEN worker, GEN D, long percent)
+{
+  long l = lg(D)-1, i, pending = 0, cnt = 0, lper = -1, lcnt = 0, n = l>>1;
+  GEN W, V;
+  struct pari_mt pt;
+
+  if (l == 0) return cgetg(1, typ(D));
+  W = cgetg(3, t_VEC);
+  V = cgetg(((l+1)>>1)+1, t_VEC);
+  if (odd(l))
+    gel(V,n+1) = gcopy(gel(D, l));
+  mt_queue_start_lim(&pt, worker, n);
+  for (i = 1; i <= n || pending; i++)
+  {
+    long workid;
+    GEN done;
+    if (i <= n) { gel(W,1) = gel(D,2*i-1); gel(W,2) = gel(D,2*i); }
+    mt_queue_submit(&pt, i, i<=n ? W: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
+    {
+      gel(V,workid) = done;
+      if (percent && (++cnt)-lcnt>=percent)
+      {
+        long per = (long)(cnt*100./n);
+        lcnt = cnt;
+        if (per > lper) { err_printf("%ld%% ",per); lper = per; }
+      }
+    }
+  }
+  mt_queue_end(&pt); return V;
+}
+
+GEN
 genfold(void *E, GEN (*f)(void* E, GEN x, GEN y), GEN x)
 {
   pari_sp av = avma;
