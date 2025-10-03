@@ -374,7 +374,7 @@ Doc:
  (i.e.~excluding \kbd{quadclassunit}) involves a polynomial $P$ and a
  technical vector
  $$\var{tech} = [c_{1}, c_{2}, \var{nrpid}, \var{max\_fact}, \var{idex}, \var{usethr}],$$
- where the parameters are to be understood as follows:
+ with the following meaning:
 
  $P$ is the defining polynomial for the number field, which must be in
  $\Z[X]$, irreducible and monic. In fact, if you supply a nonmonic polynomial
@@ -385,7 +385,7 @@ Doc:
  of variables. In all other routines, the variable change is simply lost.
 
  The \var{tech} parameters is useful in conjunction with the output of
- \kbd{setdebug(bnf,1)} to allow \kbd{bnfinit} to finish in difficult cases where
+ \kbd{setdebug(bnf,1)} to help \kbd{bnfinit} in difficult cases where
  the default tuning is inadequate.
 
  The numbers $c_{1} \leq c_{2}$ are nonnegative real numbers. By default they
@@ -415,7 +415,7 @@ Doc:
  ideal in the factor base. Set it to $-1$ to disable the search for small norm
  relations. Reasonable values are between 4 and 20. The default is
  4 (which is also used if \var{nrpid} is zero). Increasing this value has
- seldom much effect, but setting it to $-1$ can has a large positive or
+ seldom much effect, but setting it to $-1$ can have a large positive or
  negative effect on the running time.
 
  $\var{max\_fact}$ is the maximal number of trial factorizations to perform
