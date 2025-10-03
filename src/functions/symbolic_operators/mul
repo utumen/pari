@@ -54,6 +54,12 @@ Prototype: GG
 Section: programming/internals
 Help: ZM_mulrev(x,y) = y*x
 
+Function: _ZMV_ZV_prodmod_worker
+C-Name: ZMV_ZV_prodmod_worker
+Prototype: GGG
+Section: programming/internals
+Help: _ZMV_ZV_prodmod_worker
+
 Function: _ZM_mul_worker
 C-Name: ZM_mul_worker
 Prototype: GGG

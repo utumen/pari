@@ -1640,22 +1640,39 @@ ZM_ZC_mul_to_Flv(GEN x, GEN y, ulong p)
   return gc_const(av, z);
 }
 
+GEN
+ZMV_ZV_prodmod_worker(GEN A, GEN W, GEN T)
+{ return isintzero(A) ? FpC_red(W, T) :  FpM_FpC_mul(A, W, T); }
+
 /* S a ZV or nv. In the latter case, return a vector of Flv
  * T = producttree(S); return W: W[i] = (prod_{j < i} xa[j])*V mod S[i] */
 GEN
 ZMV_ZV_prodmod(GEN xa, GEN V, GEN S, GEN T)
 {
-  long i, j, n = lg(T)-1;
+  long i, j, n = lg(T)-1, pending = 0;
   GEN A = ZMV_producttree(xa);
+  GEN w = cgetg(4, t_VEC);
+  GEN worker = snm_closure(is_entry("_ZMV_ZV_prodmod_worker"),NULL);
   pari_sp av = avma;
   GEN W = mkvec(FpC_red(V,gmael(T,n,1)));
   for (i = n-1; i > 0; i--)
   {
     long lTi;
+    struct pari_mt pt;
     GEN Ti = gel(T,i), Ai = gel(A,i), W2 = cgetg_copy(Ti, &lTi);
-    for (j=1; j <lTi; j++)
-      gel(W2, j) = odd(j) ? FpC_red(gel(W,(j+1)>>1), gel(Ti,j))
-                          : FpM_FpC_mul(gel(Ai,j-1), gel(W,j>>1), gel(Ti,j));
+    mt_queue_start_lim(&pt, worker, lTi-1);
+    for (j = 1; j < lTi || pending; j++)
+    {
+      long workid;
+      GEN done;
+      if (j < lTi) { gel(w,1) = odd(j) ? gen_0: gel(Ai,j-1);
+                     gel(w,2) = gel(W,(j+1)>>1);
+                     gel(w,3) = gel(Ti,j); }
+      mt_queue_submit(&pt, j, j < lTi? w: NULL);
+      done = mt_queue_get(&pt, &workid, &pending);
+      if (done) gel(W2,workid) = done;
+    }
+    mt_queue_end(&pt);
     W = gc_upto(av, W2);
   }
   { /* i = 0 */
