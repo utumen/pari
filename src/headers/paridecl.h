@@ -1562,6 +1562,7 @@ long    ZM_max_expi(GEN x);
 long    ZM_max_lg(GEN x);
 GEN     ZM_modhnf(GEN x, GEN y, GEN *Q);
 GEN     ZM_mul(GEN x, GEN y);
+GEN     ZM_mulrev(GEN x, GEN y);
 GEN     ZM_mul_diag(GEN m, GEN d);
 GEN     ZM_multosym(GEN x, GEN y);
 GEN     ZM_neg(GEN x);

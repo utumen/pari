@@ -48,6 +48,12 @@ Description:
  (FqX, Fq):FqX                   FqX_Fq_mul($1, $2, T, p)
  (FqX, FqX):FqX                  FqX_mul($1, $2, T, p)
 
+Function: _ZM_mulrev
+C-Name: ZM_mulrev
+Prototype: GG
+Section: programming/internals
+Help: ZM_mulrev(x,y) = y*x
+
 Function: _ZM_mul_worker
 C-Name: ZM_mul_worker
 Prototype: GGG

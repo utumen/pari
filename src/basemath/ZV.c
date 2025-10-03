@@ -499,6 +499,10 @@ ZM_mul(GEN x, GEN y)
   return ZM_mul_i(x, y, lgcols(x), lx, ly);
 }
 
+GEN
+ZM_mulrev(GEN x, GEN y)
+{ return ZM_mul(y, x); }
+
 static GEN
 ZM_sqr_slice(GEN A, GEN P, GEN *mod)
 {
