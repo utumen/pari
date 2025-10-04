@@ -1452,7 +1452,7 @@ check_hyperell_Rg(const char *fun, GEN *pW, GEN *pF)
     W = mkvec2(P, Q);
   }
   if (pF) *pF = F;
-  *pW = W;
+  if (pW) *pW = W;
 }
 
 static void
@@ -1595,7 +1595,7 @@ _ZX_translate(GEN P, GEN r) { return signe(r)? ZX_Z_translate(P, r): P; }
 
 /* R = rational roots of separable ZX P */
 static GEN
-ZX_genus2ap(GEN P, GEN R, long B)
+ZX_genus2ap(GEN F, GEN P, GEN R, long B)
 {
   pari_sp av2, av = avma;
   GEN Pa, Pb, pa, pb, Ma, Mb, shft, L, r, bestd = NULL, D;
@@ -1675,7 +1675,7 @@ ZX_genus2ap(GEN P, GEN R, long B)
     ulong p = S[i];
     L[(p+1)>>1] = p==1 ? 0 : p <= 64 || ((pa && (!umodiu(pa,p) || !umodiu(pb,p)))
                                   || (bestd && !umodiu(bestd,p)))
-         ? Flx_genus2trace_naive(ZX_to_Flx(P,p),p)
+         ? Flx_genus2trace_naive(ZX_to_Flx(F,p),p)
          : Flm_tracefromfirstrow(gel(Ma,i), gel(Mb,i),
                                  typ(shft) == t_VEC? ZV_to_Flv(shft,p): shft, p);
   }
@@ -1708,8 +1708,9 @@ direulergenus2(void *E, GEN p, long n)
 GEN
 vecan_genus2(GEN an, long L)
 {
-  GEN Q = gel(an,1), bad = gel(an, 2), R = nfrootsQ(Q);
-  GEN V = L > (lg(R) > 2? 30000: 90000) ? ZX_genus2ap(Q, R, L) : NULL;
+  GEN Q = gel(an,1), bad = gel(an, 2), G = gel(an, 3), R = gel(an, 4);
+  long r = lg(R)-1 + (degpol(G)==5);
+  GEN V = L > (r > 1? 30000: 90000) ? ZX_genus2ap(Q, G, R, L) : NULL;
   return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2,
                       stoi(L), NULL, bad);
 }

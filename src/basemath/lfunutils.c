@@ -2071,6 +2071,19 @@ eulerf_genus2(GEN an, GEN p)
   return mkrfrac(gen_1,f);
 }
 
+/* Return Q such that Q/pollead(Q) is a ZX and y^2=Q isom to y^2=P */
+static GEN
+hyperelltomonic_i(GEN P)
+{
+  GEN l;
+  /* check_hyperell_Rg("hyperelltomonic",NULL,&P); */
+  l = diviiexact(leading_coeff(P), ZX_content(P));
+  if (is_pm1(l)) return P;
+  P = ZX_rescale(P, l);
+  if (odd(degpol(P))) P = ZX_Z_divexact(P, l);
+  return P;
+}
+
 GEN
 lfungenus2(GEN G)
 {
@@ -2078,7 +2091,7 @@ lfungenus2(GEN G)
   GEN Ldata;
   GEN gr = genus2red(G, NULL);
   GEN N  = gel(gr, 1), M = gel(gr, 2), PQ = gel(gr, 3), L = gel(gr, 4);
-  GEN e, F = gadd(gsqr(gel(PQ, 2)), gmul2n(gel(PQ, 1), 2));
+  GEN e, F = gadd(gsqr(gel(PQ, 2)), gmul2n(gel(PQ, 1), 2)), H, R;
   long i, lL = lg(L), ram2;
   ram2 = absequaliu(gmael(M,1,1),2);
   if (ram2 && equalis(gmael(M,2,1),-1))
@@ -2092,7 +2105,8 @@ lfungenus2(GEN G)
     GEN p = gel(Li, 1), r = gel(Li, 4);
     gel(e, ram2 ? i: i+1) = mkvec2(p, ginv(RgX_recip(genus2_eulerfact(F,p, r[1],r[2]))));
   }
-  Ldata = mkvecn(6, tag(mkvec2(F,e), t_LFUN_GENUS2),
+  H = hyperelltomonic_i(F); R = nfrootsQ(H);
+  Ldata = mkvecn(6, tag(mkvec4(F,e,H,R), t_LFUN_GENUS2),
       gen_0, mkvec4(gen_0, gen_0, gen_1, gen_1), gen_2, N, gen_0);
   return gc_GEN(ltop, Ldata);
 }
