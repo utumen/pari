@@ -13,7 +13,8 @@ Doc: computes the subextension $L$ of $\Q(\zeta_{n})$ fixed by the subgroup
  $H \subset (\Z/n\Z)^{*}$. By the Kronecker-Weber theorem, all abelian number
  fields can be generated in this way (uniquely if $n$ is taken to be minimal).
  This function output is somewhat canonical, as it returns the minimal
- polynomial of a Gaussian period $\text{Tr}_{\Q(\zeta_{n})/L}(\zeta_{n})$.
+ polynomial of a Gaussian period $\text{Tr}_{\Q(\zeta_{f})/L}(\zeta_{f})$,
+ where $f$ is the smallest integer so that $\zeta_n\in \Q(\zeta_{f})$.
 
  \noindent The pair $(n, H)$ is deduced from the parameters $(N, H)$ as follows
 
