@@ -1663,8 +1663,8 @@ vecan_genus2(GEN an, long L)
 {
   GEN Q = gel(an,1), bad = gel(an, 2), H = gel(an, 3), R = gel(an,4), V;
   long s = signe(constant_coeff(H)), r = signe(R);
-  long thr = degpol(H)==6 ? (s ? 90000 : 30000) /* 0, 1 Wp*/
-                          : (r ? 30000 : 30000);/* 2, 3+ Wp*/
+  long thr = degpol(H)==6 ? (s ? 160000 : 65000) /* 0, 1 Wp*/
+                          : (r ?  45000 :  2000);/* 2, 3+ Wp*/
   V = L > thr ? ZX_genus2ap(Q, H, R, L) : NULL;
   return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2,
                       stoi(L), NULL, bad);
