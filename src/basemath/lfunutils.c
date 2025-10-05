@@ -2084,6 +2084,25 @@ hyperelltomonic_i(GEN P)
   return P;
 }
 
+/* calls itself at most once. */
+static GEN
+genus2_bestpol(GEN P, GEN *pR)
+{
+  GEN Q = hyperelltomonic_i(P), R = nfrootsQ(Q);
+  long d = degpol(P), r = lg(R)-1;
+  *pR = gen_0;
+  if (r==0)
+    return d==5 ? RgX_shift(RgX_recip(P),1): P;
+  Q = ZX_translate(Q,gel(R,1));
+  if (r==1)
+    return Q;
+  if (d==5)
+  {
+    *pR = subii(gel(R,2), gel(R,1));
+    return Q;
+  }
+  return genus2_bestpol(RgX_recip(Q), pR);
+}
 GEN
 lfungenus2(GEN G)
 {
@@ -2105,8 +2124,8 @@ lfungenus2(GEN G)
     GEN p = gel(Li, 1), r = gel(Li, 4);
     gel(e, ram2 ? i: i+1) = mkvec2(p, ginv(RgX_recip(genus2_eulerfact(F,p, r[1],r[2]))));
   }
-  H = hyperelltomonic_i(F); R = nfrootsQ(H);
-  Ldata = mkvecn(6, tag(mkvec4(F,e,H,R), t_LFUN_GENUS2),
+  H = genus2_bestpol(F, &R);
+  Ldata = mkvecn(6, tag(mkvec4(F, e, H, R), t_LFUN_GENUS2),
       gen_0, mkvec4(gen_0, gen_0, gen_1, gen_1), gen_2, N, gen_0);
   return gc_GEN(ltop, Ldata);
 }
