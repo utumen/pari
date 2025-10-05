@@ -99,17 +99,16 @@ g=ffgen(ffinit(7,3),'g);P=hyperellcharpoly(x^5+g);checkfeq(P,7^3)
 
 liftall(hyperellpadicfrobenius(x^5+'a*x+1,['a^2+1,3],10))
 
+tst(P,T)=print(P,":",hash_ZV(lfunan(lfungenus2(P),T)));
+
 T = 30001; /* trigger ZX_genus2ap (pa = pb = 0) */
-print("Test 1");
-L=lfungenus2((x^4+1)*x*(2*x-1)); hash_ZV(lfunan(L,T))
-L=lfungenus2((x^4+1)*x*(2*x-301)); hash_ZV(lfunan(L,T))
-print("Test 2");
-L=lfungenus2((x^4+1)*x*(307*x-2)); hash_ZV(lfunan(L,T))
-L=lfungenus2((x^4+2*x^3+3)*x*(307*x-2)); hash_ZV(lfunan(L,T))
-print("Test 3");
+tst((x^4+1)*x*(2*x-1),T);
+tst((x^4+1)*x*(2*x-301),T);
+tst((x^4+1)*x*(307*x-2),T);
+tst((x^4+2*x^3+3)*x*(307*x-2),T);
 T = 90001; /* trigger ZX_genus2ap (pa and pb both non-0) */
-L=lfungenus2((x^4+1)*x); hash_ZV(lfunan(L,T))
-L=lfungenus2((x^4+1)*(x-1)); hash_ZV(lfunan(L,T))
+tst((x^4+1)*x,T);
+tst((x^4+1)*(x-1),T);
 
 \\ error
 hyperellcharpoly((256*a^5+5)*Mod(1,5))

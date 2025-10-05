@@ -637,25 +637,22 @@ x^2 - 686
 
 [15086*a + 26714  33424*a + 4898 41830*a + 48013  5913*a + 24088]
 
-Test 1
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-6803861638361535462
+2*x^6 - x^5 + 2*x^2 - x:6803861638361535462
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-11001623760128416428
-Test 2
+2*x^6 - 301*x^5 + 2*x^2 - 301*x:11001623760128416428
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-3453193805447105132
+307*x^6 - 2*x^5 + 307*x^2 - 2*x:3453193805447105132
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-6816263282015824976
-Test 3
+307*x^6 + 612*x^5 - 4*x^4 + 921*x^2 - 6*x:6816263282015824976
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-1591598969687023775
+x^5 + x:1591598969687023775
   *** lfungenus2: Warning: unknown valuation of conductor at 2.
-4331205043211383915
+x^5 - x^4 + x - 1:4331205043211383915
   ***   at top-level: hyperellcharpoly((256*a^5+5)*Mod(1,5))
   ***                 ^--------------------------------------
   *** hyperellcharpoly: domain error in hyperellpadicfrobenius: H is singular at 5
   ***   at top-level: hyperellcharpoly((256*a^5+5)*ffgen(5^2))
   ***                 ^----------------------------------------
   *** hyperellcharpoly: domain error in hyperellpadicfrobenius: H is singular at 5
-Total time spent: 36244
+Total time spent: 26226
