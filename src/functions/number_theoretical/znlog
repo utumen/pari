@@ -38,8 +38,8 @@ Doc: This functions allows two distinct modes of operation depending
 
  \item a combination of generic discrete log algorithms (see below).
 
- \item in $(\Z/N\Z)^{*}$ when $N$ is prime: a linear sieve index calculus
- method, suitable for $N < 10^{50}$, say, is used for large prime divisors of
+ \item in $(\Z/N\Z)^{*}$ when $N$ is prime: a quadratic sieve index calculus
+ method, suitable for $N < 10^{60}$, say, is used for large prime divisors of
  the order.
 
  The generic discrete log algorithms are:
