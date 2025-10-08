@@ -1658,16 +1658,55 @@ direulergenus2(void *E, GEN p, long n)
   }
 }
 
+static GEN
+dirgenus2(GEN Q, GEN p, long n)
+{
+  pari_sp av = avma;
+  GEN f;
+  if (n > 2)
+    f = RgX_recip(hyperellcharpoly(gmul(Q,gmodulo(gen_1, p))));
+  else
+  {
+    ulong pp = itou(p);
+    GEN Qp = ZX_to_Flx(Q, pp);
+    long t = Flx_genus2trace_naive(Qp, pp);
+    f = deg1pol_shallow(stoi(t), gen_1, 0);
+  }
+  return gc_upto(av, RgXn_inv_i(f, n));
+}
+GEN
+dirgenus2_worker(GEN P, ulong X, GEN Q)
+{
+  pari_sp av = avma;
+  long i, l = lg(P);
+  GEN V = cgetg(l, t_VEC);
+  for(i = 1; i < l; i++)
+  {
+    ulong p = uel(P,i);
+    long d = ulogint(X, p) + 1; /* minimal d such that p^d > X */
+    gel(V,i) = dirgenus2(Q, utoi(uel(P,i)), d);
+  }
+  return gc_GEN(av, mkvec2(P,V));
+}
+
 GEN
 vecan_genus2(GEN an, long L)
 {
-  GEN Q = gel(an,1), bad = gel(an, 2), H = gel(an, 3), R = gel(an,4), V;
+  GEN Q = gel(an,1), bad = gel(an, 2), H = gel(an, 3), R = gel(an,4);
   long s = signe(constant_coeff(H)), r = signe(R);
   long thr = degpol(H)==6 ? (s ? 160000 : 65000) /* 0, 1 Wp*/
                           : (r ?  45000 :  2000);/* 2, 3+ Wp*/
-  V = L > thr ? ZX_genus2ap(Q, H, R, L) : NULL;
-  return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2,
+  if (L > thr)
+  {
+    GEN V = ZX_genus2ap(Q, H, R, L);
+    return direuler_bad((void*)mkvec2(V,Q), direulergenus2, gen_2,
                       stoi(L), NULL, bad);
+  }
+  else
+  {
+    GEN worker = snm_closure(is_entry("_dirgenus2_worker"), mkvec(Q));
+    return pardireuler(worker, gen_2, stoi(L), NULL, bad);
+  }
 }
 
 /* Half stable reduction */
