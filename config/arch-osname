@@ -4,7 +4,7 @@ myuname=`(uname -a) 2>/dev/null || arch 2>&1`
 if test -d /NextApps; then myuname=nextstep; fi
 if test -n "$myuname"; then
   myuname=`echo $myuname | sed -e 's/^[^=]*=//' -e 's,/,,g' | \
-	  tr '[A-Z]' '[a-z]' | tr '\012' ' '`
+	  env LC_ALL=C tr '[A-Z]' '[a-z]' | tr '\012' ' '`
   set X $myuname; shift; osname=$1
   case "$osname" in
   irix*)    osname=irix;;
