@@ -1487,21 +1487,23 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
   if (typ(b) != t_REAL || realprec(b) < prec) b = gtofp(b, prec);
   sig = cmprr(b, a);
   if (!sig) return gc_upto(av, a);
-  if (sig < 0) { c = a; swap(a, b); } else c = b;
+  if (sig < 0) swap(a, b);
   fa = eval(E, a);
   fb = eval(E, b);
   if (gsigne(fa)*gsigne(fb) > 0)
     pari_err_DOMAIN("solve", "f(a)f(b)", ">", gen_0, mkvec2(fa, fb));
 SOLVE:
   bit0 = -prec; bit = 3+bit0; itmax = 1 - 2*bit0;
-  fc = fb; e = d = NULL;
+  c = b; fc = fb; e = d = NULL;
   for (iter = 1; iter <= itmax; ++iter)
-  { /* b = current best guess, a and c auxiliary points */
+  { /* b = current best guess, a = previous one, c auxiliary point
+     * d = b - a up to sign, e = previous value of d (we use |d| and |e| only)
+     * fa = f(a), fb = f(b), fc = f(c) */
     long bit2, exb;
     GEN m;
     if (gsigne(fb)*gsigne(fc) > 0) { c = a; fc = fa; e = d = subrr(b, a); }
-    if (gcmp(gabs(fc, 0), gabs(fb, 0)) < 0)
-    { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+    if (gexpo(fc) < gexpo(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+    if (gequal0(fb)) break; /*SUCCESS*/
     m = subrr(c, b); shiftr_inplace(m, -1);
     exb = expo(b);
     if (bit < exb)
@@ -1514,10 +1516,9 @@ SOLVE:
       bit2 = 2*bit - 1;
       if (expo(m) <= bit2) break; /*SUCCESS*/
     }
-    if (gequal0(fb)) break; /*SUCCESS*/
 
     if (expo(e) > bit2 && gexpo(fa) > gexpo(fb))
-    { /* interpolation, m != 0, |f(c)| >= |f(b)|, f(b)f(c) < 0 */
+    { /* quadratic interpolation, m != 0, f(b)f(c) < 0 */
       GEN min1, min2, p, q, s = gdiv(fb, fa);
       if (a == c || equalrr(a,c))
       {
@@ -1526,11 +1527,11 @@ SOLVE:
       }
       else
       {
-        GEN r = gdiv(fb, fc);
+        GEN r = gdiv(fb, fc), r_1 = gsubgs(r, 1);
         q = gdiv(fa, fc);
         p = gmul2n(gmul(gsub(q, r), gmul(m, q)), 1);
-        p = gmul(s, gsub(p, gmul(subrr(b, a), gsubgs(r, 1))));
-        q = gmul(gmul(gsubgs(q, 1), gsubgs(r, 1)), gsubgs(s, 1));
+        p = gmul(s, gsub(p, gmul(subrr(b, a), r_1)));
+        q = gmul(gmul(gsubgs(q, 1), r_1), gsubgs(s, 1));
       }
       if (gsigne(p) > 0) q = gneg_i(q); else p = gneg_i(p);
       min1 = gsub(gmulsg(3, gmul(m,q)), gmul2n(gabs(q,0), bit2));
