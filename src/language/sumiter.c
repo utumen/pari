@@ -1546,9 +1546,12 @@ SOLVE:
     else if (gexpo(d) > bit2) b = gadd(b, d);
     else if (gsigne(m) > 0) b = addrr(b, real2n(bit2, LOWDEFAULTPREC));
     else                    b = subrr(b, real2n(bit2, LOWDEFAULTPREC));
-    if (equalrr(a, b)) break;
-    if (realprec(b) < prec) b = rtor(b, prec);
-    fb = eval(E, b);
+    if (equalrr(a, b)) fb = fa;
+    else
+    {
+      if (realprec(b) < prec) b = rtor(b, prec);
+      fb = eval(E, b);
+    }
   }
   if (iter > itmax) pari_err_IMPL("solve recovery [too many iterations]");
   return gc_leaf(av, rcopy(b));

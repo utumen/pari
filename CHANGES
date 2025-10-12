@@ -46,6 +46,7 @@ HC  37- lfunmfspec(L) divided by zero if period vanishes
 BA  38- fforder(,factor(1)) -> crash [#2618]
     39- mateigen must not call qfjacobi on non-real matrices [#2636]
 BA  40- ^C\n^C in parfor could crash GP
+    41- solve() iteration could incorrectly abort and return 0.0 [#2638]
 
   Added
      1- [libpari] prodprimes, prodprimeslim
