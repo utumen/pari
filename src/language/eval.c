@@ -795,6 +795,7 @@ closure_err(long level)
   long i = maxss(0, lastfun - 19);
   if (lastfun < 0) return; /*e.g. when called by gp_main_loop's simplify */
   if (i > 0) while (lg(trace[i].closure)==6) i--;
+  if (lg(trace[i].closure)==6) return; /* Should never happen */
   base = closure_get_text(trace[i].closure); /* gcc -Wall*/
   next_label = pari_strdup(i == 0? "at top-level": "[...] at");
   next_fun = next_label;
