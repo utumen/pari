@@ -2639,7 +2639,7 @@ bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, lo
 }
 
 static void
-small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_FACT, long idex, long nbthr, long j0)
+small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, long nbthr, long j0)
 {
   GEN L_jid = F->L_jid, Np0 = NULL, p0 = j0? gel(F->LP,j0): NULL;
   long Nsmall, Nfact, n = lg(L_jid)-1, e0 = 0;
@@ -2769,7 +2769,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long 
   if (nbthr==1)
     return small_norm_seq(cache, F, nf, Nrelid, max_fact, idex, fact, j0);
   else
-    return small_norm_par(cache, F, nf, Nrelid, max_fact, idex, nbthr, j0);
+    return small_norm_par(cache, F, nf, max_fact, idex, nbthr, j0);
 }
 
 static GEN
