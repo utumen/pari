@@ -925,19 +925,37 @@ long    next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulon
 GEN     enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
 /* pic.c */
+GEN FpXC_sub(GEN C1, GEN C2, GEN p);
+int ZX_is0mod(GEN F, GEN p);
+int ZXV_is0mod(GEN V, GEN p);
+GEN RgM1_to_RgV_shallow(GEN M);
+GEN FqV_FqC_mul(GEN V, GEN C, GEN T, GEN p);
+GEN FqV_FqM_mul(GEN V, GEN M, GEN T, GEN p);
+GEN RandVec_padic(GEN V, GEN T, GEN p, GEN pe);
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
+void Get_ff_aTzN(GEN AT, GEN p, ulong* pa, GEN* pT, GEN* pzN);
 GEN JgetT(GEN J);
 GEN Jgetp(GEN J);
-GEN JgetLp(GEN J);
+GEN Jgetpe(GEN J);
+void JgetTp(GEN J, GEN* T, GEN* p);
 void JgetTpe(GEN J, GEN* T, GEN* pe, GEN* p, long* e);
+GEN JgetLp(GEN J);
 GEN JgetZ(GEN J);
 ulong Jgetg(GEN J);
 ulong Jgetd0(GEN J);
+ulong JgetnZ(GEN J);
+void Jgetgd0(GEN J, ulong* g, ulong* d0);
+void Jgetgd0nZ(GEN J, ulong* g, ulong* d0, ulong* nZ);
 GEN JgetV(GEN J, ulong n);
+GEN JgetV_all(GEN J);
 GEN JgetKV(GEN J, ulong n);
+GEN JgetSV(GEN J, ulong n);
+GEN JgetModData(GEN J);
+GEN rand_subset(ulong n, ulong k);
 GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
 GEN FnsEvalAt_Rescale(GEN F, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN embed);
+GEN PicFnMul(GEN a, GEN b, GEN T, GEN p);
 GEN DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS);
 GEN DivMul(GEN f, GEN W, GEN T, GEN p);
 GEN DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts, long flag); /* No coefs */
@@ -945,8 +963,8 @@ GEN DivAdd(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong ma
 GEN DivAdd0(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts); /* Rand coefs */
 GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, GEN Want, GEN WantNames);
 GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
-GEN VecExtend1_shallow(GEN V, GEN X);
-GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B);
+GEN VecAppend_shallow(GEN V, GEN X);
+GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN emb, GEN l, GEN B);
 GEN CrvZeta(GEN C, GEN P, long frac);
 GEN ZXY_disc_1(GEN A, GEN F, ulong var);
 GEN CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a);

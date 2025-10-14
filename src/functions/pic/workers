@@ -58,9 +58,9 @@ C-Name: TorsSpaceFrob_worker
 Prototype: GGGGG
 Help:
 
-Function: _LMod_worker
+Function: _LGammaH_worker
 Section: programming/internals
-C-Name: LMod_worker
+C-Name: LGammaH_worker
 Prototype: GGGLGGG
 Help:
 
