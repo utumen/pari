@@ -5845,7 +5845,7 @@ GEN     ellnome(GEN k, long prec);
 GEN     ellnomeinv(GEN q, long prec);
 GEN     elltheta(long num, GEN z, GEN q, long prec);
 GEN     ellthetaprime(long num, GEN z, GEN q, long prec);
-GEN     elljacobi(GEN GP, GEN z, GEN k, long prec);
+GEN     elljacobiall(GEN GP, GEN z, GEN k, long prec);
 GEN     elljacobitoweierstrass(GEN k, long prec);
 GEN     ellweierstrass(GEN z, GEN tau, long prec);
 GEN     guderman(GEN z, long inv, long prec);

@@ -1,8 +1,8 @@
-Function: elljacobi
+Function: elljacobiall
 Section: transcendental
-C-Name: elljacobi
+C-Name: elljacobiall
 Prototype: DGDGDGp
-Help: elljacobi({fun},z,k): Jacobi elliptic functions, where fun is either
+Help: elljacobiall({fun},z,k): Jacobi elliptic functions, where fun is either
  omitted or "", return [sn,cn,dn], or one of the functions
  "sn", "ns", "cn", "nc", "dn", "nd", "sd", "ds", "cd", "dc", "sc", "cs",
  "am", "coam", "eps", or "zeta" and by extension also the Dixon functions
