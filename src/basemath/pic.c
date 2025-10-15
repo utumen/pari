@@ -1174,7 +1174,7 @@ DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS
   }
   /* Done maxattempts, still not right dim -> fishy */
   res = DivSub_safe(WA,WB,KV,T,p,e,pe,0);
-  if(lg(K)==d+1)
+  if(lg(res)==d+1)
     return gc_upto(av,res);
   if(DEBUGLEVEL)
     printf("DivSub: Incorrect dimension, returning 0\n");
