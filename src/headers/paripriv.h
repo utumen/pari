@@ -925,6 +925,9 @@ long    next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulon
 GEN     enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
 /* pic.c */
+GEN ZqT_embed(GEN emb, GEN X);
+GEN Zq_retract(GEN emb, GEN X, long check);
+GEN ZqM_retract(GEN emb, GEN X, long check);
 GEN FpXC_sub(GEN C1, GEN C2, GEN p);
 int ZX_is0mod(GEN F, GEN p);
 int ZXV_is0mod(GEN V, GEN p);
@@ -953,6 +956,7 @@ GEN JgetKV(GEN J, ulong n);
 GEN JgetSV(GEN J, ulong n);
 GEN JgetModData(GEN J);
 GEN rand_subset(ulong n, ulong k);
+GEN SubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
 GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
 GEN FnsEvalAt_Rescale(GEN F, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN embed);
 GEN PicFnMul(GEN a, GEN b, GEN T, GEN p);

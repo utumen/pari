@@ -2736,15 +2736,21 @@ ModCrvPtEvalUpTo(GEN J, GEN P, ulong n)
   return res;
 }
 
+static GEN
+ModCrvMPtEvalForm(GEN J, GEN f, GEN MP, ulong n)
+{
+  GEN T,pe,cf;
+  T = JgetT(J); pe = Jgetpe(J);
+  cf = FqC_lsect_apply(JgetSV(J,n),f,T,pe);
+  return FqV_FqC_mul(gel(MP,n),cf,T,pe);
+}
+
 GEN
 ModCrvPtEvalForm(GEN J, GEN f, GEN P, ulong n)
 {
   pari_sp av = avma;
-  GEN T,pe,MP,cf;
-  T = JgetT(J); pe = Jgetpe(J);
-  MP = ModCrvPtEvalUpTo(J,P,n);
-  cf = FqC_lsect_apply(JgetSV(J,n),f,T,pe);
-  return gc_upto(av,FqV_FqC_mul(gel(MP,n),cf,T,pe));
+  GEN MP = ModCrvPtEvalUpTo(J,P,n);
+  return gc_upto(av,ModCrvMPtEvalForm(J,f,MP,n));
 }
 
 static GEN
@@ -3127,13 +3133,13 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
   return NULL;
 }
 
-GEN
-ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2)
+static GEN
+ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2, GEN IU)
 { /* Returns s1 in V2, s2 in V3, V2(-D2), where (s2/s1) = P2-P1+D2 */
-  pari_sp av;
-  GEN T2,pe,p,ID,U,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sU,V3UDD1,MV3UDD1P2,s2,V5DD1D2U,V2P2D2U,V3P2D2U,W2D2U,MW2D2U,MW1D2U,W1D2U;
+  GEN T1,T2,pe,p,ID,U,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sU,V3UDD1,MV3UDD1P2,s2,V5DD1D2U,V2P2D2U,V3P2D2U,W2D2U,MW2D2U,MW1D2U,W1D2U;
   ulong i,j,nV2,d0,g,nZ;
   long e;
+  T1 = JgetT(J1);
   JgetTpe(J2,&T2,&pe,&p,&e);
   Jgetgd0(J2,&g,&d0);
   V1 = JgetV(J2,1);
@@ -3141,56 +3147,102 @@ ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2)
   nV2 = lg(V2); nZ = lg(gel(V1,1))-1;
   SV3 = JgetSV(J2,3);
   //printf("PPR getting MP MQ\n");
-  av = avma;
+  printf("New attempt PPR\n");
+  ID = rand_subset(nZ,d0-1);
+  K = cgetg(nV2,t_MAT);
+  for(j=1;j<nV2;j++)
+  {
+    gel(K,j) = cgetg(d0,t_COL);
+    for(i=1;i<d0;i++)
+      gcoeff(K,i,j) = gcoeff(V2,ID[i],j);
+  }
+  K = matkerpadic(K,T2,pe,p,e); /* V2(-D) = V2*K */
+  V2D = FqM_mul(V2,K,T2,pe);
+  MV2DP1 = FqV_FqM_mul(gel(MallP1,2),K,T2,pe); /* Values of V2(-D) at P1 */
+  if(ZXV_is0mod(MV2DP1,p)) /* Does P1 meet D ? */
+  {
+    printf("PPR: P1 meets D\n");
+    return NULL;
+  }
+  s1 = FqM_FqC_mul(V2D,ZqLinForm_randsol(MV2DP1,T2,pe,p,e),T2,pe); /* Random elt in V2(-D-P1) */
+  /* (s1) = P1+D+D1 */
+
+  V1P1 = FqM_mul(V1,ZqLinForm_ker(gel(MallP1,1),T2,pe,p,e),T2,pe); /* V1(-P1) */
+  V1P2 = FqM_mul(V1,ZqLinForm_ker(gel(MallP2,1),T2,pe,p,e),T2,pe); /* V1(-P2) */
+
+  U = SubspaceVanishAt(JgetV(J1,2),IU,T1,pe,p,e);
+  U = ZqT_embed(emb,U);
+  U = FqM_mul(V2,U,T2,pe); /* emb(V2(-sum_IU P_i)) */
+
+  sU = DivMul(s1,U,T2,pe); /* V4(-D-P1-D1-U) */
+  V3UDD1 = DivSub(V1P1,sU,JgetKV(J2,3),2,T2,p,e,pe,2); /* V3(-D-D1-U) */
+  printf("PPR: DivSub 2 OK\n");
+  MV3UDD1P2 = FqM_lsect_apply(SV3,V3UDD1,T2,pe); /* Identify coords // basis of V3 */
+  MV3UDD1P2 = FqV_FqM_mul(gel(MallP2,3),MV3UDD1P2,T2,pe); /* Values at P2 */
+  if(ZXV_is0mod(MV3UDD1P2,p)) /* Does P2 meet D+D1 ? */
+  {
+    printf("P2 meets D+D1\n");
+    return NULL;
+  }
+  s2 = FqM_FqC_mul(V3UDD1,ZqLinForm_randsol(MV3UDD1P2,T2,pe,p,e),T2,pe); /*Unique gen of V3(-U-D-D1-P2) */
+  /* (s2) = P2+D+D1+D2+U -> D2+U = P1-P2+(s2/s1), D2 effective of deg g unique */
+  V5DD1D2U = DivMul(s2,V2,T2,pe); /* V5(-P2-D-D1-D2-U) */
+  V2P2D2U = DivSub(V3UDD1,V5DD1D2U,JgetKV(J2,2),d0-g,T2,p,e,pe,2); /* V2(-P2-D2-U) */
+  V3P2D2U = DivAdd(V2P2D2U,V1,2*d0-g,T2,pe,p,0,0); /* V3(-P2-D2-U), TODO excess */
+  W2D2U = DivSub(V1P2,V3P2D2U,JgetKV(J2,2),d0+1-g,T2,p,e,pe,2); /* V2(-D2-U). D2+U = (s2)-(s1)+P1-P2. */
+  MW2D2U = FqM_lsect_apply(JgetSV(J2,2),W2D2U,T2,pe); /* Coords // V2 */
+  MW2D2U = matechelonpadic(MW2D2U,T2,pe,p,e); /* Put in echelon form */
+  MW1D2U = ZqM_retract(emb,MW2D2U,1); /* TODO check=1->0 */
+  W1D2U = FqM_mul(JgetV(J1,2),MW1D2U,JgetT(J1),pe); /* V2(-D2-U) in J1 */
+  return mkvec4(s1,s2,W1D2U,W2D2U);
+}
+
+GEN
+ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S)
+{
+  pari_sp av = avma, av1;
+  GEN T2,pe,p,J1,m0,n0,W2D0,IU,MP,MQ,MR,MS,Iall,X,s2,s3,W1D,W2D,t2,t3,W1E,W2E,s2m0,lR,lS,l;
+  ulong g,d0,nZ,i;
+  long e;
+  JgetTpe(J2,&T2,&pe,&p,&e);
+  Jgetgd0nZ(J2,&g,&d0,&nZ);
+  J1 = gel(PJ1,1);
+  m0 = ZqT_embed(emb,gmael(PJ1,2,1));
+  n0 = ZqT_embed(emb,gmael(PJ1,2,2));
+  W2D0 = ZqT_embed(emb,gmael(PJ1,2,3));
+  IU = cgetg(d0-g+1,t_VECSMALL);
+  MP = ModCrvPtEvalUpTo(J2,P,3); // TODO less than 3?
+  MQ = ModCrvPtEvalUpTo(J2,Q,3); // TODO less than 3?
+  MR = ModCrvPtEvalUpTo(J2,R,3); // TODO less than 3?
+  MS = ModCrvPtEvalUpTo(J2,S,3); // TODO less than 3?
+  av1 = avma;
+  set_avma(av1);
   for(;;)
   {
-    set_avma(av);
-    printf("New attempt PPR\n");
-    ID = rand_subset(nZ,d0-1);
-    K = cgetg(nV2,t_MAT);
-    for(j=1;j<nV2;j++)
-    {
-      gel(K,j) = cgetg(d0,t_COL);
-      for(i=1;i<d0;i++)
-        gcoeff(K,i,j) = gcoeff(V2,ID[i],j);
-    }
-    K = matkerpadic(K,T2,pe,p,e); /* V2(-D) = V2*K */
-    V2D = FqM_mul(V2,K,T2,pe);
-    MV2DP1 = FqV_FqM_mul(gel(MallP1,2),K,T2,pe); /* Values of V2(-D) at P1 */
-    if(ZXV_is0mod(MV2DP1,p)) /* Does P1 meet D ? */
-    {
-      printf("PPR: P1 meets D\n");
-      continue;
-    }
-    s1 = FqM_FqC_mul(V2D,ZqLinForm_randsol(MV2DP1,T2,pe,p,e),T2,pe); /* Random elt in V2(-D-P1) */
-    /* (s1) = P1+D+D1 */
-
-    V1P1 = FqM_mul(V1,ZqLinForm_ker(gel(MallP1,1),T2,pe,p,e),T2,pe); /* V1(-P1) */
-    V1P2 = FqM_mul(V1,ZqLinForm_ker(gel(MallP2,1),T2,pe,p,e),T2,pe); /* V1(-P2) */
-
-    U = PicGetRetractU(J1,J2,emb); /* emb(V2(-U), deg U = d0-g */
-
-    sU = DivMul(s1,U,T2,pe); /* V4(-D-P1-D1-U) */
-    V3UDD1 = DivSub(V1P1,sU,JgetKV(J2,3),2,T2,p,e,pe,2); /* V3(-D-D1-U) */
-    printf("PPR: DivSub 2 OK\n");
-    MV3UDD1P2 = FqM_lsect_apply(SV3,V3UDD1,T2,pe); /* Identify coords // basis of V3 */
-    MV3UDD1P2 = FqV_FqM_mul(gel(MallP2,3),MV3UDD1P2,T2,pe); /* Values at P2 */
-    if(ZXV_is0mod(MV3UDD1P2,p)) /* Does P2 meet D+D1 ? */
-    {
-      printf("P2 meets D+D1\n");
-      continue;
-    }
-    s2 = FqM_FqC_mul(V3UDD1,ZqLinForm_randsol(MV3UDD1P2,T2,pe,p,e),T2,pe); /*Unique gen of V3(-U-D-D1-P2) */
-    /* (s2) = P2+D+D1+D2+U -> D2+U = P1-P2+(s2/s1), D2 effective of deg g unique */
-    V5DD1D2U = DivMul(s2,V2,T2,pe); /* V5(-P2-D-D1-D2-U) */
-    V2P2D2U = DivSub(V3UDD1,V5DD1D2U,JgetKV(J2,2),d0-g,T2,p,e,pe,2); /* V2(-P2-D2-U) */
-    V3P2D2U = DivAdd(V2P2D2U,V1,2*d0-g,T2,pe,p,0,0); /* V3(-P2-D2-U), TODO excess */
-    W2D2U = DivSub(V1P2,V3P2D2U,JgetKV(J2,2),d0+1-g,T2,p,e,pe,2); /* V2(-D2-U). D2+U = (s2)-(s1)+P1-P2. */
-    MW2D2U = FqM_lsect_apply(JgetSV(J2,2),W2D2U,T2,pe); /* Coords // V2 */
-    MW2D2U = matechelonpadic(MW2D2U,T2,pe,p,e); /* Put in echelon form */
-    MW1D2U = ZqM_retract(emb,MW2D2U,1); /* TODO check=1->0 */
-    W1D2U = FqM_mul(JgetV(J1,2),MW1D2U,JgetT(J1),pe); /* V2(-D2-U) in J1 */
-    return mkvec3(s1,s2,W1D2U);
+    Iall = rand_subset(nZ,2*(d0-g));
+    for(i=1;i<=d0-g;i++) IU[i] = Iall[i];
+    X = ModPoincarePush2Pts_Retract(J1,J2,emb,MP,MQ,IU);
+    if(X==NULL) {printf("X1 fail\n"); continue;}
+    s2 = gel(X,1); s3 = gel(X,2); W1D = gel(X,3); W2D = gel(X,4);
+    for(i=1;i<=d0-g;i++) IU[i] = Iall[i+d0-g];
+    X = ModPoincarePush2Pts_Retract(J1,J2,emb,MR,MS,IU);
+    if(X==NULL) {printf("X2 fail\n"); continue;}
+    t2 = gel(X,1); t3 = gel(X,2); W1E = gel(X,3); W2E = gel(X,4);
+    s2m0 = PicFnMul(s2,m0,T2,pe);
+    lR = ModCrvMPtEvalForm(J2,s2m0,MR,3);
+    if(ZX_is0mod(lR,p)) {printf("lR=0\n"); continue;}
+    lR = Fq_mul(lR,ModCrvMPtEvalForm(J2,s3,MS,3),T2,pe);
+    if(ZX_is0mod(lR,p)) {printf("lR2=0\n"); continue;}
+    lS = ModCrvMPtEvalForm(J2,s2m0,S,3);
+    if(ZX_is0mod(lS,p)) {printf("lS=0\n"); continue;}
+    lS = Fq_mul(lS,ModCrvMPtEvalForm(J2,s3,MR,3),T2,pe);
+    if(ZX_is0mod(lS,p)) {printf("lS2=0\n"); continue;}
+    l = PicNorm2(J2,PicFnMul(t2,n0,T2,pe),t3,W2D,W2D0,3);
+    if(l==NULL) {printf("lNorm fail\n"); continue;}
+    lR = ZpXQ_div(lR,lS,T2,pe,p,e);
+    l = Fq_mul(l,lR,T2,pe);
+    l = Zq_retract(emb,l,1); // TODO check=0
+    return gc_GEN(av,mkvec3(W1D,W1E,l));
   }
 }
 
