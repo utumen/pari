@@ -3136,28 +3136,19 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
 static GEN
 ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2, GEN IU)
 { /* Returns s1 in V2, s2 in V3, V2(-D2), where (s2/s1) = P2-P1+D2 */
-  GEN T1,T2,pe,p,ID,U,K,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V1P2,sU,V3UDD1,MV3UDD1P2,s2,V5DD1D2U,V2P2D2U,V3P2D2U,W2D2U,MW2D2U,MW1D2U,W1D2U;
-  ulong i,j,nV2,d0,g,nZ;
+  GEN T1,T2,pe,p,ID,U,K,KV2,SV3,V1,V2,V2D,MV2DP1,s1,V1P1,V2P2,sU,V3UDD1,MV3UDD1P2,s2,V5DD1D2U,V2P2D2,V4P2D2U,W2D2U,MW2D2U,MW1D2U,W1D2U;
+  ulong d0,g,nZ;
   long e;
   T1 = JgetT(J1);
   JgetTpe(J2,&T2,&pe,&p,&e);
-  Jgetgd0(J2,&g,&d0);
+  Jgetgd0nZ(J2,&g,&d0,&nZ);
   V1 = JgetV(J2,1);
   V2 = JgetV(J2,2);
-  nV2 = lg(V2); nZ = lg(gel(V1,1))-1;
+  KV2 = JgetKV(J2,2);
   SV3 = JgetSV(J2,3);
-  //printf("PPR getting MP MQ\n");
-  printf("New attempt PPR\n");
-  ID = rand_subset(nZ,d0-1);
-  K = cgetg(nV2,t_MAT);
-  for(j=1;j<nV2;j++)
-  {
-    gel(K,j) = cgetg(d0,t_COL);
-    for(i=1;i<d0;i++)
-      gcoeff(K,i,j) = gcoeff(V2,ID[i],j);
-  }
-  K = matkerpadic(K,T2,pe,p,e); /* V2(-D) = V2*K */
-  V2D = FqM_mul(V2,K,T2,pe);
+  ID = rand_subset(nZ,d0-1); /* D effective of deg d0-1 supp by Z */
+  K = SubspaceVanishAt(V2,ID,T2,pe,p,e); /* V2(-D) = V2*K */
+  V2D = FqM_mul(V2,K,T2,pe); /* V2(-D) */
   MV2DP1 = FqV_FqM_mul(gel(MallP1,2),K,T2,pe); /* Values of V2(-D) at P1 */
   if(ZXV_is0mod(MV2DP1,p)) /* Does P1 meet D ? */
   {
@@ -3165,10 +3156,11 @@ ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2, GEN
     return NULL;
   }
   s1 = FqM_FqC_mul(V2D,ZqLinForm_randsol(MV2DP1,T2,pe,p,e),T2,pe); /* Random elt in V2(-D-P1) */
+  //pari_printf("Check s1(P1): %Ps\n",ModCrvMPtEvalForm(J2,s1,MallP1,2));
   /* (s1) = P1+D+D1 */
 
   V1P1 = FqM_mul(V1,ZqLinForm_ker(gel(MallP1,1),T2,pe,p,e),T2,pe); /* V1(-P1) */
-  V1P2 = FqM_mul(V1,ZqLinForm_ker(gel(MallP2,1),T2,pe,p,e),T2,pe); /* V1(-P2) */
+  V2P2 = FqM_mul(V2,ZqLinForm_ker(gel(MallP2,2),T2,pe,p,e),T2,pe); /* V2(-P2) */
 
   U = SubspaceVanishAt(JgetV(J1,2),IU,T1,pe,p,e);
   U = ZqT_embed(emb,U);
@@ -3176,7 +3168,11 @@ ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2, GEN
 
   sU = DivMul(s1,U,T2,pe); /* V4(-D-P1-D1-U) */
   V3UDD1 = DivSub(V1P1,sU,JgetKV(J2,3),2,T2,p,e,pe,2); /* V3(-D-D1-U) */
-  printf("PPR: DivSub 2 OK\n");
+  if(gequal0(V3UDD1))
+  {
+    printf("PPR: DivSub 2 fail!\n");
+    return NULL;
+  }
   MV3UDD1P2 = FqM_lsect_apply(SV3,V3UDD1,T2,pe); /* Identify coords // basis of V3 */
   MV3UDD1P2 = FqV_FqM_mul(gel(MallP2,3),MV3UDD1P2,T2,pe); /* Values at P2 */
   if(ZXV_is0mod(MV3UDD1P2,p)) /* Does P2 meet D+D1 ? */
@@ -3187,9 +3183,9 @@ ModPoincarePush2Pts_Retract(GEN J1, GEN J2, GEN emb, GEN MallP1, GEN MallP2, GEN
   s2 = FqM_FqC_mul(V3UDD1,ZqLinForm_randsol(MV3UDD1P2,T2,pe,p,e),T2,pe); /*Unique gen of V3(-U-D-D1-P2) */
   /* (s2) = P2+D+D1+D2+U -> D2+U = P1-P2+(s2/s1), D2 effective of deg g unique */
   V5DD1D2U = DivMul(s2,V2,T2,pe); /* V5(-P2-D-D1-D2-U) */
-  V2P2D2U = DivSub(V3UDD1,V5DD1D2U,JgetKV(J2,2),d0-g,T2,p,e,pe,2); /* V2(-P2-D2-U) */
-  V3P2D2U = DivAdd(V2P2D2U,V1,2*d0-g,T2,pe,p,0,0); /* V3(-P2-D2-U), TODO excess */
-  W2D2U = DivSub(V1P2,V3P2D2U,JgetKV(J2,2),d0+1-g,T2,p,e,pe,2); /* V2(-D2-U). D2+U = (s2)-(s1)+P1-P2. */
+  V2P2D2 = DivSub(V3UDD1,V5DD1D2U,KV2,(d0-g)<<1,T2,p,e,pe,2); /* V2(-P2-D2) */
+  V4P2D2U = DivAdd(V2P2D2,U,3*d0-g,T2,pe,p,0,0); /* V4(-P2-D2-U), TODO excess */
+  W2D2U = DivSub(V2P2,V4P2D2U,KV2,d0+1-g,T2,p,e,pe,2); /* V2(-D2-U). D2+U = (s2)-(s1)+P1-P2. */
   MW2D2U = FqM_lsect_apply(JgetSV(J2,2),W2D2U,T2,pe); /* Coords // V2 */
   MW2D2U = matechelonpadic(MW2D2U,T2,pe,p,e); /* Put in echelon form */
   MW1D2U = ZqM_retract(emb,MW2D2U,1); /* TODO check=1->0 */
@@ -3233,7 +3229,7 @@ ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S
     if(ZX_is0mod(lR,p)) {printf("lR=0\n"); continue;}
     lR = Fq_mul(lR,ModCrvMPtEvalForm(J2,s3,MS,3),T2,pe);
     if(ZX_is0mod(lR,p)) {printf("lR2=0\n"); continue;}
-    lS = ModCrvMPtEvalForm(J2,s2m0,S,3);
+    lS = ModCrvMPtEvalForm(J2,s2m0,MS,3);
     if(ZX_is0mod(lS,p)) {printf("lS=0\n"); continue;}
     lS = Fq_mul(lS,ModCrvMPtEvalForm(J2,s3,MR,3),T2,pe);
     if(ZX_is0mod(lS,p)) {printf("lS2=0\n"); continue;}
@@ -3241,7 +3237,7 @@ ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S
     if(l==NULL) {printf("lNorm fail\n"); continue;}
     lR = ZpXQ_div(lR,lS,T2,pe,p,e);
     l = Fq_mul(l,lR,T2,pe);
-    l = Zq_retract(emb,l,1); // TODO check=0
+    l = Zq_retract(emb,l,0);
     return gc_GEN(av,mkvec3(W1D,W1E,l));
   }
 }
