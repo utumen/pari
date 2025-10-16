@@ -1,0 +1,6 @@
+Function: poincarerneg
+Section: modular_forms
+C-Name: PoincareRNeg
+Prototype: GG
+Help: poincarerneg(PJ,X): Negation of X with respect to the right partial group law on PJ.
+Doc: TODO

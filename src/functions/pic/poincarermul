@@ -1,0 +1,6 @@
+Function: poincarermul
+Section: modular_forms
+C-Name: PoincareRMul
+Prototype: GGG
+Help: poincarermul(PJ,X,n): Multiplication by n of X with respect to the right partial group law on PJ.
+Doc: TODO
