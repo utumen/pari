@@ -9164,14 +9164,10 @@ NK_eisen2(long k, GEN CHI1, GEN CHI2, long ord)
   return mkNK(N, k, CHI);
 }
 static GEN
-mfeisenstein_i(long k, GEN CHI1, GEN CHI2)
+mfeisenstein_prim(long k, GEN CHI1, GEN CHI2)
 {
-  long s = 1, ord, vt;
+  long ord, vt;
   GEN E0, NK, vchi, T;
-  if (CHI2) { CHI2 = get_mfchar(CHI2); if (mfcharparity(CHI2) < 0) s = -s; }
-  if (CHI1) { CHI1 = get_mfchar(CHI1); if (mfcharparity(CHI1) < 0) s = -s; }
-  if (s != m1pk(k)) return mftrivial();
-  if (!CHI1) CHI1 = mfchartrivial();
   if (!CHI2)
   { /* E_k(chi1) */
     vt = varn(mfcharpol(CHI1));
@@ -9190,6 +9186,42 @@ mfeisenstein_i(long k, GEN CHI1, GEN CHI2)
   vchi = mkvec4(E0, T, CHI1, CHI2);
   return tag2(t_MF_EISEN, NK, vchi, mkvecsmall2(ord,0));
 }
+static GEN
+mfeisenstein_i(long k, GEN CHI1, GEN CHI2)
+{
+  long s = 1, i, f = 1, N1 = 1, Nf, l = 1, lD;
+  GEN E, D, L1, L2;
+  if (CHI2) { CHI2 = get_mfchar(CHI2); if (mfcharparity(CHI2) < 0) s = -s; }
+  if (CHI1)
+  {
+    CHI1 = get_mfchar(CHI1);
+    N1 = mfcharmodulus(CHI1);
+    CHI1 = mfchartoprimitive(CHI1, &f);
+    if (mfcharparity(CHI1) < 0) s = -s;
+  } else
+    CHI1 = mfchartrivial();
+  if (s != m1pk(k)) return mftrivial();
+  E = mfeisenstein_prim(k,CHI1,CHI2);
+  if (N1==f) return E;
+  Nf = N1/f;
+  D = divisorsu(Nf); lD = lg(D);
+  L1 = cgetg(lD, t_VEC); L2 = cgetg(lD, t_VEC);
+  for (i = 1; i < lD; i++)
+  {
+    ulong g = uel(D,i);
+    if (ugcd(g,f)==1 && uissquarefree(g))
+    {
+      long m = moebiusu(g);
+      GEN c = m ? gdiv(mfchareval(CHI1,g),powuu(g,k)): gen_0;
+      gel(L1,l) =  m < 0 ? gneg(c): c;
+      gel(L2,l) =  g==Nf ? E : mfbd(E,Nf/g);
+      l++;
+    }
+  }
+  setlg(L1,l); setlg(L2,l);
+  return mflinear(L2,L1);
+}
+
 GEN
 mfeisenstein(long k, GEN CHI1, GEN CHI2)
 {

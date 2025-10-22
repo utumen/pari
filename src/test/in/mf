@@ -348,6 +348,7 @@ mfcoefs(mfderiv(E6,-1),6)
 mfcoefs(mfderivE2(E6),6)
 N=19; f=mfeisenstein(2,Mod(6,N)); g=mfeisenstein(2,Mod(11,N)); E=mfmul(f,g);
 mfcoefs(E,6)
+f=mfeisenstein(4,20,1); mfcoefs(f,20)
 
 f = mfbracket(mfbd(E4,4), mfTheta(), 1); vec(f)
 mfcoefs(f,0)
