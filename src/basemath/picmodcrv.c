@@ -2620,6 +2620,7 @@ Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
   pari_sp av = avma;
   GEN j,ja,jb,z,za,zb,pv;
   long v,va,vb;
+  a = liftint(a); b = liftint(b); /* In case a,b are p-adic */
   if(typ(a)==t_INT) a = scalarpol(a,varn(T));
   if(typ(b)==t_INT) b = scalarpol(b,varn(T));
   for(;;)
@@ -2686,22 +2687,22 @@ ModCrvPtEval1(GEN J, GEN P)
     if(DEBUGLEVEL>=3) printf("PtX1: defaulting to m=1\n");
   }
   minj = gel(P,1);
-  if(minj && !gequal0(minj))
+  if(minj && !gequal0(minj) && typ(gel(minj,2))!=t_PADIC)
   {
+    printf("Deform minj\n");
     E = Fqell_deform_minj(minj,gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
     a = gel(E,1); b = gel(E,2);
   }
   else
   {
-    a = gel(P,2); b = gel(P,3);
+    printf("No deform E\n");
+    a = liftint(gel(P,2)); b = liftint(gel(P,3));
   }
   D = FpXQ_elldivpol(a,b,N,T,pe);
   Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
   P = ZqE_LiftTorsPt(a,b,gel(P,4),D,T,pe,p,e);
   Ml1 = EllMl1(a,N,P,Q,m,T,pe,p,e);
   MP2 = M2mat(vw2,Ml1,Gbar,gen_0,T,pe,U0);
-  /*if(!gequal1(U0))
-    MP2 = FqM_mul(MP2,U0,T,pe);*/
   MP2 = RgM1_to_RgV_shallow(MP2);
   return gc_GEN(av,MP2);
 }
