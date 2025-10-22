@@ -1536,8 +1536,8 @@ PicSub(GEN J, GEN WA, GEN WB)
 {
   pari_sp av = avma;
   GEN W;
-  W = PicNeg(J,WB,0);
-  W = PicChord(J,W,WA,0);
+  W = PicNeg(J,WA,0);
+  W = PicChord(J,W,WB,0);
   return gc_upto(av,W);
 }
 
