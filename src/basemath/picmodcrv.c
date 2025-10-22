@@ -2697,6 +2697,8 @@ ModCrvPtEval1(GEN J, GEN P)
   {
     printf("No deform E\n");
     a = liftint(gel(P,2)); b = liftint(gel(P,3));
+    if(typ(a)==t_INT) a = scalarpol(a,varn(T));
+    if(typ(b)==t_INT) b = scalarpol(b,varn(T));
   }
   D = FpXQ_elldivpol(a,b,N,T,pe);
   Q = ZqE_LiftTorsPt(a,b,gel(P,5),D,T,pe,p,e);
