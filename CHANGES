@@ -27,6 +27,7 @@ BA 18- fforder(,factor(1)) -> crash [#2618]                               [F38]
    19- mateigen must not call qfjacobi on non-real matrices [#2636]       [F39]
 BA 20- ^C\n^C in parfor could crash GP                                    [F40]
    21- solve() iteration could incorrectly abort and return 0.0 [#2638]   [F41]
+   22- zeta(1/2+10^22*I) -> precision too low                             [F42]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
