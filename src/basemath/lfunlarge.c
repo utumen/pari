@@ -311,7 +311,7 @@ integrand_h0(GEN sel, GEN s, GEN VCALL, GEN x, long prec)
   p1 = gsub(mulcxI(gmul(znpmd, zn)), gmul(s, glog(zn, prec)));
   p1 = gmul(gexp(p1, prec), gmul(aleps, gadd(x, ix)));
   if (md == 1)
-    p1 = mkvec(gdiv(mulcxI(p1), gmul2n(gsin(znpmd, prec), 2)));
+    p1 = gdiv(mkvec(mulcxI(p1)), gmul2n(gsin(znpmd, prec), 2));
   else
     p1 = gdivgs(gmul(p1, wd(VCALL, znpmd, prec)), -2);
   return gerepileupto(av, p1);
