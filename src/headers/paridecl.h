@@ -3313,7 +3313,7 @@ GEN     vecpowug(long N, GEN B, long prec);
 GEN     ellanalyticrank(GEN e, GEN eps, long prec);
 GEN     ellanal_globalred_all(GEN e, GEN *N, GEN *cb, GEN *tam);
 GEN     ellheegner(GEN e);
-GEN     ellheegnertwist(GEN e, GEN D);
+GEN     ellheegnertwist(GEN e, GEN D, GEN h);
 GEN     ellL1(GEN E, long r, long prec);
 
 /* elldata.c */

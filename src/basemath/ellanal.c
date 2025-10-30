@@ -1621,16 +1621,16 @@ torstoz(GEN E, GEN ET, long prec)
 }
 
 static GEN
-findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin)
+findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin, long prec)
 {
-  long prec, kmax;
+  long kmax;
   GEN AL, LH, Ed, ET, tam, faN;
   AL = diviiexact(N,f);
   if (!Zn_issquare(D,shifti(AL,2))) pari_err_BUG("findpoint");
   LH = listheegnertwist(AL, D, f, d, &kmax);
   Ed = elltwist(E, d); ET= elltors(Ed);
   tam = elltamagawa(Ed); faN = Z_factor(mulii(N,sqri(d)));
-  for (prec = DEFAULTPREC ;;prec*=2)
+  for (;;prec*=2)
   {
     long m, i, lD;
     GEN z;
@@ -1687,11 +1687,11 @@ heegnertwistdisc(GEN *ptD, GEN N, GEN d, GEN f, GEN g, GEN F, GEN bad, long n)
 }
 
 GEN
-ellheegnertwist(GEN E, GEN d)
+ellheegnertwist(GEN E, GEN d, GEN h)
 {
   pari_sp av = avma;
   GEN Et, Ed, iso, N, D1 = gen_0, P, f, f2, g, F, bad;
-  long m;
+  long m, prec = h ? (long) ceil(2*gtodouble(h)/M_LN2)+1: DEFAULTPREC;
   checkell(E);
   if (d)
   {
@@ -1722,7 +1722,7 @@ ellheegnertwist(GEN E, GEN d)
     {
       GEN Di = gel(L,i);
       if (DEBUGLEVEL>1) err_printf("ellheegnertwist: using secondary disc. %Ps\n", Di);
-      P = findpoint(E, N, Di, d, f, m);
+      P = findpoint(E, N, Di, d, f, m, prec);
       if (P) return gc_GEN(av, ellchangepointinv(P, iso));
       if (DEBUGLEVEL) err_printf("ellheegnertwist: torsion point found for D=%Ps\n", Di);
     }
