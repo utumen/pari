@@ -96,7 +96,7 @@ count2(GEN mat, long row, long len)
 static GEN
 hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
 {
-  GEN p1,p2,U,H,Hnew,Bnew,Cnew,diagH1;
+  GEN p1, p2, H, Hnew, Bnew, Cnew, diagH1, U = NULL; /* -Wall */
   GEN B = *ptB, C = *ptC, dep = *ptdep, depnew;
   pari_sp av;
   long i,j,k,s,i1,j1,zc;
