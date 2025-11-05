@@ -6974,6 +6974,8 @@ GEN PoincareLNeg(GEN PJ, GEN X);
 GEN PoincareRNeg(GEN PJ, GEN X);
 GEN PoincareLMul(GEN PJ, GEN X, GEN n);
 GEN PoincareRMul(GEN PJ, GEN X, GEN n);
+GEN PoincareLLC(GEN PJ, GEN C, GEN X);
+GEN PoincareRLC(GEN PJ, GEN C, GEN X);
 /* picmodcrv.c */
 GEN ModPicRand(GEN J, GEN randseed);
 GEN LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);

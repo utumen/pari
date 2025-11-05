@@ -2106,6 +2106,18 @@ Get_zNpows(GEN zN, ulong N, GEN T, GEN pe)
   return zNpows;
 }
 
+static GEN
+ModJgetCongGpData(GEN J)
+{
+  return gmael(J,19,1);
+}
+
+/* TODO static*/ ulong
+ModJgetN(GEN J)
+{
+  return CongGpData_N(ModJgetCongGpData(J));
+}
+
 GEN
 ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, int UseTp, int ExtraSV, ulong nbE, ulong qprec)
 { /* J_H(N) over Zq/p^e, q=p^a */
@@ -3215,9 +3227,9 @@ ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S
   MR = ModCrvPtEvalUpTo(J2,R,3); // TODO less than 3?
   MS = ModCrvPtEvalUpTo(J2,S,3); // TODO less than 3?
   av1 = avma;
-  set_avma(av1);
   for(;;)
   {
+    set_avma(av1);
     Iall = rand_subset(nZ,2*(d0-g));
     for(i=1;i<=d0-g;i++) IU[i] = Iall[i];
     X = ModPoincarePush2Pts_Retract(J1,J2,emb,MP,MQ,IU);
@@ -3243,6 +3255,43 @@ ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S
     l = Zq_retract(emb,l,0);
     return gc_GEN(av,mkvec3(W1D,W1E,l));
   }
+}
+
+long valdiff(GEN A, GEN a, GEN B, GEN b, GEN p)
+{ /* v_p(b-a), where A(a)=0 and B(b)=0 */
+  if(degpol(A)==1 && degpol(B)==1)
+  {
+    return gvaluation(gsub(gel(A,2),gel(B,2)),p);
+  }
+  pari_err(e_IMPL,"vp(algebraic j)");
+  /*Ay = gcopy(A); setvarn(Ay,1);
+  Bxy = gsubst(B,varn(B),deg1pol(gen_1,pol_x(1),0));
+  Rx = polresultant0(Ay,Bxy,1,0);
+  d = gsub(b,a);*/
+  return 0;
+}
+
+GEN
+ModPoincarePush4Pts_Retract_Z(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S)
+{
+  pari_sp av = avma;
+  GEN X,N,pe;
+  long v;
+  pe = Jgetpe(J2);
+  X = ModPoincarePush4Pts_Retract(PJ1,J2,emb,P,Q,R,S);
+  N = utoi(ModJgetN(J2));
+  v = valdiff(gel(P,1),NULL,gel(S,1),NULL,N);
+  v -= valdiff(gel(P,1),NULL,gel(R,1),NULL,N);
+  v -= valdiff(gel(Q,1),NULL,gel(S,1),NULL,N);
+  v += valdiff(gel(Q,1),NULL,gel(R,1),NULL,N);
+  gel(X,3) = FpX_Fp_mul(gel(X,3),Fp_pows(N,v,pe),pe);
+  /*N = gen_2;
+  v = valdiff(gel(P,1),NULL,gel(S,1),NULL,N);
+  v -= valdiff(gel(P,1),NULL,gel(R,1),NULL,N);
+  v -= valdiff(gel(Q,1),NULL,gel(S,1),NULL,N);
+  v += valdiff(gel(Q,1),NULL,gel(R,1),NULL,N);
+  gel(X,3) = FpX_Fp_mul(gel(X,3),Fp_pows(N,v,pe),pe);*/
+  return gc_GEN(av,X);
 }
 
 /* Hecke Tp */

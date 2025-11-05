@@ -1,0 +1,6 @@
+Function: poincarellc
+Section: modular_forms
+C-Name: PoincareLLC
+Prototype: GGG
+Help: poincarellC(PJ,coefs,pts): sum_i coefs[i]*pts[i] with respect to the left partial group law on PJ.
+Doc: TODO
