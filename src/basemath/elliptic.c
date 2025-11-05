@@ -5397,38 +5397,50 @@ sievep(ulong p, GEN an, ulong n, ulong SQRTn, int good_red)
 }
 
 static long
-ellan_get_ap(ulong p, int *good_red, int CM, GEN e)
+ellan_get_ap(GEN e, long CM, ulong p)
 {
-  if (!umodiu(ell_get_disc(e),p)) /* p|D, bad reduction or nonminimal model */
-    return ellQap_u(e, p, good_red);
-  else /* good reduction */
-  {
-    *good_red = 1;
-    return ellap_CM_fast(e, p, CM);
-  }
+  if (!umodiu(ell_get_disc(e),p)) return 0;
+  return ellap_CM_fast(e, p, CM);
 }
+
+GEN
+ellapQ_zv_worker(GEN x, long CM, GEN e)
+{ pari_APPLY_long(ellan_get_ap(e, CM, uel(x,i))) }
+
+static GEN
+ellapQ_zv(GEN e, GEN P)
+{
+  pari_sp av = avma;
+  long CM = ellQ_get_CM(e);
+  GEN worker = snm_closure(is_entry("_ellapQ_zv_worker"), mkvec2(stoi(CM),e));
+  GEN V = gen_parapply_slice_zv(worker, P, mt_nbthreads());
+  return gc_leaf(av, V);
+}
+
 GEN
 ellanQ_zv(GEN e, long n0)
 {
   pari_sp av;
-  ulong p, SQRTn, n = (ulong)n0;
-  GEN an;
-  int CM;
+  ulong SQRTn, n = (ulong)n0;
+  GEN P, ap, an;
+  long k, l;
 
   if (n0 <= 0) return cgetg(1,t_VEC);
   if (n >= LGBITS)
     pari_err_IMPL( stack_sprintf("ellan for n >= %lu", LGBITS) );
+  an = const_vecsmall(n, LONG_MAX); av = avma;
   e = ellintegralmodel_i(e,NULL);
   SQRTn = usqrt(n);
-  CM = ellQ_get_CM(e);
-
-  an = const_vecsmall(n, LONG_MAX);
-  an[1] = 1; av = avma;
-  for (p=2; p<=n; p++)
+  P = primes_upto_zv(n); l = lg(P);
+  ap = ellapQ_zv(e, P);
+  an[1] = 1;
+  for (k = 1; k < l; k++)
   {
-    int good_red;
-    if (an[p] != LONG_MAX) continue; /* p not prime */
-    an[p] = ellan_get_ap(p, &good_red, CM, e);
+    ulong p = uel(P,k);
+    int good_red = 1;
+    an[p] = ap[k];
+    if (an[p] == 0)
+      an[p] = ellQap_u(e, p, &good_red);
     sievep(p, an, n, SQRTn, good_red);
   }
   set_avma(av); return an;

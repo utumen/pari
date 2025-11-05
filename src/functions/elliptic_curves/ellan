@@ -20,3 +20,9 @@ Section: programming/internals
 C-Name: direllnf_worker
 Prototype: GUG
 Help: ellan worker
+
+Function: _ellapQ_zv_worker
+Section: programming/internals
+C-Name: ellapQ_zv_worker
+Prototype: GLG
+Help: ellan worker
