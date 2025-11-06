@@ -789,7 +789,10 @@ static void
 arithprogset(GEN B, GEN A, long r, long m)
 {
   long i, k, l = lg(A);
-  for (k = 1, i = r; i < l; i += m, k++) gel(B, k) = gel(A, i);
+  if (typ(B)==t_VECSMALL)
+    for (k = 1, i = r; i < l; i += m, k++) uel(B, k) = uel(A, i);
+  else
+    for (k = 1, i = r; i < l; i += m, k++) gel(B, k) = gel(A, i);
   setlg(B, k);
 }
 GEN
@@ -810,6 +813,32 @@ gen_parapply_slice(GEN worker, GEN D, long mmin)
     {
       long j, k, J = lg(done)-1;
       for (j = 1, k = workid; j <= J; j++, k +=m) gel(V, k) = gel(done, j);
+    }
+  }
+  mt_queue_end(&pt); return V;
+}
+
+GEN
+gen_parapply_slice_zv(GEN worker, GEN D, long mmin)
+{
+  long l, r, n = lg(D)-1, m = minss(mmin, n), pending = 0;
+  struct pari_mt pt;
+  GEN L, va, V;
+  if (m == 1) return closure_callgen1(worker, D);
+  L = cgetg(n / m + 2, t_VECSMALL);
+  va = mkvec(L); V = cgetg_copy(D, &l);
+  mt_queue_start_lim(&pt, worker, m);
+  for (r = 1; r <= m || pending; r++)
+  {
+    long workid;
+    GEN done;
+    if (r <= m) arithprogset(L, D, r, m);
+    mt_queue_submit(&pt, r, r <= m? va: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
+    {
+      long j, k, J = lg(done)-1;
+      for (j = 1, k = workid; j <= J; j++, k +=m) V[k] = done[j];
     }
   }
   mt_queue_end(&pt); return V;
