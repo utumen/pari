@@ -559,11 +559,7 @@ lfunrtopoles(GEN r)
 {
   long j, l = lg(r);
   GEN v = cgetg(l, t_VEC);
-  for (j = 1; j < l; j++)
-  {
-    GEN rj = gel(r,j), a = gel(rj,1);
-    gel(v,j) = a;
-  }
+  for (j = 1; j < l; j++) gel(v,j) = gmael(r, j, 1);
   gen_sort_inplace(v, (void*)&cmp_universal, cmp_nodata, NULL);
   return v;
 }
