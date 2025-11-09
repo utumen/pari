@@ -87,7 +87,9 @@ shallow result. Exception if \kbd{obj} cannot be converted.
 \fun{GEN}{lfunmisc_to_ldata_shallow_i}{GEN obj} as
 \tet{lfunmisc_to_ldata_shallow}, returning \kbd{NULL} on failure.
 
-\fun{GEN}{lfunrtopoles}{GEN r}
+\fun{GEN}{lfunrtopoles}{GEN r} given a vector $r$ of ``polar parts''
+$[\beta_i, P_i]$ where $\beta_i$ is a complex number and $P_i$ is a power
+series return the $(\beta_i)$, sorted with respect to \kbd{cmp\_universal}.
 
 \fun{int}{sdomain_isincl}{double k, GEN dom, GEN dom0}
 
