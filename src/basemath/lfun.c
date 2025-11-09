@@ -574,7 +574,8 @@ normalize_simple_pole(GEN r, GEN k)
   if (!is_scalar_t(tx)) pari_err_TYPE("lfunrootres [poles]", r);
   return mkvec(mkvec2(k, simple_pole(r)));
 }
-/* normalize the description of a polar part */
+/* check and normalize the description of a polar part as a t_VEC (r for L)
+ * or t_COL (R for Lambda) of pairs [a, ra] */
 static GEN
 normalizepoles(GEN r, GEN k)
 {
@@ -630,11 +631,14 @@ lfunrtoR_i(GEN ldata, GEN r, GEN eno, long prec)
   for (j = jR = 1; j < lr; j++)
   {
     GEN rj = gel(r,j), a = gel(rj,1), ra = gel(rj,2);
-    GEN Ra = rtoR(a, ra, FVga, N, prec);
-    GEN b = gsub(k, conj_i(a));
-    if (lg(Ra)-2 < -valser(Ra))
+    GEN b, Ra = rtoR(a, ra, FVga, N, prec);
+    long o = -valser(Ra); /* Lambda pole order */
+    if (o <= 0) continue;
+    b = gsub(k, conj_i(a));
+    if (lg(Ra)-2 < o)
       pari_err(e_MISC,
         "please give more terms in L function's Taylor expansion at %Ps", a);
+    setlg(Ra, o + 2); /* truncate useless terms */
     gel(R,jR++) = mkvec2(a, Ra);
     if (!tablesearch(vr, b, (int (*)(GEN,GEN))&cmp_universal))
     {
