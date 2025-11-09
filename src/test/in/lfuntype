@@ -65,7 +65,8 @@ if(1,my(bnf=bnfinit(a^2-a-9), bnr=bnrinit(bnf,[2,[0,0]]));
   lfuncreate([bnr,matdiagonal(bnr.cyc)])),
   lfuninit(1, []),
 \\45
-  lfuninit(x^2+1, [])
+  lfuninit(x^2+1, []),
+  lfunshift(1,3,1)
 ];
 }
 \p36

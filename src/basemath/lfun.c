@@ -591,7 +591,6 @@ normalizepoles(GEN r, GEN k)
     GEN rj = gel(r,j), a = gel(rj,1), ra = gel(rj,2);
     if (!is_scalar_t(typ(a)) || typ(ra) != t_SER)
       pari_err_TYPE("lfunrootres [poles]",r);
-    if (valser(ra) >= 0) continue;
     gel(v,iv++) = rj;
   }
   setlg(v, iv); return v;

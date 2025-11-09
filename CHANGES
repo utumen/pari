@@ -1,7 +1,7 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
  [last column crossreferences current development release 2.18.1]
-Done for version 2.17.3 (released ??/10/2025):
+Done for version 2.17.3 (released 24/11/2025):
   Fixed
     1- sumnumrat & friends: use full precision estimates to avoid failing with
         domain error when "close" to boundary                             [F17]
@@ -28,6 +28,7 @@ BA 18- fforder(,factor(1)) -> crash [#2618]                               [F38]
 BA 20- ^C\n^C in parfor could crash GP                                    [F40]
    21- solve() iteration could incorrectly abort and return 0.0 [#2638]   [F41]
    22- zeta(1/2+10^22*I) -> precision too low                             [F42]
+BA 23- lfuninit(lfunshift(1,3,1)) was incorrect [#2631]                   [F43]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed

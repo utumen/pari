@@ -223,7 +223,7 @@ check all formats
 [0]
 -190
 -189
--57
+-56
 0
 0.953260474794660686250509013566383496014986229687151072 + 16.29021572039039
 07929631726451921643054665845864660536*I
@@ -402,4 +402,4 @@ O(x^2)
   ***   at top-level: lfuncheckfeq(1,I)
   ***                 ^-----------------
   *** lfuncheckfeq: domain error in lfunthetaneed: arg t > 0.7853981633974482790
-Total time spent: 5062
+Total time spent: 5037
