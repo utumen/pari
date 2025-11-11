@@ -1546,27 +1546,16 @@ listpointstwist(GEN D, GEN L, long prec)
 }
 
 static GEN
+_gen_cmul(void *E, GEN an, long i, GEN x)
+{
+  (void) E; return i ? gdivgs(gmulgs(x, an[i]), i): gen_0;
+}
+
+static GEN
 heegnersum(GEN an, GEN z, long r)
 {
-  pari_sp av = avma;
-  long i, l = lg(an);
-  GEN s = gen_0, q = z;
-  for (i = 1; i < l; i++)
-  {
-    if (an[i])
-    {
-      GEN x = r > 0 ? real_i(q) : imag_i(q);
-      if (signe(x))
-        s = gadd(s, divru(mulrs(x, an[i]), i));
-    }
-    q = gmul(q, z);
-    if (gc_needed(av, 1))
-    {
-      gc_all(av, 2, &s, &q);
-      if (DEBUGMEM>1) pari_warn(warnmem,"ellheegnertwist (i = %ld)",i);
-    }
-  }
-  return gc_GEN(av, s);
+  GEN q = gen_bkeval(an, lg(an)-1, z, 1, NULL, get_Rg_algebra(), _gen_cmul);
+  return r>0 ? real_i(q) : imag_i(q);
 }
 
 GEN
@@ -1630,6 +1619,7 @@ findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin, long prec)
   LH = listheegnertwist(AL, D, f, d, &kmax);
   Ed = elltwist(E, d); ET= elltors(Ed);
   tam = elltamagawa(Ed); faN = Z_factor(mulii(N,sqri(d)));
+  if (DEBUGLEVEL) err_printf("min imag: %.9Pg, h = %ld",minimag(listpointstwist(D, LH, DEFAULTPREC)), lg(LH)-1);
   for (;;prec*=2)
   {
     long m, i, lD;
@@ -1637,7 +1627,7 @@ findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin, long prec)
     GEN T = torstoz(Ed, ET, prec), dv, M;
     GEN L = listpointstwist(D, LH, prec+EXTRAPREC64);
     long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
-    if (DEBUGLEVEL) err_printf("min imag: %.9Pg\n",minimag(L));
+    if (DEBUGLEVEL) err_printf("nb = %ld, prec = %ld\n",nb, prec);
     z = sumheegner(ellanQ_zv(E, nb), L, signe(d), prec);
     z = gmulgs(gdiv(z, gsqrt(absi(d), prec)), 2*manin);
     m = itos(ellmaninconstant(Ed , 1));
