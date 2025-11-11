@@ -1599,7 +1599,7 @@ qfgaussred_positive(GEN a)
     }
     if (gc_needed(av,1))
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"qfgaussred_positive");
+      if (DEBUGMEM>1) pari_warn(warnmem,"qfgaussred_positive, k=%ld/%ld",k,n);
       b=gc_GEN(av,b);
     }
   }
