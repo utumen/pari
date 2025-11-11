@@ -1552,9 +1552,9 @@ _gen_cmul(void *E, GEN an, long i, GEN x)
 }
 
 static GEN
-heegnersum(GEN an, GEN z, long r)
+heegnersum(GEN an, long nb, GEN z, long r)
 {
-  GEN q = gen_bkeval(an, lg(an)-1, z, 1, NULL, get_Rg_algebra(), _gen_cmul);
+  GEN q = gen_bkeval(an, nb, z, 1, NULL, get_Rg_algebra(), _gen_cmul);
   return r>0 ? real_i(q) : imag_i(q);
 }
 
@@ -1562,7 +1562,8 @@ GEN
 heegnersum_worker(GEN l, GEN an, long r, long prec)
 {
   pari_sp av = avma;
-  return gc_upto(av, gmul(gel(l,2), heegnersum(an, expIPiC(gmul2n(gel(l,1),1), prec), r)));
+  long nb = ceil(prec*M_LN2/(2*M_PI*rtodbl(imag_i(gel(l,1)))));
+  return gc_upto(av, gmul(gel(l,2), heegnersum(an, nb, expIPiC(gmul2n(gel(l,1),1), prec), r)));
 }
 
 static GEN
@@ -1575,16 +1576,6 @@ sumheegner(GEN an, GEN L, long r, long prec)
   V = gen_parapply_percent(worker, L, DEBUGLEVEL>1);
   if (DEBUGLEVEL>1) err_printf(" done.\n");
   return gc_upto(av, vecsum(V));
-}
-
-static GEN
-minimag(GEN L)
-{
-  long i, l = lg(L);
-  GEN m = imag_i(gmael(L,1,1));
-  for (i = 2; i < l; i++)
-    m = gmin_shallow(m, imag_i(gmael(L,i,1)));
-  return m;
 }
 
 static GEN
@@ -1613,20 +1604,23 @@ static GEN
 findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin, long prec)
 {
   long kmax;
-  GEN AL, LH, Ed, ET, tam, faN;
+  GEN AL, LH, Ed, ET, tam, faN, R;
+  double mR;
   AL = diviiexact(N,f);
   if (!Zn_issquare(D,shifti(AL,2))) pari_err_BUG("findpoint");
   LH = listheegnertwist(AL, D, f, d, &kmax);
   Ed = elltwist(E, d); ET= elltors(Ed);
   tam = elltamagawa(Ed); faN = Z_factor(mulii(N,sqri(d)));
-  if (DEBUGLEVEL) err_printf("min imag: %.9Pg, h = %ld",minimag(listpointstwist(D, LH, DEFAULTPREC)), lg(LH)-1);
+  R = imag_i(row(listpointstwist(D, LH, MEDDEFAULTPREC),1));
+  mR = M_LN2/(2*M_PI*rtodbl(vecmin(R)));
+  if (DEBUGLEVEL)
+     err_printf("min imag: %.9g, h = %ld\n",mR, lg(LH)-1);
   for (;;prec*=2)
   {
     long m, i, lD;
-    GEN z;
-    GEN T = torstoz(Ed, ET, prec), dv, M;
+    GEN T = torstoz(Ed, ET, prec), dv, M, z;
     GEN L = listpointstwist(D, LH, prec+EXTRAPREC64);
-    long nb = ceil(prec*log(2)/rtodbl(gmul(Pi2n(1, prec),minimag(L))));
+    long nb = ceil(prec*mR);
     if (DEBUGLEVEL) err_printf("nb = %ld, prec = %ld\n",nb, prec);
     z = sumheegner(ellanQ_zv(E, nb), L, signe(d), prec);
     z = gmulgs(gdiv(z, gsqrt(absi(d), prec)), 2*manin);
@@ -1641,8 +1635,9 @@ findpoint(GEN E, GEN N, GEN D, GEN d, GEN f, long manin, long prec)
       {
         GEN P = finddivis(Ed, T, z, di, prec);
         if (!P) continue;
-        if (signe(ellorder(Ed, P, NULL))) { if (i==1) { err_printf("D:%Ps: \x1b[33m oo \x1b[0m",D); return NULL; } }
-        else { err_printf("[D:%Ps %ld/%Ps]\n", D, di, M); return P; }
+        if (signe(ellorder(Ed, P, NULL)))
+          if (i==1) { if (DEBUGLEVEL) err_printf("D:%Ps: \x1b[33m oo \x1b[0m",D); return NULL; }
+        else { if (DEBUGLEVEL) err_printf("[D:%Ps %ld/%Ps]\n", D, di, M); return P; }
       }
     }
   }
