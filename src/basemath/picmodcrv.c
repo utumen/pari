@@ -3061,8 +3061,8 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
   long e,ti,tj;
   ulong d0,nZ;
 
-  J = gel(PJ,1);
-  m0 = gmael(PJ,2,1); n0 = gmael(PJ,2,2); M0 = gmael(PJ,2,3);
+  J = PJgetJ(PJ);
+  m0 = PJgetm0(PJ,1); n0 = PJgetn0(PJ,1); M0 = PJgetM0(PJ);
   JgetTpe(J,&T,&pe,&p,&e);
   d0 = Jgetd0(J); nZ = JgetnZ(J);
   V = JgetV_all(J); V1 = gel(V,1); V2 = gel(V,2); V3 = gel(V,3); V4 = gel(V,4);
@@ -3217,10 +3217,10 @@ ModPoincarePush4Pts_Retract(GEN PJ1, GEN J2, GEN emb, GEN P, GEN Q, GEN R, GEN S
   long e;
   JgetTpe(J2,&T2,&pe,&p,&e);
   Jgetgd0nZ(J2,&g,&d0,&nZ);
-  J1 = gel(PJ1,1);
-  m0 = ZqT_embed(emb,gmael(PJ1,2,1));
-  n0 = ZqT_embed(emb,gmael(PJ1,2,2));
-  W2D0 = ZqT_embed(emb,gmael(PJ1,2,3));
+  J1 = PJgetJ(PJ1);
+  m0 = ZqT_embed(emb,PJgetm0(PJ1,1));
+  n0 = ZqT_embed(emb,PJgetn0(PJ1,1));
+  W2D0 = ZqT_embed(emb,PJgetM0(PJ1));
   IU = cgetg(d0-g+1,t_VECSMALL);
   MP = ModCrvPtEvalUpTo(J2,P,3); // TODO less than 3?
   MQ = ModCrvPtEvalUpTo(J2,Q,3); // TODO less than 3?
