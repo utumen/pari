@@ -1962,20 +1962,50 @@ qfbsolve_primitive(GEN Q, GEN fa, long all)
 /* f / g^2 */
 static GEN
 famat_divsqr(GEN f, GEN g)
-{ return famat_reduce(famat_div_shallow(f, famat_pows_shallow(g,2))); }
+{ return famat_reduce(famat_mul_shallow(f, famat_pows_shallow(g,-2))); }
 static GEN
 qfbsolve_all(GEN Q, GEN n, long all)
 {
-  GEN W, Qr = NULL, fa = factorint(n, 0), rdQ = qfb_initrd(Q);
-  GEN D = divisors_factored(mkmat2(gel(fa,1), gshift(gel(fa,2),-1)));
-  long i, j, l = lg(D);
-  W = all? cgetg(l, t_VEC): NULL;
-  for (i = j = 1; i < l; i++)
+  GEN W, Qr = NULL, fa = factorint(n, 0), rdQ = qfb_initrd(Q), fa_spl, fa_nspl;
+  GEN disc = qfb_disc(Q), d_nspl, interv, x, e;
+  long i, j, l;
+  forvec_t T;
+  /* only iterate over divisors of the split or ramified part */
+  fa_spl = mkmat2(gel(fa,1), gshift(gel(fa,2),-1));
+  fa_nspl = mkmat2(gel(fa,1), gcopy(gel(fa_spl,2)));
+  l = lg(gel(fa,1));
+  for (i=1; i<l; i++)
   {
-    GEN w, d = gel(D,i), FA = i == 1? fa: famat_divsqr(fa, gel(d,2));
+    if (kronecker(disc,gcoeff(fa,i,1)) == -1)
+    {
+      /* early abort */
+      if (mpodd(gcoeff(fa,i,2))) return cgetg(1,t_VEC);
+      gcoeff(fa_spl,i,2) = gen_0;
+    }
+    else gcoeff(fa_nspl,i,2) = gen_0;
+  }
+  d_nspl = factorback(fa_nspl);
+  fa = famat_divsqr(fa, fa_nspl);
+  fa_spl = famat_reduce(fa_spl);
+  interv = gcopy(gel(fa_spl,2));
+  for (i=1; i<lg(interv); i++)
+    gel(interv,i) = addis(gel(interv,i),1);
+  if (all) l = itos(factorback(interv));
+  W = all? cgetg(l, t_VEC): NULL;
+  forvec_init(&T, interv, 0);
+  j = 1;
+  e = gcopy(gel(fa_spl,2));
+  while ((x = forvec_next(&T)))
+  {
+    GEN w, d, FA;
+    /* complement exponents so we try large d first */
+    for (i=1; i<lg(e); i++)
+      gel(e,i) = subii(gcoeff(fa_spl,i,2), gel(x,i));
+    d = mkmat2(gel(fa_spl,1), e);
+    FA = famat_divsqr(fa, d);
     if ((w = qfbsolve_primitive_i(Q, rdQ, &Qr, FA, all)))
     {
-      if (i != 1) w = RgV_Rg_mul(w, gel(d,1));
+      w = RgV_Rg_mul(w, mulii(factorback(d),d_nspl));
       if (!all) return w;
       gel(W,j++) = w;
     }
