@@ -4606,58 +4606,60 @@ square \kbd{Flm}.
 \fun{GEN}{Flm_charpoly}{GEN x, ulong p} return the characteristic polynomial of
 the square \kbd{Flm} $x$, as a \kbd{Flx}.
 
-\fun{GEN}{Flm_deplin}{GEN x, ulong p}
+\fun{GEN}{Flm_deplin}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{ulong}{Flm_det}{GEN x, ulong p}
+\fun{ulong}{Flm_det}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
 \fun{ulong}{Flm_det_sp}{GEN x, ulong p}, as \kbd{Flm\_det}, in place
-(destroys~\kbd{x}).
+(destroys~\kbd{x}). Assume that \kbd{p} is prime.
 
 \fun{ulong}{Flm_trace}{GEN x, ulong p}
 
 \fun{GEN}{Flm_gauss}{GEN a, GEN b, ulong p} as \kbd{gauss}, where $b$ is a
-\kbd{Flm}.
+\kbd{Flm}. Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_Flc_gauss}{GEN a, GEN b, ulong p} as \kbd{gauss}, where $b$ is
-a \kbd{Flc}.
+a \kbd{Flc}. Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_indexrank}{GEN x, ulong p}
+\fun{GEN}{Flm_indexrank}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_inv}{GEN x, ulong p}
+\fun{GEN}{Flm_inv}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_adjoint}{GEN x, ulong p} as \kbd{matadjoint}.
+\fun{GEN}{Flm_adjoint}{GEN x, ulong p} as \kbd{matadjoint}. Assume that
+\kbd{p} is prime.
 
 \fun{GEN}{Flm_Flc_invimage}{GEN A, GEN y, ulong p} given an \kbd{Flm}
 $A$ and an \kbd{Flc} $y$, returns an $x$ such that $Ax = y$, or \kbd{NULL}
-if no such vector exist.
+if no such vector exist. Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_invimage}{GEN A, GEN y, ulong p}
 given two \kbd{Flm} $A$ and $y$, returns $x$ such that $Ax = y$, or \kbd{NULL}
-if no such matrix exist.
+if no such matrix exist. Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_ker}{GEN x, ulong p}
+\fun{GEN}{Flm_ker}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_ker_sp}{GEN x, ulong p, long deplin}, as \kbd{Flm\_ker} (if
 \kbd{deplin=0}) or \kbd{Flm\_deplin} (if \kbd{deplin=1}) , in place
-(destroys~\kbd{x}).
+(destroys~\kbd{x}). Assume that \kbd{p} is prime.
 
-\fun{long}{Flm_rank}{GEN x, ulong p}
+\fun{long}{Flm_rank}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{long}{Flm_suppl}{GEN x, ulong p}
+\fun{long}{Flm_suppl}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_image}{GEN x, ulong p}
+\fun{GEN}{Flm_image}{GEN x, ulong p} Assume that \kbd{p} is prime.
 
-\fun{GEN}{Flm_intersect}{GEN x, GEN y, ulong p}
+\fun{GEN}{Flm_intersect}{GEN x, GEN y, ulong p} Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_intersect_i}{GEN x, GEN y, GEN p} internal variant of
 \kbd{Flm\_intersect} but the result is only a generating set, not
 necessarily an $\F_p$-basis. It \emph{is} a basis if both $x$ and $y$
 have independent columns. The function is not stack-clean, but
-suitable for \kbd{gc\_upto}.
+suitable for \kbd{gc\_upto}. Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_transpose}{GEN x}
 
 \fun{GEN}{Flm_hess}{GEN x, ulong p} upper Hessenberg form of $x$ over $\F_p$.
+Assume that \kbd{p} is prime.
 
 \fun{GEN}{Flm_hess_pre}{GEN x, ulong p, ulong pi} as \kbd{Flm\_hess}
 assuming \var{pi} is the pseudoinverse of $p$.
