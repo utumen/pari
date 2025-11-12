@@ -2192,7 +2192,8 @@ modulo \kbd{p}. Assumes \kbd{p} to be prime and $p \equiv 1 \pmod{l}$, and
 returns \kbd{ULONG\_MAX} if $a$ is not an $n$-th power residue mod $p$.
 Otherwise, returns an $n$-th root of $a$; if \kbd{zn} is not \kbd{NULL}
 set it to a primitive $m$-th root of 1, $m = \gcd(p-1,n)$ allowing to compute
-all $m$ solutions in $\F_p$ of the equation $x^n = a$.
+all $m$ solutions in $\F_p$ of the equation $x^n = a$. Assume that \kbd{p}
+is prime.
 
 \fun{ulong}{Fl_log}{ulong a, ulong g, ulong ord, ulong p} Let $g$ such that
 $g^{ord} \equiv 1 \pmod{p}$. Return an integer $e$ such that
@@ -2282,9 +2283,10 @@ which case we either use ordinary divisions if $p < B^{1/2}$ is small and
 call \kbd{get\_Fl\_red} ourselves otherwise.
 
 \fun{ulong}{Fl_sqrt_pre}{ulong x, ulong p, ulong pi} returns a square root
-of $x$ modulo $p$, see \kbd{Fl\_sqrt}. We assume \var{pi} is the
-pseudoinverse of $p$, or $0$ in which case we either use ordinary divisions
-if $p < B^{1/2}$ is small and call \kbd{get\_Fl\_red} ourselves otherwise.
+of $x$ modulo $p$, see \kbd{Fl\_sqrt}. Assume \kbd{p} is prime. We assume
+\var{pi} is the pseudoinverse of $p$, or $0$ in which case we either use
+ordinary divisions if $p < B^{1/2}$ is small and call \kbd{get\_Fl\_red}
+ourselves otherwise.
 
 \fun{ulong}{Fl_sqrtl_pre}{ulong x, ulong l, ulong p, ulong pi}
 returns a $l$-the root of \kbd{x} modulo \kbd{p}, assuming
@@ -3666,10 +3668,10 @@ factorization of $o$. Assume that \kbd{ord} is a multiple of the order of
 \kbd{a}.
 
 \fun{int}{Fp_issquare}{GEN x, GEN p} returns $1$ if \kbd{x} is a square
-modulo \kbd{p}, and $0$ otherwise.
+modulo \kbd{p}, and $0$ otherwise. Assume that \kbd{p} is a prime.
 
 \fun{int}{Fp_ispower}{GEN x, GEN n, GEN p} returns $1$ if \kbd{x} is an
-$n$-th power modulo \kbd{p}, and $0$ otherwise.
+$n$-th power modulo \kbd{p}, and $0$ otherwise. Assume that \kbd{p} is a prime.
 
 \fun{GEN}{Fp_sqrt}{GEN x, GEN p} returns a square root of \kbd{x} modulo
 \kbd{p} (the smallest nonnegative residue), where \kbd{x}, \kbd{p} are
@@ -3678,6 +3680,8 @@ if \kbd{x} is not a quadratic residue modulo \kbd{p}.
 
 \fun{GEN}{Fp_2gener}{GEN p} return a generator of
 the $2$-Sylow subgroup of $\F_p^*$. To use with \kbd{Fp\_sqrt\_i}.
+Assume that \kbd{p} is prime; may return \kbd{NULL} if \kbd{p} is proven
+to be composite.
 
 \fun{GEN}{Fp_2gener_i}{GEN ns, GEN p} as \kbd{Fp\_2gener}, where \kbd{ns} is a
 non-square modulo $p$.
@@ -3691,6 +3695,7 @@ returns \kbd{NULL} if $a$ is not an $n$-th power residue mod $p$.
 Otherwise, returns an $n$-th root of $a$; if \kbd{zn} is not \kbd{NULL}
 set it to a primitive $m$-th root of 1, $m = \gcd(p-1,n)$ allowing to compute
 all $m$ solutions in $\F_p$ of the equation $x^n = a$.
+Assume that \kbd{p} is prime.
 
 \fun{GEN}{Zn_sqrt}{GEN x, GEN n} returns one of the square roots of \kbd{x}
 modulo \kbd{n} (possibly not prime), where \kbd{x} is a \typ{INT} and \kbd{n}
@@ -3742,7 +3747,7 @@ of \typ{INT}s~x and~\kbd{y}. As \kbd{kross} otherwise.
 $k > 1$, assuming \kbd{p} is an odd prime.
 
 \fun{long}{Zp_issquare}{GEN x, GEN p} returns 1 if the \typ{INT} $x$ is
-a $p$-adic square, $0$ otherwise.
+a $p$-adic square, $0$ otherwise. Assume that \kbd{p} is prime.
 
 \fun{long}{Zn_issquare}{GEN x, GEN n} returns 1 if \typ{INT} $x$ is
 a square modulo \kbd{n} (possibly not prime), where $n$ is either a \typ{INT}
@@ -3761,7 +3766,7 @@ other words, $x^{(p-1)/\ell} \neq 1$ for all such $\ell$. In particular,
 returns \kbd{pgener\_Fp(p)} if \kbd{L} contains all primes dividing $p - 1$.
 It is not necessary, and in fact slightly inefficient, to include $\ell=2$,
 since 2 is treated separately in any case, i.e. the generator obtained is
-never a square.
+never a square. Assume that \kbd{p} is prime.
 
 \fun{GEN}{rootsof1_Fp}{GEN n, GEN p} returns a primitive $n$-th root modulo
 the prime $p$.
@@ -4336,7 +4341,8 @@ and a \kbd{ZV} or \kbd{zv} $e$ of the same length, return $\prod_i L_i^{e_i}$
 modulo $p$.
 
 \subsubsec{\kbd{Fp}-linear algebra} The implementations are not
-asymptotically efficient ($O(n^3)$ standard algorithms).
+asymptotically efficient ($O(n^3)$ standard algorithms). Unless mentioned
+otherwise, all these functions assume that \kbd{p} is prime.
 
 \fun{GEN}{FpM_deplin}{GEN x, GEN p} returns a nontrivial kernel vector,
 or \kbd{NULL} if none exist.
@@ -4381,7 +4387,8 @@ if no such matrix exist.
 
 \fun{GEN}{FpM_charpoly}{GEN x, GEN p} characteristic polynomial of $x$.
 
-\fun{GEN}{FpM_trace}{GEN x, GEN p} trace of $x$.
+\fun{GEN}{FpM_trace}{GEN x, GEN p} trace of $x$. The integer \kbd{p} need not
+be prime.
 
 \subsubsec{\kbd{FqC}, \kbd{FqM} and \kbd{Fq}-linear algebra}
 
