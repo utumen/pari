@@ -1991,7 +1991,7 @@ qfbsolve(GEN Q, GEN n, long fl)
   if (typ(Q) != t_QFB) pari_err_TYPE("qfbsolve",Q);
   if (fl < 0 || fl > 3) pari_err_FLAG("qfbsolve");
   return gc_GEN(av, (fl & 2)? qfbsolve_all(Q, n, fl & 1)
-                                  : qfbsolve_primitive(Q, n, fl & 1));
+                            : qfbsolve_primitive(Q, n, fl & 1));
 }
 
 /* 1 if there exists x,y such that x^2 + dy^2 = p, 0 otherwise;
