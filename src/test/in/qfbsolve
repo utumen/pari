@@ -50,22 +50,23 @@ forprime(p=2,100,if (v=qfbcornacchia(3,4*p),print([p,v])))
 forprime(p=10^3,10^4,if (v=qfbcornacchia(1009,p),print([p,v])))
 
 \\inefficiency (overflow in divisors)
-test2(n) =
+test2(n,flag) =
 {
-  my(Q = Qfb(1,0,1), sol = qfbsolve(Q, n, 2));
+  my(Q = Qfb(1,0,1), sol = qfbsolve(Q, n, flag));
   if(#sol==0,
     print(-1)
   ,\\else
     print(qfeval(Q,sol)==n);
   );
 };
-test2((300#)^2)
-test2((1000#)^2*2)
-test2((1000#)^2*3)
-test2((1000#)^2*5)
+test2((300#)^2,4)
+test2((1000#)^2*2,4)
+test2((1000#)^2*3,4)
+test2((1000#)^2*5,4)
+test2((1000#)^2*3,2)
 
 \\ incorrect factorization
 qfbsolve(Qfb(1,0,1),Mat([2^198-3,1]))
 qfbsolve(Qfb(1,0,1),Mat([2^198-3,1]),1)
 \\ ERRORS
-qfbsolve(Qfb(1,0,1),1,4)
+qfbsolve(Qfb(1,0,1),1,8)

@@ -1964,12 +1964,13 @@ static GEN
 famat_divsqr(GEN f, GEN g)
 { return famat_reduce(famat_mul_shallow(f, famat_pows_shallow(g,-2))); }
 static GEN
-qfbsolve_all(GEN Q, GEN n, long all)
+qfbsolve_all(GEN Q, GEN n, long flag)
 {
   GEN W, Qr = NULL, fa = factorint(n, 0), rdQ = qfb_initrd(Q), fa_spl, fa_nspl;
   GEN disc = qfb_disc(Q), d_nspl, interv, x, e;
-  long i, j, l;
+  long i, j, l, all = flag & 1, fast = flag & 4;
   forvec_t T;
+  if (fast) all = 0;
   /* only iterate over divisors of the split or ramified part */
   fa_spl = mkmat2(gel(fa,1), gshift(gel(fa,2),-1));
   fa_nspl = mkmat2(gel(fa,1), gcopy(gel(fa_spl,2)));
@@ -1982,15 +1983,26 @@ qfbsolve_all(GEN Q, GEN n, long all)
       if (mpodd(gcoeff(fa,i,2))) return cgetg(1,t_VEC);
       gcoeff(fa_spl,i,2) = gen_0;
     }
+    else if (signe(gcoeff(fa,i,1)) < 0) gcoeff(fa_spl,i,2) = gen_0;
     else gcoeff(fa_nspl,i,2) = gen_0;
   }
   d_nspl = factorback(fa_nspl);
   fa = famat_divsqr(fa, fa_nspl);
   fa_spl = famat_reduce(fa_spl);
+  /* put ramified primes at the end because they can obstruct */
+  l = lg(gel(fa_spl,1));
+  j = l-1;
+  for (i=1; i<j; i++)
+    if (!signe(modii(disc,gcoeff(fa_spl,i,1))))
+    {
+      swap(gcoeff(fa_spl,i,1),gcoeff(fa_spl,j,1))
+      swap(gcoeff(fa_spl,i,2),gcoeff(fa_spl,j,2))
+      j--;
+    }
   interv = gcopy(gel(fa_spl,2));
-  for (i=1; i<lg(interv); i++)
+  for (i=1; i<l; i++)
     gel(interv,i) = addis(gel(interv,i),1);
-  if (all) l = itos(factorback(interv));
+  if (all) l = itos(factorback(interv))+1;
   W = all? cgetg(l, t_VEC): NULL;
   forvec_init(&T, interv, 0);
   j = 1;
@@ -1998,9 +2010,13 @@ qfbsolve_all(GEN Q, GEN n, long all)
   while ((x = forvec_next(&T)))
   {
     GEN w, d, FA;
-    /* complement exponents so we try large d first */
-    for (i=1; i<lg(e); i++)
-      gel(e,i) = subii(gcoeff(fa_spl,i,2), gel(x,i));
+    if (fast)
+    {
+      /* complement exponents so we try large d first */
+      for (i=1; i<lg(e); i++)
+        gel(e,i) = subii(gcoeff(fa_spl,i,2), gel(x,i));
+    }
+    else e = x;
     d = mkmat2(gel(fa_spl,1), e);
     FA = famat_divsqr(fa, d);
     if ((w = qfbsolve_primitive_i(Q, rdQ, &Qr, FA, all)))
@@ -2019,8 +2035,8 @@ qfbsolve(GEN Q, GEN n, long fl)
 {
   pari_sp av = avma;
   if (typ(Q) != t_QFB) pari_err_TYPE("qfbsolve",Q);
-  if (fl < 0 || fl > 3) pari_err_FLAG("qfbsolve");
-  return gc_GEN(av, (fl & 2)? qfbsolve_all(Q, n, fl & 1)
+  if (fl < 0 || fl > 7) pari_err_FLAG("qfbsolve");
+  return gc_GEN(av, (fl & 6)? qfbsolve_all(Q, n, fl & 5)
                                   : qfbsolve_primitive(Q, n, fl & 1));
 }
 
