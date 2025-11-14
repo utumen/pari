@@ -22,7 +22,7 @@ Doc: Solve the equation $Q(x,y)=n$ in coprime integers $x$ and $y$ (primitive
  a single solution is wanted (bit unset) but none exist.
  2: also include imprimitive solutions.
  4: ignore other bits, return a single solution if it exists (fastest variant
- for large~$n$).
+ when~$n$ has many divisors).
 
  When $\fl = 2$ (return a single solution, possibly imprimitive), the
  algorithm returns a solution with minimal content for the divisibility
