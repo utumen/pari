@@ -3514,7 +3514,9 @@ Flxq_sumautsum_pre(GEN ax, long i, GEN T, ulong p, ulong pi) {
 
 /*algorithm from
 Doliskani, J., & Schost, E. (2014).
-Taking roots over high extensions of finite fields*/
+Taking roots over high extensions of finite fields
+https://arxiv.org/abs/1110.4350
+*/
 static GEN
 Flxq_sqrtl_spec_pre(GEN z, GEN n, GEN T, ulong p, ulong pi, GEN *zetan)
 {
@@ -3552,7 +3554,7 @@ Flxq_sqrtl_spec_pre(GEN z, GEN n, GEN T, ulong p, ulong pi, GEN *zetan)
     return w;
   }
   g = Flxq_minpoly(x, T, p);
-  if (degpol(g) != s) return gc_NULL(av);
+  if (degpol(g) > s) return gc_NULL(av);
   beta = Flxq_sqrtn(polx_Flx(get_Flx_var(T)), n, g, p, &zeta);
   if (!beta) return gc_NULL(av);
 
