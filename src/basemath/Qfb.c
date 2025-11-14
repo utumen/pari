@@ -2003,7 +2003,7 @@ qfbsolve_all(GEN Q, GEN n, long flag)
   for (i=1; i<l; i++)
     gel(interv,i) = addis(gel(interv,i),1);
   if (all) l = itos(factorback(interv))+1;
-  W = all? cgetg(l, t_VEC): NULL;
+  W = all? cgetg(l, t_VEC): NULL; //TODO start smaller? list? if class group is large there could be few solutions
   forvec_init(&T, interv, 0);
   j = 1;
   e = gcopy(gel(fa_spl,2));

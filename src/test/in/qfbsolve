@@ -65,6 +65,12 @@ test2((1000#)^2*3,4)
 test2((1000#)^2*5,4)
 test2((1000#)^2*3,2)
 
+\\overflow in Zn_quad_roots
+Q = Qfb(1,0,1);
+N=1; forprimestep(p=1,100,4,N*=p); sol = qfbsolve(Q,N,1); #sol
+N=1; forprimestep(p=1,400,4,N*=p); sol = qfbsolve(Q,N,1); #sol
+N=1; forprimestep(p=1,1000,4,N*=p); sol = qfbsolve(Q,N,1); #sol
+
 \\ incorrect factorization
 qfbsolve(Qfb(1,0,1),Mat([2^198-3,1]))
 qfbsolve(Qfb(1,0,1),Mat([2^198-3,1]),1)

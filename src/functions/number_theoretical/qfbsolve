@@ -54,7 +54,7 @@ Doc: Solve the equation $Q(x,y)=n$ in coprime integers $x$ and $y$ (primitive
 
  For fixed $Q$, assuming the factorisation of $n$ is given, the
  algorithm, which is probabilistic (computation of square roots of $D$ modulo
- primes factors of $2n$), runs in expected time at most $O(d(n)(\log
+ prime factors of $2n$), runs in expected time at most $O(d(n)(\log
  n)^{2+\epsilon})$, where $d(n)$ is the number of divisors of~$n$.
  The dependency on $Q$ is more complicated: polynomial time in
  $\log |D|$ if $Q$ is imaginary, but exponential time if $Q$ is real (through

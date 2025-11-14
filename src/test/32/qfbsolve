@@ -286,9 +286,19 @@
 -1
 1
 -1
+2048
+  ***   at top-level: ...step(p=1,400,4,N*=p);sol=qfbsolve(Q,N,1);#sol
+  ***                                             ^--------------------
+  *** qfbsolve: the PARI stack overflows !
+  current stack size: 8000000 (7.629 Mbytes)
+  [hint] set 'parisizemax' to a nonzero value in your GPRC
+
+  ***   at top-level: ...tep(p=1,1000,4,N*=p);sol=qfbsolve(Q,N,1);#sol
+  ***                                             ^--------------------
+  *** qfbsolve: overflow in Zn_quad_roots.
 []
 []
   ***   at top-level: qfbsolve(Qfb(1,0,1),1,8)
   ***                 ^------------------------
   *** qfbsolve: invalid flag in qfbsolve.
-Total time spent: 1173
+Total time spent: 1178
