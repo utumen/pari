@@ -52,10 +52,11 @@ Doc: Solve the equation $Q(x,y)=n$ in coprime integers $x$ and $y$ (primitive
        [16382350221535464479,8479443857936402504]]
  @eprog
 
- For fixed $Q$, assuming the factorisation of $n$ is given and $\fl=0$, the
- algorithm runs in probabilistic polynomial time in $\log p$, where $p$ is the
- largest prime divisor of $n$, through the computation of square roots of $D$
- modulo $4\*p$). The dependency on $Q$ is more complicated: polynomial time in
+ For fixed $Q$, assuming the factorisation of $n$ is given, the
+ algorithm, which is probabilistic (computation of square roots of $D$ modulo
+ primes factors of $2n$), runs in expected time at most $O(d(n)(\log
+ n)^{2+\epsilon})$, where $d(n)$ is the number of divisors of~$n$.
+ The dependency on $Q$ is more complicated: polynomial time in
  $\log |D|$ if $Q$ is imaginary, but exponential time if $Q$ is real (through
  the computation of a full cycle of reduced forms). In the latter case, note
  that \tet{bnfisprincipal} provides a solution in heuristic subexponential time
