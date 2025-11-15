@@ -1229,7 +1229,8 @@ Zn_quad_roots(GEN N, GEN B, GEN C)
     A = shallowconcat(F, F0);
     Q = shallowconcat(Q, Q0);
   }
-  ct = 1 << (j-1);
+  if (j-1 >= LGnumBITS) pari_err_OVERFLOW("Zn_quad_roots");
+  ct = 1L << (j-1);
   T = ZV_producttree(Q);
   R = ZV_chinesetree(Q,T);
   Np = gmael(T, lg(T)-1, 1);
