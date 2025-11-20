@@ -2385,7 +2385,8 @@ closure_callgen2(GEN C, GEN x, GEN y)
 GEN
 closure_callgenvec(GEN C, GEN args)
 {
-  long i, l = lg(args)-1, ar = closure_arity(C);
+  long ar = closure_arity(C), isvar = closure_is_variadic(C);
+  long i, l = lg(args)-1;
   st_alloc(ar);
   if (l > ar)
     pari_err(e_MISC,"too many parameters in user-defined function call");
@@ -2393,6 +2394,7 @@ closure_callgenvec(GEN C, GEN args)
     pari_err_TYPE("call", gel(args,l));
   for (i = 1; i <= l;  i++) gel(st,sp++) = gel(args,i);
   for(      ; i <= ar; i++) gel(st,sp++) = NULL;
+  if (isvar && l<ar) gel(st,sp-1) = cgetg(1,t_VEC);
   return closure_returnupto(C);
 }
 

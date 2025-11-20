@@ -25,6 +25,7 @@ Map([1, 2; 5, 6])
 -9/19
 1: 2, 3
 15
+
   ***   at top-level: call(strprintf,["%d",10])
   ***                 ^-------------------------
   *** call: incorrect type in call (t_INT).
