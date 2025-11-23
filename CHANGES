@@ -106,6 +106,7 @@ BA  49- bnfinit: add optional parallel search for relation
 BA  50- bnfinit: add extra technical parameters max_fact, idex, usethr
 BA  51- [libpari] gen_parapply, gen_parapply_percent, gen_parapply_slice,
                   gen_parapply_slice_zv
+BA  52- [libpari] zMs_compress
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

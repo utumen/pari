@@ -1359,6 +1359,42 @@ GEN
 zMs_to_ZM(GEN x, long nbrow)
 { pari_APPLY_type(t_MAT, zCs_to_ZC(gel(x, i), nbrow)) }
 
+GEN
+zMs_compress(GEN M, long nbrow)
+{
+  pari_sp av = avma;
+  GEN p, q, W;
+  long c, i, l = lg(M), n;
+  GEN v = zero_F2v(nbrow);
+  for (i = 1; i < l; i++)
+  {
+    GEN Vi = gmael(M,i,1);
+    long li = lg(Vi), j;
+    for (j = 1; j < li; j++)
+      F2v_set(v, uel(Vi,j));
+  }
+  n = F2v_hamming(v);
+  p = cgetg(n+1, t_VECSMALL);
+  q = zero_Flv(nbrow);
+  for (c = 1, i = 1; i <= nbrow; i++)
+    if (F2v_coeff(v,i))
+    {
+      q[i] = c;
+      p[c++] = i;
+    }
+  W = cgetg(l, t_MAT);
+  for (i = 1; i < l; i++)
+  {
+    GEN Vi = gmael(M,i,1), Wi;
+    long li = lg(Vi), j;
+    Wi = cgetg(li, t_VECSMALL);
+    for (j = 1; j < li; j++)
+      uel(Wi, j) = uel(q,uel(Vi,j));
+    gel(W, i) = mkmat2(Wi, gmael(M,i,2));
+  }
+  return gc_GEN(av, mkvec2(W, p));
+}
+
 /* Solve equation f(X) = B (mod p) where B is a FpV, and f is an endomorphism.
  * Return either a solution as a t_COL, or a kernel vector as a t_VEC. */
 GEN

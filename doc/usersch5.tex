@@ -10052,6 +10052,12 @@ to a dense \kbd{ZC} of dimension \kbd{nbrow}.
 \fun{GEN}{zMs_to_ZM}{GEN M, long nbrow} convert the sparse matrix $M$
 to a dense \kbd{ZM} whose columns have dimension \kbd{nbrow}.
 
+\fun{GEN}{zMs_compress}{GEN M, long nbrow}
+Renumber the rows to use consecutive integers starting at $1$, skipping unused ones.
+Return $[L,p]$ where $L$ is the new \kbd{zMs} and $p$ is a \typ{VECSMALL} giving
+the correspondance from the new column numbers to the original ones.
+the new number of rows is the length of $p$.
+
 \fun{GEN}{FpMs_FpC_mul}{GEN M, GEN B, GEN p} multiply the sparse matrix $M$
 (over $\F_p$) by the \kbd{FpC} $B$. The result is an \kbd{FpC}, i.e.~a
 dense vector.
