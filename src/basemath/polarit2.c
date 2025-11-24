@@ -1320,7 +1320,7 @@ FlxqV_factorback(GEN L, GEN e, GEN Tp, ulong p)
   }
   if (!Hi)
   {
-    if (!H) { set_avma(av); return mkvecsmall2(v,1); }
+    if (!H) { set_avma(av); return pol1_Flx(v); }
     return gc_leaf(av, H);
   }
   Hi = Flxq_inv(Hi, Tp, p);
