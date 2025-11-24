@@ -482,6 +482,7 @@ GEN     FlxV_Flv_multieval(GEN P, GEN v, ulong p);
 GEN     FlxV_Flx_fromdigits(GEN x, GEN T, ulong p);
 GEN     FlxV_composedsum(GEN V, ulong p);
 GEN     FlxV_prod(GEN V, ulong p);
+GEN     FlxV_factorback(GEN F, GEN E, ulong p, long v);
 GEN     FlxV_red(GEN z, ulong p);
 GEN     FlxV_to_Flm(GEN v, long n);
 GEN     FlxV_to_FlxX(GEN x, long v);

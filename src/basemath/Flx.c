@@ -2600,6 +2600,22 @@ FlxV_prod(GEN V, ulong p)
   return gen_product(V, (void *)&D, &_Flx_mul);
 }
 
+static GEN
+_Flx_pow(void* E, GEN x, GEN y)
+{ struct _Flx *D = (struct _Flx *)E; return Flx_powu(x, itou(y), D->p); }
+static GEN
+_Flx_one(void *E)
+{ struct _Flx *D = (struct _Flx *)E; return pol1_Flx(D->v); }
+
+GEN
+FlxV_factorback(GEN f, GEN e, ulong p, long v)
+{
+  struct _Flx D;
+  D.p = p; D.v = v;
+  D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
+  return gen_factorback(f, e, (void *)&D, &_Flx_mul, &_Flx_pow, &_Flx_one);
+}
+
 /* compute prod (x - a[i]) */
 GEN
 Flv_roots_to_pol(GEN a, ulong p, long vs)

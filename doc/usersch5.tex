@@ -6556,6 +6556,10 @@ $1 \leq i \leq n$. Assumes that $p$ is prime.
 \fun{GEN}{FlxV_prod}{GEN V, ulong p}, \kbd{V} being a vector of \kbd{Flx},
 returns their product.
 
+\fun{GEN}{FlxV_factorback}{GEN L, GEN e, ulong p, long v} returns
+$\prod_i L_i^{e_i}$ where $L$ is a vector of \kbd{Flx}s in the shifted variable \kbd{v}
+and $e$ a vector of non-negative \typ{INT}s or a \typ{VECSMALL}.
+
 \fun{GEN}{FlxV_composedsum}{GEN V, ulong p}, \kbd{V} being a vector of \kbd{Flx},
 returns their composed sum, see \kbd{Flx\_composedsum}.
 
