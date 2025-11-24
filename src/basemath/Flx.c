@@ -1705,25 +1705,30 @@ static void
 set_Flxq(struct _Flxq *D, GEN T, ulong p)
 { set_Flxq_pre(D, T, p, SMALL_ULONG(p)? 0: get_Fl_red(p)); }
 
+struct _Flx {
+  long v;
+  ulong p, pi;
+};
+
 static GEN
 _Flx_divrem(void * E, GEN x, GEN y, GEN *r)
 {
-  struct _Flxq *D = (struct _Flxq*) E;
+  struct _Flx *D = (struct _Flx*) E;
   return Flx_divrem_pre(x, y, D->p, D->pi, r);
 }
 static GEN
 _Flx_add(void * E, GEN x, GEN y) {
-  struct _Flxq *D = (struct _Flxq*) E;
+  struct _Flx *D = (struct _Flx*) E;
   return Flx_add(x, y, D->p);
 }
 static GEN
 _Flx_mul(void *E, GEN x, GEN y) {
-  struct _Flxq *D = (struct _Flxq*) E;
+  struct _Flx *D = (struct _Flx*) E;
   return Flx_mul_pre(x, y, D->p, D->pi);
 }
 static GEN
 _Flx_sqr(void *E, GEN x) {
-  struct _Flxq *D = (struct _Flxq*) E;
+  struct _Flx *D = (struct _Flx*) E;
   return Flx_sqr_pre(x, D->p, D->pi);
 }
 
@@ -1732,7 +1737,7 @@ static struct bb_ring Flx_ring = { _Flx_add,_Flx_mul,_Flx_sqr };
 GEN
 Flx_digits(GEN x, GEN T, ulong p)
 {
-  struct _Flxq D;
+  struct _Flx D;
   long d = degpol(T), n = (lgpol(x)+d-1)/d;
   D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
   return gen_digits(x,T,n,(void *)&D, &Flx_ring, _Flx_divrem);
@@ -1741,7 +1746,7 @@ Flx_digits(GEN x, GEN T, ulong p)
 GEN
 FlxV_Flx_fromdigits(GEN x, GEN T, ulong p)
 {
-  struct _Flxq D;
+  struct _Flx D;
   D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
   return gen_fromdigits(x,T,(void *)&D, &Flx_ring);
 }
@@ -2590,8 +2595,8 @@ Flv_prod(GEN v, ulong p)
 GEN
 FlxV_prod(GEN V, ulong p)
 {
-  struct _Flxq D;
-  D.T = NULL; D.aut = NULL; D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
+  struct _Flx D;
+  D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
   return gen_product(V, (void *)&D, &_Flx_mul);
 }
 
@@ -2599,7 +2604,7 @@ FlxV_prod(GEN V, ulong p)
 GEN
 Flv_roots_to_pol(GEN a, ulong p, long vs)
 {
-  struct _Flxq D;
+  struct _Flx D;
   long i,k,lx = lg(a);
   GEN p1;
   if (lx == 1) return pol1_Flx(vs);
@@ -2609,7 +2614,7 @@ Flv_roots_to_pol(GEN a, ulong p, long vs)
                               Fl_neg(Fl_add(a[i],a[i+1],p),p), 1);
   if (i < lx)
     gel(p1,k++) = mkvecsmall3(vs, Fl_neg(a[i],p), 1);
-  D.T = NULL; D.aut = NULL; D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
+  D.p = p; D.pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
   setlg(p1, k); return gen_product(p1, (void *)&D, _Flx_mul);
 }
 
@@ -2902,7 +2907,11 @@ _Flxq_red(void *E, GEN x)
   return Flx_rem_pre(x, s->T, s->p, s->pi); }
 #if 0
 static GEN
-_Flx_sub(void *E, GEN x, GEN y)
+_Flxq_add(void *E, GEN x, GEN y)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flx_add(x,y,s->p); }
+static GEN
+_Flxq_sub(void *E, GEN x, GEN y)
 { struct _Flxq *s = (struct _Flxq *)E;
   return Flx_sub(x,y,s->p); }
 #endif
@@ -3180,7 +3189,7 @@ FlxC_Flxq_eval(GEN x, GEN F, GEN T, ulong p)
 { return FlxC_Flxq_eval_pre(x, F, T, p, SMALL_ULONG(p)? 0: get_Fl_red(p)); }
 
 #if 0
-static struct bb_algebra Flxq_algebra = { _Flxq_red, _Flx_add, _Flx_sub,
+static struct bb_algebra Flxq_algebra = { _Flxq_red, _Flxq_add, _Flxq_sub,
               _Flxq_mul, _Flxq_sqr, _Flxq_one, _Flxq_zero};
 #endif
 
