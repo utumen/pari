@@ -4409,46 +4409,52 @@ crvdiffresiduediv(GEN C, GEN w)
 /* Reduction of a curve */
 
 static GEN
-nfmodpr_rec_sub(GEN K, GEN x, GEN pr, int deg1)
+nfmodpr_rec_sub(GEN K, long vK, GEN x, GEN pr, int deg1)
 { /* Shallow, not stack clean */
   long n,i;
   switch(typ(x))
   {
     case t_POL:
+      if(varn(x)==vK)
+        break;
       n = lg(x);
       for(i=2;i<n;i++)
-        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+        gel(x,i) = nfmodpr_rec_sub(K,vK,gel(x,i),pr,deg1);
       return x;
     case t_COL:
     case t_VEC:
     case t_MAT:
       n = lg(x);
       for(i=1;i<n;i++)
-        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+        gel(x,i) = nfmodpr_rec_sub(K,vK,gel(x,i),pr,deg1);
       return x;
     case t_RFRAC:
+      if(gvar(x)==vK)
+        break;
       for(i=1;i<=2;i++)
-        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+        gel(x,i) = nfmodpr_rec_sub(K,vK,gel(x,i),pr,deg1);
       return x;
     default:
-      x = nfmodpr(K,x,pr);
-      if(deg1)
-      {
-        x = FF_to_FpXQ(x);
-        x = poleval(x,gen_0);
-      }
-      return x;
+      break;
   }
+  x = nfmodpr(K,x,pr);
+  if(deg1)
+    x = liftint(x);
+  /*{
+      x = FF_to_FpXQ(x);
+      x = poleval(x,gen_0);
+  } BUG 2580 */
+  return x;
 }
 
 GEN
 nfmodpr_rec(GEN K, GEN x, GEN P)
 {
   pari_sp av = avma;
-  GEN pr;
-  pr = nfmodprinit(K,P);
+  long vK = nf_get_varn(K);
+  GEN pr = nfmodprinit(K,P);
   x = gcopy(x);
-  return gc_GEN(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
+  return gc_GEN(av,nfmodpr_rec_sub(K,vK,x,pr,pr_get_f(P)==1));
 }
 
 GEN
