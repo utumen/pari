@@ -2921,11 +2921,11 @@ static GEN
 _Flxq_red(void *E, GEN x)
 { struct _Flxq *s = (struct _Flxq *)E;
   return Flx_rem_pre(x, s->T, s->p, s->pi); }
-#if 0
 static GEN
 _Flxq_add(void *E, GEN x, GEN y)
 { struct _Flxq *s = (struct _Flxq *)E;
   return Flx_add(x,y,s->p); }
+#if 0
 static GEN
 _Flxq_sub(void *E, GEN x, GEN y)
 { struct _Flxq *s = (struct _Flxq *)E;
@@ -4061,7 +4061,7 @@ _Flxq_s(void *E, long x)
   return Fl_to_Flx(u, get_Flx_var(s->T));
 }
 
-static const struct bb_field Flxq_field={_Flxq_red,_Flx_add,_Flxq_rmul,_Flxq_neg,
+static const struct bb_field Flxq_field={_Flxq_red,_Flxq_add,_Flxq_rmul,_Flxq_neg,
                                          _Flxq_inv,_Flxq_equal0,_Flxq_s};
 
 const struct bb_field *get_Flxq_field(void **E, GEN T, ulong p)
