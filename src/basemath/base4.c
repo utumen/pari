@@ -1282,6 +1282,7 @@ famat_mul(GEN f, GEN g)
     h = cgetg(3, t_MAT);
     gel(h,1) = mkcol2(gcopy(f), gcopy(g));
     gel(h,2) = mkcol2(gen_1, gen_1);
+    return h;
   }
   if (typ(f) != t_MAT) return famat_add(g, f);
   if (lgcols(f) == 1) return gcopy(g);
@@ -1301,6 +1302,7 @@ famat_div(GEN f, GEN g)
     h = cgetg(3, t_MAT);
     gel(h,1) = mkcol2(gcopy(f), gcopy(g));
     gel(h,2) = mkcol2(gen_1, gen_m1);
+    return h;
   }
   if (typ(f) != t_MAT) return famat_sub(g, f);
   if (lgcols(f) == 1) return famat_inv(g);
