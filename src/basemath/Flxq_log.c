@@ -77,13 +77,90 @@ smallirred_Flx_next(GEN a, ulong p, ulong pi)
   } while (!Flx_is_irred(a, p) || has_deg1_auto(a,p,pi) );
 }
 
+
+/* For p = 1 [3], we do not always get full rank using the default model
+ * this is a table of working models to use
+ * this save time   */
+static GEN
+smallirred_table(ulong p, ulong n)
+{
+  switch(p)
+  {
+    case 7:
+      if (n==21) return mkvecsmall3(3,5,1);
+      if (n==31) return mkvecsmall3(5,1,1);
+      break;
+    case 13:
+      if (n==19) return mkvecsmall3(8,0,1);
+      if (n==23) return mkvecsmall3(2,1,1);
+      if (n==37) return mkvecsmall3(3,1,1);
+      break;
+    case 19:
+      if (n==17) return mkvecsmall2(12,2);
+      if (n==29) return mkvecsmall2(7,2);
+      if (n==32) return mkvecsmall3(15,1,1);
+      if (n==38) return mkvecsmall3(6,1,1);
+      break;
+    case 31:
+      if (n==21) return mkvecsmall2(6,4);
+      if (n==23) return mkvecsmall3(4,1,1);
+      if (n==24) return mkvecsmall4(9,2,1,1);
+      if (n==26) return mkvecsmall4(18,0,0,1);
+      if (n==27) return mkvecsmall3(13,3,1);
+      break;
+    case 37:
+      if (n==22) return mkvecsmall2(15,13);
+      if (n==24) return mkvecsmall2(11,4);
+      if (n==29) return mkvecsmall3(20,5,1);
+      break;
+    case 43:
+      if (n==23) return mkvecsmall3(12,1,1);
+      if (n==26) return mkvecsmall4(15,0,0,1);
+      if (n==27) return mkvecsmall3(1,0,25);
+      break;
+    case 61:
+      if (n==26) return mkvecsmall3(37,1,1);
+      if (n==29) return mkvecsmall3(8,2,1);
+      break;
+    case 67:
+      if (n==26) return mkvecsmall4(60,0,0,1);
+      if (n==27) return mkvecsmall2(7,7);
+      break;
+    case 73:
+      if (n==26) return mkvecsmall3(50,1,1);
+      if (n==27) return mkvecsmall3(14,0,1);
+      break;
+    case 79:
+      if (n==23) return mkvecsmall3(36,1,1);
+      if (n==26) return mkvecsmall4(22,0,0,1);
+      if (n==27) return mkvecsmall3(66,0,2);
+      if (n==28) return mkvecsmall3(13,1,1);
+      if (n==29) return mkvecsmall4(1,0,0,1);
+      break;
+    case 103:
+      if (n==23) return mkvecsmall2(10,2);
+      break;
+    case 153:
+      if (n==23) return mkvecsmall2(33,1);
+      break;
+  }
+  return NULL;
+}
+
 /* Avoid automorphisms of degree 1 */
 static GEN
 smallirred_Flx(ulong p, ulong n, long sv, ulong pi)
 {
   GEN a = zero_zv(n+2);
+  GEN b = smallirred_table(p, n);
   a[1] = sv; a[3] = 1; a[n+2] = 1;
-  smallirred_Flx_next(a, p, pi);
+  if (b)
+  {
+    long i, lb = lg(b);
+    for (i = 1 ; i < lb; i++) a[i+1] = b[i];
+  }
+  else
+    smallirred_Flx_next(a, p, pi);
   return a;
 }
 
