@@ -4430,7 +4430,10 @@ nfmodpr_rec_sub(GEN K, long vK, GEN x, GEN pr, int deg1)
       return x;
     case t_RFRAC:
       if(gvar(x)==vK)
+      {
+        x = famat_div_shallow(gel(x,1),gel(x,2));
         break;
+      }
       for(i=1;i<=2;i++)
         gel(x,i) = nfmodpr_rec_sub(K,vK,gel(x,i),pr,deg1);
       return x;
