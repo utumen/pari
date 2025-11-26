@@ -66,20 +66,20 @@ has_deg1_auto(GEN T, ulong p, ulong pi)
 }
 
 static void
-smallirred_Flx_next(GEN a, long p, ulong pi)
+smallirred_Flx_next(GEN a, ulong p, ulong pi)
 {
   do
   {
     long i;
     for(i=2;;i++)
-      if (++a[i]==p) a[i]=0;
+      if (++uel(a,i)==p) uel(a,i)=0;
       else break;
   } while (!Flx_is_irred(a, p) || has_deg1_auto(a,p,pi) );
 }
 
 /* Avoid automorphisms of degree 1 */
 static GEN
-smallirred_Flx(long p, ulong n, long sv, ulong pi)
+smallirred_Flx(ulong p, ulong n, long sv, ulong pi)
 {
   GEN a = zero_zv(n+2);
   a[1] = sv; a[3] = 1; a[n+2] = 1;
