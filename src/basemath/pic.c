@@ -7481,11 +7481,11 @@ FqV_res_scalars(GEN V, GEN T)
 }
 
 GEN
-PicTangent_init(GEN J)
+PicTangent_init(GEN J, GEN Pts)
 {
   pari_sp av = avma;
-  GEN T,pe,p,W0,W,c0,P1,TJB,C,ci,rC,P2,res,J2,Bh;
-  ulong g,d0,d,n,m,nZ,i,j,k,h,h1;
+  GEN T,pe,p,W0,W,c0,P1,TJB,C,ci,rC,P2,res,J1,J2,Bh;
+  ulong g,d0,r,d,n,m,nZ,i,j,k,h,h1;
   long e;
   struct pari_mt pt;
   GEN worker,args,done;
@@ -7497,11 +7497,23 @@ PicTangent_init(GEN J)
   d = degpol(T);
   Jgetgd0nZ(J,&g,&d0,&nZ);
   W0 = JgetW0(J);
-  J2 = JacRed(J,2);
+  J2 = e==2? J : JacRed(J,2);
+  if(Pts)
+  {
+    r = lg(Pts);
+    J1 = JacRed(J2,1);
+    for(i=1;i<r;i++)
+    {
+      if(PicIsZero(J1,gel(Pts,i))==0)
+        pari_err(e_MISC,"Point #%lu is not on the tangent space",i);
+    }
+    TJB = gcopy(Pts);
+  }
   for(n=1;n<=nZ+g-d0;n++)
   {
+
     /* Get coords of 0, and how to turn it to col */
-    printf("Getting coords of 0\n");
+    if(DEBUGLEVEL>=2) printf("pictginit: Chart %lu, getting coordinates of origin\n",n);
     c0 = PicChart(J,W0,n,NULL,0);
     if(c0==NULL)
       continue;
@@ -7509,24 +7521,38 @@ PicTangent_init(GEN J)
     c0 = Subspace_normalize(c0,P1,T,pe,p,e,1);
     c0 = mat2col(c0);
     c0 = FqV_res_scalars(c0,T);
-    /* Find candidates generators of TJ */
-    printf("Getting generators\n");
-    TJB = cgetg(d*g+1,t_VEC);
-    m = 1;
-    for(i=1;i<=g;i++) /* TODO faster! */
+    if(Pts)
     {
-      W = PicLift(J,W0,1,0,0,NULL);
-      gel(TJB,m++) = W;
-      for(j=1;j<d;j++)
+      r = lg(Pts);
+      J1 = JacRed(J2,1);
+      for(i=1;i<r;i++)
       {
-        W = PicFrob(J,W);
-        gel(TJB,m++) = W;
+        if(PicIsZero(J1,gel(Pts,i))==0)
+          pari_err(e_MISC,"Point #%lu is not on the tangent space",i);
+      }
+      TJB = gcopy(Pts);
+    }
+    else
+    {
+      /* Find candidates generators of TJ */
+      if(DEBUGLEVEL>=2) printf("pictginit: Getting generators\n");
+      TJB = cgetg(d*g+1,t_VEC);
+      r = 1;
+      for(i=1;i<=g;i++) /* TODO faster! */
+      {
+        W = PicLift(J,W0,1,0,0,NULL);
+        gel(TJB,r++) = W;
+        for(j=1;j<d;j++)
+        {
+          W = PicFrob(J,W);
+          gel(TJB,r++) = W;
+        }
       }
     }
     /* Check coordinates */
-    printf("Getting coords of gens\n");
-    C = cgetg(m,t_MAT);
-    for(i=1;i<=d*g;i++)
+    if(DEBUGLEVEL>=2) printf("pictginit: Getting coordinates of generators\n");
+    C = cgetg(r,t_MAT);
+    for(i=1;i<r;i++)
     {
       ci = PicChart(J2,gel(TJB,i),n,P1,1);
       ci = FqV_res_scalars(ci,T);
@@ -7534,12 +7560,14 @@ PicTangent_init(GEN J)
       gel(C,i) = ZC_Z_div(ci,p);
     }
     rC = FpM_indexrank(C,p);
-    P2 = gel(rC,1);
-    printf("Rank: %lu out of %lu\n",lg(P2)-1,d*g);
-    if(lg(P2)==m)
+    P2 = gel(rC,1); /* Coords to watch */
+    if(DEBUGLEVEL>=2) printf("pictginit: Rank: %lu out of %lu\n",lg(P2)-1,r-1);
+    if(lg(P2)==r)
     { /* Won! */
       c0 = shallowextract(c0,P2);
-      C = FpM_inv(shallowmatextract(C,P2,gel(rC,2)),p);
+      C = FpM_inv(shallowmatextract(C,P2,gel(rC,2)),p); /* Inverse of matrix expressing coords of gens */
+      if(Pts) { r--; d = 1;}
+      else r = g;
       m = quadratic_prec_mask(e);
       Bh = cgetg(e,t_VEC);
       gel(Bh,1) = TJB;
@@ -7555,11 +7583,11 @@ PicTangent_init(GEN J)
         if(h==e)
           break;
         gel(args,3) = powis(p,h1);
-        gel(Bh,i+1) = cgetg(d*g+1,t_VEC);
-        mt_queue_start_lim(&pt,worker,g);
-        for(j=0;j<g||pending;j++)
+        gel(Bh,i+1) = cgetg(d*r+1,t_VEC);
+        mt_queue_start_lim(&pt,worker,r);
+        for(j=0;j<r||pending;j++)
         {
-          if(j<g)
+          if(j<r)
           {
             gel(args,2) = gmael(Bh,i,1+j*d);
             mt_queue_submit(&pt,j,args);
@@ -7581,6 +7609,15 @@ PicTangent_init(GEN J)
       setlg(Bh,i+1);
       res = mkvecn(7,J,Bh,c0,C,utoi(n),P1,P2);
       return gc_GEN(av,res);
+    }
+    // Not full rank. Suspicious if Pts provided.
+    if(Pts)
+    {
+      C = FpM_ker(C,p);
+      C = gel(C,1);
+      W = PicLC(J2,C,Pts);
+      if(PicIsZero(J2,W))
+        pari_err(e_MISC,"Linear dependency %Ps mod %Ps of generators",C,p);
     }
   }
   pari_err(e_MISC,"Failed to find local chart and tangent space generators");
@@ -7608,7 +7645,7 @@ PicLC_mod(GEN J, GEN c, GEN N, GEN W)
      so can reduce c_i mod N. */
   pari_sp av = avma;
   c = FpV_center(c,N);
-  pari_printf("LC %Ps\n",c);
+  //pari_printf("LC %Ps\n",c);
   return gc_upto(av,PicLC(J,c,W));
 }
 
@@ -7674,14 +7711,14 @@ GEN PicTangentB(GEN TJ, GEN W)
   M = cgetg(dB,t_MAT);
   mask = quadratic_prec_mask(e) >> 1;
   W1 = PicLC(J,c,Bh);
-  pari_printf("Solution mod p: %Ps\n",c);
+  if(DEBUGLEVEL>=2) pari_printf("pictgrev: Solution mod p: %Ps\n",c);
   for(i=2,h1=2,h12=1,ph12=p;;mask>>=1,h1=h2,i++)
   {
     /* A(c) = W1 on J, W1 = W mod p^h1 */
     /* -> try A(c+p^{h1-1}*u) mod p^h2 */
     h2 = h1<<1;
     if(mask&1) h2--;
-    printf("Prec p^%lu to p^%lu\n",h1,h2);
+    if(DEBUGLEVEL>=2) printf("pictgrev: Prec p^%lu to p^%lu\n",h1,h2);
     Jh = JacRed(J,h2);
     ph1 = powis(p,h1);
     ph11 = powis(p,h1-1);
@@ -7699,15 +7736,15 @@ GEN PicTangentB(GEN TJ, GEN W)
     ph12 = powis(p,h12);
     d = ZC_sub(cW,c1);
     d = ZC_Z_div(d,ph1);
-    M = ZpM_inv(M,p,h12); /* TODO */
+    M = ZpM_inv(M,p,h12); /* TODO ZpM_gauss */
     d = ZM_ZC_mul(M,d);
     d = FpV_center(d,ph12);
-    pari_printf("Corr: p^%lu * %Ps\n",h1-1,d);
+    if(DEBUGLEVEL>=2) pari_printf("pictgrev: Correction: %Ps^%lu * %Ps\n",p,h1-1,d);
     c = ZC_add(c,ZC_Z_mul(d,ph11));
     if(h2==e)
       return gc_upto(av,c);
     W1 = PicAdd(J,W1,PicLC(J,d,Bh));
-    pari_printf("Solution mod p^%lu: %Ps\n",h2-1,c);
+    if(DEBUGLEVEL>=2) pari_printf("pictgrev: Solution mod %Ps^%lu: %Ps\n",p,h2-1,c);
   }
   return NULL;
 }
