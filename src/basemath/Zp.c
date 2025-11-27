@@ -986,7 +986,7 @@ gen_ZpM_Dixon(GEN F, GEN V, GEN q, GEN p, long N, void *E,
   bil = lin(E, F, VN2, q);
   V2 = ZM_Z_divexact(ZM_sub(V, bil), q2);
   VM = gen_ZpM_Dixon(F, V2, qM, p, M, E, lin, invl);
-  return gc_upto(av, FpM_red(ZM_add(VN2, ZM_Z_mul(VM, q2)), q));
+  return gc_upto(av, FpC_red(ZM_add(VN2, ZM_Z_mul(VM, q2)), q));
 }
 
 GEN
@@ -1070,6 +1070,28 @@ GEN
 ZpM_invlift(GEN M, GEN C, GEN p, long n)
 {
   return gen_ZpM_Newton(C, p, n, (void *)M, _ZpM_eval, _ZpM_invd);
+}
+
+
+GEN
+ZpM_ZpC_gauss(GEN F, GEN V, GEN q, GEN p, long N)
+{
+  pari_sp av = avma;
+  long N2, M;
+  GEN VN2, V2, VM, bil;
+  GEN q2, qM;
+  F = FpM_red(F, q);
+  V = FpC_red(V, q);
+  if (N == 1) return FpM_FpC_gauss(F, V, p);
+  N2 = (N + 1)>>1; M = N - N2;
+  qM = powiu(p, M);
+  q2 = M == N2? qM: mulii(qM, p);
+  /* q2 = p^N2, qM = p^M, q = q2 * qM */
+  VN2 = ZpM_ZpC_gauss(F, V, q2, p, N2);
+  bil = FpM_FpC_mul(F, VN2, q);
+  V2 = ZC_Z_divexact(ZC_sub(V, bil), q2);
+  VM = ZpM_ZpC_gauss(F, V2, qM, p, M);
+  return gc_upto(av, FpC_red(ZC_add(VN2, ZC_Z_mul(VM, q2)), q));
 }
 
 GEN

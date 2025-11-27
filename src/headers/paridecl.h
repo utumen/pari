@@ -1210,6 +1210,7 @@ GEN     Zp_log(GEN arg, GEN p, ulong e);
 GEN     Zp_sqrt(GEN x, GEN p, long e);
 GEN     Zp_sqrtlift(GEN b, GEN a, GEN p, long e);
 GEN     Zp_sqrtnlift(GEN b, GEN n, GEN a, GEN p, long e);
+GEN     ZpM_ZpC_gauss(GEN M, GEN C, GEN q, GEN p, long n);
 GEN     ZpM_invlift(GEN M, GEN C, GEN p, long n);
 GEN     ZpX_Frobenius(GEN T, GEN p, long e);
 GEN     ZpX_ZpXQ_liftroot(GEN P, GEN S, GEN T, GEN p, long e);

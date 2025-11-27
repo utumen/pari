@@ -8047,6 +8047,10 @@ $M$ a \kbd{ZpM} such that $M\*Np \equiv 1 \mod p$.
 Returns an \kbd{ZpM} $N$ such that $N \equiv Np \pmod{p}$ and
 $M\*N \equiv 1 \mod p^e$.
 
+\fun{GEN}{ZpM_ZpC_gauss}{GEN M, GEN V, GEN q, GEN p, long e}
+$M$ be a \kbd{ZpM} (modulo $q=p^e$) such $M$ is invertible modulo $p$,
+solve $M*X = V$ modulo $p^e$.
+
 \subsec{\kbd{ZpX}}
 
 \fun{GEN}{ZpX_roots}{GEN f, GEN p, long e} $f$ a \kbd{ZX} with leading
