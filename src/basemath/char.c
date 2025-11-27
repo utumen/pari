@@ -1283,7 +1283,7 @@ znchar(GEN D)
   switch(typ(D))
   {
     case t_INT:
-      if (!signe(D) || Mod4(D) > 1) pari_err_TYPE("znchar", D);
+      if (!signe(D) || Mod4(D) > 1) pari_err_DOMAIN("znstar","disc % 4",">", gen_1,D);
       G = znstar0(D,1);
       chi = mkvec2(G, znchar_quad(G,D));
       break;
