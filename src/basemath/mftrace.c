@@ -13162,7 +13162,7 @@ testint(GEN M, GEN V, GEN w)
 }
 
 static GEN
-range(GEN R, GEN L, GEN M, GEN V)
+range(GEN R, GEN L, GEN M, GEN V, GEN k)
 {
   pari_sp av;
   long m = lg(L) - 1, N = L[m], fl, i, ct = 0;
@@ -13195,7 +13195,7 @@ range(GEN R, GEN L, GEN M, GEN V)
       GEN Bg = cgetg(m + 1, t_VEC);
       for (i = 1; i <= m - 1; i++) gel(Bg, i) = stoi(B[i]);
       gel(Bg, m) = gsubgs(R, vs[m - 1]); w = testint(M, V, Bg);
-      if (w) { ct++; gel(W, ct) = w; }
+      if (w && gequalsg(zv_sum(w), gmul2n(k, 1))) { ct++; gel(W, ct) = w; }
     }
     if (ct == 1000000) pari_err(e_MISC, "W too small in etaquofind");
     if (gc_needed(av, 3)) W = gerepilecopy(av, W);
@@ -13240,7 +13240,7 @@ etaquoall_i(long N, GEN k, long D)
   RV = valsmod1(N, k, D, L); R = gel(RV, 1); V = gel(RV, 2);
   if (!gequal1(denom(R))) { avma = ltop; return cgetg(1, t_VEC); }
   M = makevrmat(N, L);
-  W = range(R, L, M, V); lW = lg(W);
+  W = range(R, L, M, V, k); lW = lg(W);
   RES = cgetg(lW, t_VEC); ct = 0;
   for (i = 1; i < lW; i++)
   {
@@ -13368,7 +13368,7 @@ etaquolist(long N, GEN k, long D, GEN flag)
     long D = C[ic], iw;
     GEN RV = valsmod1(N, k, D, L), R = gel(RV, 1), V = gel(RV, 2), W;
     if (!gequal1(denom(R))) continue;
-    W = range(R, L, M, V);
+    W = range(R, L, M, V, k);
     for (iw = 1; iw < lg(W); iw++)
     {
       GEN r = gel(W, iw), P = gen_1;
