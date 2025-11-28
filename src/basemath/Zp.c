@@ -1082,7 +1082,7 @@ ZpM_ZpC_gauss(GEN F, GEN V, GEN q, GEN p, long N)
   GEN q2, qM;
   F = FpM_red(F, q);
   V = FpC_red(V, q);
-  if (N == 1) return FpM_FpC_gauss(F, V, p);
+  if (N == 1) return gc_upto(av, FpM_FpC_gauss(F, V, p));
   N2 = (N + 1)>>1; M = N - N2;
   qM = powiu(p, M);
   q2 = M == N2? qM: mulii(qM, p);
