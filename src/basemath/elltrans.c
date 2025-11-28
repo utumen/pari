@@ -671,48 +671,6 @@ elleta_W(ellred_t *T)
   return mkvec2(gsub(gmul(T->W1, e), PiI2div(T->W2, prec)), gmul(T->W2, e));
 }
 
-/* quasi-periods eta1, eta2 attached to [w1, w2] = w2 [tau, 1] */
-static GEN
-elleta_w(ellred_t *T)
-{
-  GEN y1, y2, e, iw = PiI2div(T->w2, T->prec), pi = mppi(T->prec);
-
-  e = cxEk(T->Tau, 2, T->prec); /* E_2(Tau) */
-  if (signe(T->c))
-  {
-    GEN u = gdiv(T->w2, T->W2); /* E2(tau) = u^2 E2(Tau) + 6iuc/pi */
-    e = gadd(gmul(gsqr(u), e), mulcxI(gdiv(gmul(mului(6,T->c), u), pi)));
-  }
-  e = gmul(e, pi23(T->prec)); /* E2(tau) pi^2 / 3 */
-  if (T->swap)
-  {
-    y1 = gdiv(e, T->w2);
-    y2 = gadd(gmul(T->tau,y1), iw);
-  }
-  else
-  {
-    y2 = gdiv(e, T->w2);
-    y1 = gsub(gmul(T->tau,y2), iw);
-  }
-  if (is_real_t(typ(T->w1))) y1 = real_i(y1);
-  return mkvec2(y1, y2);
-}
-/* compute eta1, eta2 */
-GEN
-elleta(GEN om, long prec)
-{
-  pari_sp av = avma;
-  ellred_t T;
-
-  if (!check_periods(om, &T))
-  {
-    pari_err_TYPE("elleta",om);
-    return NULL;/*LCOV_EXCL_LINE*/
-  }
-  if (T.type == t_PER_ELL) return ellR_eta(om, prec);
-  compute_periods(&T, NULL, prec);
-  return gc_GEN(av, elleta_w(&T));
-}
 GEN
 ellperiods(GEN w, long flag, long prec)
 {
@@ -728,6 +686,45 @@ ellperiods(GEN w, long flag, long prec)
     default: pari_err_FLAG("ellperiods");
   }
   return gc_GEN(av, W);
+}
+
+/* quasi-periods eta1, eta2 attached to [w1, w2] = w2 [tau, 1] */
+/* warning: w1*eta2 - w2*eta1 = sign(imag(tau))*2*Pi*I */
+
+GEN
+elleta(GEN om, long prec)
+{
+  pari_sp av = avma;
+  GEN y1, y2, E2, pi;
+  ellred_t T;
+
+  if (!check_periods(om, &T))
+  {
+    pari_err_TYPE("elleta",om);
+    return NULL;/*LCOV_EXCL_LINE*/
+  }
+  if (T.type == t_PER_ELL) return ellR_eta(om, prec);
+
+  compute_periods(&T, NULL, prec);
+  prec = T.prec;
+  pi = mppi(prec);
+  E2 = cxEk(T.Tau, 2, prec); /* E_2(Tau) */
+  if (signe(T.c))
+  {
+    GEN u = gdiv(T.w2, T.W2);
+    /* E2 := u^2 E2 + 6iuc/pi = E_2(tau) */
+    E2 = gadd(gmul(gsqr(u), E2), mulcxI(gdiv(gmul(mului(6,T.c), u), pi)));
+  }
+  y2 = gdiv(gmul(E2, sqrr(pi)), gmulsg(3, T.w2));
+  if (T.swap)
+  {
+    y1 = y2;
+    y2 = gsub(gmul(T.tau,y1), PiI2div(T.w2, prec));
+  }
+  else
+    y1 = gsub(gmul(T.tau,y2), PiI2div(T.w2, prec));
+  if (is_real_t(typ(T.w1))) y1 = real_i(y1);
+  return gc_GEN(av, mkvec2(y1,y2));
 }
 
 /********************************************************************/
