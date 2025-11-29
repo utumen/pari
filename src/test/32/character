@@ -71,13 +71,13 @@
 [[10, 1], [1, 10]~, 99, 2]
   ***   at top-level: znchar(0)
   ***                 ^---------
-  *** znchar: incorrect type in znchar (t_INT).
+  *** znchar: domain error in znstar: disc % 4 > 1
   ***   at top-level: znchar(2)
   ***                 ^---------
-  *** znchar: incorrect type in znchar (t_INT).
+  *** znchar: domain error in znstar: disc % 4 > 1
   ***   at top-level: znchar(3)
   ***                 ^---------
-  *** znchar: incorrect type in znchar (t_INT).
+  *** znchar: domain error in znstar: disc % 4 > 1
   ***   at top-level: znchar([]~)
   ***                 ^-----------
   *** znchar: incorrect type in znchar (t_COL).
@@ -90,4 +90,4 @@
   ***   at top-level: znchar([znstar(100,1),[1,2,3]])
   ***                 ^-------------------------------
   *** znchar: incorrect type in znchar (t_VEC).
-Total time spent: 0
+Total time spent: 1
