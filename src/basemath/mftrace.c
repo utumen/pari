@@ -13192,13 +13192,14 @@ range(GEN R, GEN L, GEN M, GEN V, GEN k)
     }
     if (fl)
     {
-      GEN Bg = cgetg(m + 1, t_VEC);
-      for (i = 1; i <= m - 1; i++) gel(Bg, i) = stoi(B[i]);
-      gel(Bg, m) = gsubgs(R, vs[m - 1]); w = testint(M, V, Bg);
+      GEN Ag = cgetg(m + 1, t_VEC);
+      for (i = 1; i <= m - 1; i++) gel(Ag, i) = stoi(B[i] / P[i]);
+      gel(Ag, m) = gsubgs(R, vs[m - 1]);
+      w = testint(M, V, Ag);
       if (w && gequalsg(zv_sum(w), gmul2n(k, 1))) { ct++; gel(W, ct) = w; }
     }
     if (ct == 1000000) pari_err(e_MISC, "W too small in etaquofind");
-    if (gc_needed(av, 3)) W = gerepilecopy(av, W);
+    if (gc_needed(av, 3)) W = gc_GEN(av, W);
   }
   setlg(W, ct + 1); return W;
 }
@@ -13254,7 +13255,7 @@ etaquoall_i(long N, GEN k, long D)
     { ct++; gel(RES, ct) = r; }
   }
   setlg(RES, ct+1);
-  return gerepilecopy(ltop, RES);
+  return gc_GEN(ltop, RES);
 }
 
 GEN
@@ -13265,7 +13266,7 @@ etaquoall(long N, GEN k, long D)
   long i;
   for (i = 1; i < lg(C); i++)
     V = gconcat(V, etaquoall_i(N, k, C[i]));
-  return gerepileupto(ltop, V);
+  return gc_upto(ltop, V);
 }
 
 int
@@ -13338,7 +13339,7 @@ etaquoextract(long N, GEN k, GEN V, long flag)
         (!fl[4] || etaquolevel(N, k, v, L) == N)) { ct++; gel(W, ct) = v; }
   }
   setlg(W, ct + 1);
-  return gerepilecopy(ltop, W);
+  return gc_GEN(ltop, W);
 }
 
 GEN
@@ -13387,5 +13388,5 @@ etaquolist(long N, GEN k, long D, GEN flag)
     }
   }
   setlg(RES, ct+1);
-  return gerepilecopy(ltop, RES);
+  return gc_GEN(ltop, RES);
 }
