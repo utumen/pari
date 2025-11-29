@@ -13154,6 +13154,13 @@ allchi(long N, GEN k)
   setlg(V, ct + 1); return V;
 }
 
+GEN
+allchigp(long N, GEN k)
+{
+  pari_sp av = avma;
+  return gc_GEN(av, allchi(N, k));
+}
+
 static GEN
 testint(GEN M, GEN V, GEN w)
 {
@@ -13248,7 +13255,7 @@ etaquoall_i(long N, GEN k, long D)
     GEN r = gel(W, i), P = gen_1;
     long j;
     for (j = 1; j <= ld; j++)
-      if (mpodd(gel(r, j))) P = mulsi(L[j], P);
+      if (odd(r[j])) P = mulsi(L[j], P);
     if (!gequal1(denom(k))) P = mulsi(8, P);
     else if (odd(itos(k))) P = negi(P);
     if (gequalgs(coredisc(P), corediscs(D, NULL)))
