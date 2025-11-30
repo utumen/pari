@@ -3174,7 +3174,7 @@ static GEN ifactor_sign(GEN n, ulong all, long hint, long sn, GEN *pU);
 
 /* simplified version of factoru_sign, to be called on squarefree n whose
  * prime divisors are in [minp, maxp]. In practice called with
- * maxp <= maxprimelim() */
+ * maxp <= maxprimelim(). Return the list prime divisors of n. */
 static GEN
 factoru_primes(ulong n, ulong minp, ulong maxp)
 {
@@ -3288,6 +3288,36 @@ factoru_result(GEN P, GEN E, long i)
   return f;
 }
 
+/* n > 1, all > 0; look for easy (2,3,5,7) pure powers */
+static long
+factoru_is_2357_power(ulong *pn, ulong all)
+{
+#ifdef LONG_IS_64BIT
+  ulong mask = all > 563 ? (all > 7129 ? 1: 3): 7;
+#else
+  ulong mask = all > 22 ? (all > 83 ? 1: 3): 7;
+#endif
+  long k = 1, ex;
+  while (uissquareall(*pn, pn)) k <<= 1;
+  while ( (ex = uis_357_power(*pn, pn, &mask)) ) k *= ex;
+  return k;
+}
+/* n > 1; look for easy (2,3,5,7) pure powers; exponent divides e */
+static long
+factoru_is_2357_power_special(ulong *pn, ulong e)
+{
+  ulong mask;
+  long k, ex;
+  if (e == 1) return 1;
+  k = 1; mask = 0;
+  while (!odd(e) && uissquareall(*pn, pn)) { k <<= 1; e >>= 1; }
+  if (e % 3 == 0) mask |= 1;
+  if (e % 5 == 0) mask |= 2;
+  if (e % 7 == 0) mask |= 4;
+  while ( (ex = uis_357_power(*pn, pn, &mask)) ) k *= ex;
+  return k;
+}
+
 /* Factor n and output [p,e] where
  * p, e are vecsmall with n = prod{p[i]^e[i]}. If all != 0:
  * if pU1 is not NULL, set *pU1 and *pU2 so that unfactored composite is
@@ -3352,10 +3382,28 @@ factoru_sign(ulong n, ulong all, long hint, ulong *pU1, ulong *pU2)
         int stop = 0;
         for (j = 1; j < l; j++)
         {
-          ulong p = uel(Q,j);
-          if (all && p >= all) { stop = 1; break; }
-          E[i] = u_lvalrem_stop(&n, p, &stop); /* > 0 */
-          P[i] = p; i++;
+          ulong p = uel(Q,j); /* prime */
+          long k;
+          if (all && p >= all)
+          { /* found further prime factors but too large: stop */
+            ulong n0;
+            k = u_lvalrem(n, p, &n0); /* > 0 */
+            if (n0 == 1)
+            { P[i] = p; E[i] = k; i++; }
+            else
+            { /* n has at least 2 prime divisors, v_p(n) = k > 0 */
+              long k0 = factoru_is_2357_power_special(&n0, k);
+              if (k0 == 1) n0 = n; else n0 *= upowuu(p, k / k0);
+              /* n = n0^k0, n0 composite */
+              if (pU1)
+              { *pU1 = n0; *pU2 = k0; }
+              else
+              { P[i] = n0; E[i] = k0; i++; }
+            }
+            goto END;
+          }
+          k = u_lvalrem_stop(&n, p, &stop); /* > 0 */
+          P[i] = p; E[i] = k; i++;
         }
         if (n == 1) goto END;
         if (stop || (n <= maxp && PRIMES_search(n) > 0))
@@ -3406,14 +3454,7 @@ factoru_sign(ulong n, ulong all, long hint, ulong *pU1, ulong *pU2)
   /* if i > oldi (includes oldi = -1) we don't know that n is composite */
   if (all)
   { /* smallfact: look for easy pure powers then stop */
-#ifdef LONG_IS_64BIT
-    ulong mask = all > 563 ? (all > 7129 ? 1: 3): 7;
-#else
-    ulong mask = all > 22 ? (all > 83 ? 1: 3): 7;
-#endif
-    long k = 1, ex;
-    while (uissquareall(n, &n)) k <<= 1;
-    while ( (ex = uis_357_power(n, &n, &mask)) ) k *= ex;
+    long k = factoru_is_2357_power(&n, all);
     if (pU1 && (i == oldi || !uisprime_nosmall(n, lim)))
     { *pU1 = n; *pU2 = (ulong)k; }
     else

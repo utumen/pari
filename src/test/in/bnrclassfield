@@ -230,6 +230,9 @@ test(D)=
 }
 test(41);
 
+\\ #2648
+bnrclassfield(bnfinit('y^2+3035827,1), 3, 0)
+
 print("bad inputs");
 bnrclassfield(y^2+6,Mat(2))
 K = bnfinit(y^2+6);
