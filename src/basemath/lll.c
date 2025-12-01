@@ -2473,13 +2473,14 @@ ZM_lll_norms(GEN x, double DELTA, long flag, GEN *pN)
   if (!(flag & LLL_GRAM))
   {
     long t;
+    long heu_max = n<100 ? 1: 2; /* need better tuning */
     B = gcopy(B);
     if(DEBUGLEVEL>=4)
       err_printf("Entering L^2 (double): dim %ld, LLL-parameters (%.3f,%.3f)\n",
                  n, DELTA,ETA);
     zeros = fplll_fast(&B, &U, DELTA, ETA, keepfirst);
     if (DEBUGLEVEL>=4) timer_printf(&T, zeros < 0? "LLL (failed)": "LLL");
-    for (p = DEFAULTPREC, t = 0; zeros < 0 && t < 1 ; p += EXTRAPREC64, t++)
+    for (p = DEFAULTPREC, t = 0; zeros < 0 && t < heu_max ; p += EXTRAPREC64, t++)
     {
       if (DEBUGLEVEL>=4)
         err_printf("Entering L^2 (heuristic): LLL-parameters (%.3f,%.3f), prec = %d/%d\n", DELTA, ETA, p, p);
