@@ -428,7 +428,7 @@ forstep(GEN a, GEN b, GEN s, GEN code)
     }
     a = get_lex(-1); a = gadd(a,s);
 
-    if (gc_needed(av,1))
+    if (_gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"forstep");
       a = gc_upto(av,a);
