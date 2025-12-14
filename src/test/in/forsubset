@@ -21,11 +21,16 @@ test(4);
 test(5);
 
 forsubset(4,s,print(s));
+
 \\ corner cases
-forsubset([0,0],s,print(s))
-forsubset(0,s,print(s))
-forsubset([0,1],s,print(s))
-forsubset(-1,s,)
-forsubset([2,-1],s,)
+f(nk) = print1(nk,": "); forsubset(nk,s,print(s));
+f(0)
+f(-1)
+f(-2)
+f([0,0])
+f([0,1])
+f([2,-1])
+f([-1,-2])
+f([1,-2])
 \\ errors
 forsubset('x,s,)

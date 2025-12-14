@@ -53,6 +53,7 @@ BA  44- call(printsep, [" "]) -> SEGV
     45- absZ_factor_limit_strict could include a composite in prime list [#2648]
     46- we could have factorlimit < primelimit [=> composite not detected
         in absZ_factor_limit_strict]
+    47- forsubset: handle trivial case of negative cardinalities [#2652]
 
   Added
      1- [libpari] prodprimes, prodprimeslim

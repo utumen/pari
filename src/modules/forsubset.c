@@ -20,7 +20,9 @@ forksubset_init(forsubset_t *T, long n, long k)
 {
   T->all = 0;
   T->first = 1;
+  if (n < 0) n = 0;
   T->n = n;
+  if (k < 0) k = n+1; /* impossible value */
   T->k = k;
   T->v = identity_perm(k);
 }
@@ -30,6 +32,7 @@ forallsubset_init(forsubset_t *T, long n)
 {
   T->all = 1;
   T->first = 1;
+  if (n < 0) n = 0;
   T->n = n;
   T->k = 0;
   T->v = vecsmalltrunc_init(n + 1);
