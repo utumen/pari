@@ -2069,7 +2069,7 @@ ellrank_flag(GEN e, long effort, GEN help, long flag, long prec)
 {
   pari_sp ltop = avma;
   GEN urst, v, vbnf, eK;
-  GEN et = NULL, K = gen_1, nu = NULL, du = NULL, r = NULL, urstK = NULL;
+  GEN et = NULL, K = gen_1, r = NULL, urstK = NULL;
   long newell = 0;
 
   if (lg(e)==3 && typ(e)==t_VEC) { et = gel(e,2); e = gel(e,1); }
@@ -2090,18 +2090,17 @@ ellrank_flag(GEN e, long effort, GEN help, long flag, long prec)
   }
   if (et)
   {
+    GEN nu, du;
     checkell_Q(et);
     if (!gequal(ell_get_j(et),ell_get_j(e))) pari_err_TYPE("ellrank",et);
     et = ellminimalbmodel(et, &urst);
     ellrank_get_nudur(e, et, &nu, &du, &r);
     K = mulii(nu, du);
-    urstK = mkvec4(nu, mulii(nu,r), gen_0, gen_0);
+    urstK =  mkvec4(ginv(nu), gdiv(negi(r),sqri(nu)), gen_0, gen_0);
+    urst = urst ? ellchangecompose(e,urst,urstK): urstK;
   }
-  if (help)
-  {
-    if (urst) help = ellchangepoint(help, urst);
-    if (et) help = ellchangepointinv(help, urstK);
-  }
+  if (help && urst)
+    help = ellchangepoint(help, urst);
   eK = elltwistequation(e, K);
   /* help is a vector of rational points [x,y] satisfying K y^2 = pol(x) */
   /* [Kx, K^2y] is on eK: Y^2 = K^3 pol(X/K)  */
@@ -2109,17 +2108,13 @@ ellrank_flag(GEN e, long effort, GEN help, long flag, long prec)
   v = ell2selmer(e, eK, help, K, vbnf, effort, flag, prec);
   if (flag==0)
   {
-    if (et)   gel(v,4) = ellchangepoint(gel(v,4), urstK);
     if (urst) gel(v,4) = ellchangepointinv(gel(v,4), urst);
   }
   else
   {
     long i, l = lg(v);
     for (i = 1; i < l; i++)
-    {
-      if (et)   gmael(v,i,2) = ellchangepoint(gmael(v,i,2), urstK);
       if (urst) gmael(v,i,2) = ellchangepointinv(gmael(v,i,2), urst);
-    }
   }
   if (newell) obj_free(e);
   if (eK != e) obj_free(eK);
