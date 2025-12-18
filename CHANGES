@@ -114,6 +114,7 @@ BA  51- [libpari] gen_parapply, gen_parapply_percent, gen_parapply_slice,
 BA  52- [libpari] zMs_compress
 BA  53- [libpari] FlxV_factorback
 BA  54- [libpari] ZpM_ZpC_gauss
+BA  55- [libpari] retmkvec6, mkvec6, mkvec5s mkvec6s
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

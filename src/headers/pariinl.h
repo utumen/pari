@@ -113,6 +113,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,3) = (z);\
        gel(_v,4) = (t);\
        gel(_v,5) = (u); return _v; } while(0)
+#define retmkvec6(x,y,z,t,u,v)\
+  do { GEN _v = cgetg(7, t_VEC);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t);\
+       gel(_v,5) = (u);\
+       gel(_v,6) = (v); return _v; } while(0)
 #define retmkcol(x)\
   do { GEN _v = cgetg(2, t_COL);\
        gel(_v,1) = (x); return _v; } while(0)
@@ -285,6 +293,8 @@ mkvec4(GEN x, GEN y, GEN z, GEN t) { retmkvec4(x,y,z,t); }
 INLINE GEN
 mkvec5(GEN x, GEN y, GEN z, GEN t, GEN u) { retmkvec5(x,y,z,t,u); }
 INLINE GEN
+mkvec6(GEN x, GEN y, GEN z, GEN t, GEN u, GEN v) { retmkvec6(x,y,z,t,u,v); }
+INLINE GEN
 mkvecs(long x) { retmkvec(stoi(x)); }
 INLINE GEN
 mkvec2s(long x, long y) { retmkvec2(stoi(x),stoi(y)); }
@@ -292,6 +302,10 @@ INLINE GEN
 mkvec3s(long x, long y, long z) { retmkvec3(stoi(x),stoi(y),stoi(z)); }
 INLINE GEN
 mkvec4s(long x, long y, long z, long t) { retmkvec4(stoi(x),stoi(y),stoi(z),stoi(t)); }
+INLINE GEN
+mkvec5s(long x, long y, long z, long t, long u) { retmkvec5(stoi(x),stoi(y),stoi(z),stoi(t),stoi(u)); }
+INLINE GEN
+mkvec6s(long x, long y, long z, long t, long u, long v) { retmkvec6(stoi(x),stoi(y),stoi(z),stoi(t),stoi(u),stoi(v)); }
 INLINE GEN
 mkveccopy(GEN x) { GEN v = cgetg(2, t_VEC); gel(v,1) = gcopy(x); return v; }
 INLINE GEN
