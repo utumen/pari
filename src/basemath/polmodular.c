@@ -2157,13 +2157,7 @@ phi3_f3_ZV(void)
 
 static GEN
 phi2_g2_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = stoi(-54000);
-  gel(phi, 3) = stoi(495);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(-54000,0,495,0,0,-1); }
 
 static GEN
 phi5_w2w3_ZV(void)
@@ -2211,12 +2205,7 @@ phi3_w2w7_ZV(void)
 
 static GEN
 phi2_w3w5_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 3) = gen_1;
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(0,0,1,0,0,-1); }
 
 static GEN
 phi5_w3w7_ZV(void)
@@ -2247,140 +2236,51 @@ phi3_w2w13_ZV(void)
 
 static GEN
 phi2_w3w3e2_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 3) = stoi(3);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(0,0,3,0,0,-1); }
 
 static GEN
 phi2_w5w7_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 3) = gen_1;
-  gel(phi, 5) = gen_2;
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(0,0,1,0,2,-1); }
 
 static GEN
 phi2_w3w13_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 3) = gen_m1;
-  gel(phi, 5) = gen_2;
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(0,0,-1,0,2,-1); }
 
 static GEN
 phi2_atkin3_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(28166076);
-  gel(phi, 2) = utoi(741474);
-  gel(phi, 3) = utoi(17343);
-  gel(phi, 4) = utoi(1566);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(28166076,741474,17343,1566,0,-1); }
 
 static GEN
 phi2_atkin5_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(323456);
-  gel(phi, 2) = utoi(24244);
-  gel(phi, 3) = utoi(1519);
-  gel(phi, 4) = utoi(268);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(323456,24244,1519,268,0,-1); }
 
 static GEN
 phi2_atkin7_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(27100);
-  gel(phi, 2) = utoi(3810);
-  gel(phi, 3) = utoi(407);
-  gel(phi, 4) = utoi(102);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(27100,3810,407,102,0,-1); }
 
 static GEN
 phi2_atkin11_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(1600);
-  gel(phi, 2) = utoi(470);
-  gel(phi, 3) = utoi(91);
-  gel(phi, 4) = utoi(34);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(1600,470,91,34,0,-1); }
 
 static GEN
 phi2_atkin13_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(656);
-  gel(phi, 2) = utoi(240);
-  gel(phi, 3) = utoi(55);
-  gel(phi, 4) = utoi(24);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(656,240,55,24,0,-1); }
 
 static GEN
 phi2_atkin17_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(156);
-  gel(phi, 2) = utoi(86);
-  gel(phi, 3) = utoi(27);
-  gel(phi, 4) = utoi(14);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(156,86,27,14,0,-1); }
 
 static GEN
 phi2_atkin19_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(100);
-  gel(phi, 2) = utoi(60);
-  gel(phi, 3) = utoi(19);
-  gel(phi, 4) = utoi(12);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(100,60,19,12,0,-1); }
 
 static GEN
 phi2_atkin23_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 1) = utoi(2);
-  gel(phi, 2) = utoi(6);
-  gel(phi, 3) = utoi(9);
-  gel(phi, 4) = utoi(4);
-  gel(phi, 5) = utoi(2);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(2,6,9,4,2,-1); }
 
 static GEN
 phi2_atkin29_ZV(void)
-{
-  GEN phi = zerovec(6);
-  gel(phi, 3) = utoi(3);
-  gel(phi, 4) = utoi(2);
-  gel(phi, 5) = utoi(2);
-  gel(phi, 6) = gen_m1;
-  return phi;
-}
+{ return mkvec6s(0,0,3,2,2,-1); }
 
 INLINE long
 modinv_parent(long inv)
