@@ -56,7 +56,8 @@ modinv_level(long inv)
     case INV_ATKIN13:
     case INV_ATKIN17:
     case INV_ATKIN19:
-    case INV_ATKIN23: return inv-100;
+    case INV_ATKIN23:
+    case INV_ATKIN29: return inv-100;
   }
   pari_err_BUG("modinv_level"); return 0;/*LCOV_EXCL_LINE*/
 }
@@ -88,7 +89,8 @@ modinv_degree(long *p1, long *p2, long inv)
     case INV_ATKIN13:
     case INV_ATKIN17:
     case INV_ATKIN19:
-    case INV_ATKIN23: return (*p1 = inv-100) * (*p2 = 1);
+    case INV_ATKIN23:
+    case INV_ATKIN29: return (*p1 = inv-100) * (*p2 = 1);
   }
   *p1 = *p2 = 1; return 0;
 }
@@ -138,7 +140,8 @@ modinv_height_factor(long inv)
     case INV_ATKIN13:
     case INV_ATKIN17:
     case INV_ATKIN19:
-    case INV_ATKIN23: return (inv-99)/2;
+    case INV_ATKIN23:
+    case INV_ATKIN29: return (inv-99)/2;
     default: pari_err_BUG("modinv_height_factor"); return 0;/*LCOV_EXCL_LINE*/
   }
 }
@@ -162,6 +165,7 @@ disc_best_modinv(long D)
   ret = INV_W2W7E2;if (modinv_good_disc(ret, D)) return ret;
   ret = INV_W5W7;  if (modinv_good_disc(ret, D)) return ret;
   ret = INV_W3W3E2;if (modinv_good_disc(ret, D)) return ret;
+  ret = INV_ATKIN29;if (modinv_good_disc(ret, D)) return ret;
   ret = INV_ATKIN23;if (modinv_good_disc(ret, D)) return ret;
   ret = INV_ATKIN19;if (modinv_good_disc(ret, D)) return ret;
   ret = INV_ATKIN17;if (modinv_good_disc(ret, D)) return ret;
@@ -451,6 +455,7 @@ modinv_good_disc(long inv, long D)
   case INV_ATKIN17:
   case INV_ATKIN19:
   case INV_ATKIN23:
+  case INV_ATKIN29:
      return modinv_good_atkin(inv-100, D);
   }
   pari_err_BUG("modinv_good_disc");
@@ -489,6 +494,7 @@ modinv_is_double_eta(long inv)
   case INV_ATKIN17: /* as far as we are concerned */
   case INV_ATKIN19: /* as far as we are concerned */
   case INV_ATKIN23: /* as far as we are concerned */
+  case INV_ATKIN29: /* as far as we are concerned */
     return 1;
   }
   return 0;
@@ -1840,7 +1846,8 @@ modinv_max_internal_level(long inv)
     case INV_ATKIN13:
     case INV_ATKIN17:
     case INV_ATKIN19:
-    case INV_ATKIN23: return 2;
+    case INV_ATKIN23:
+    case INV_ATKIN29: return 2;
   }
   pari_err_BUG("modinv_max_internal_level"); return LONG_MAX;/*LCOV_EXCL_LINE*/
 }
@@ -2364,6 +2371,17 @@ phi2_atkin23_ZV(void)
   return phi;
 }
 
+static GEN
+phi2_atkin29_ZV(void)
+{
+  GEN phi = zerovec(6);
+  gel(phi, 3) = utoi(3);
+  gel(phi, 4) = utoi(2);
+  gel(phi, 5) = utoi(2);
+  gel(phi, 6) = gen_m1;
+  return phi;
+}
+
 INLINE long
 modinv_parent(long inv)
 {
@@ -2502,6 +2520,7 @@ internal_db(long L, long inv)
   case INV_ATKIN17: return phi2_atkin17_ZV();
   case INV_ATKIN19: return phi2_atkin19_ZV();
   case INV_ATKIN23: return phi2_atkin23_ZV();
+  case INV_ATKIN29: return phi2_atkin29_ZV();
   }
   pari_err_BUG("internal_db");
   return NULL;/*LCOV_EXCL_LINE*/
@@ -3542,6 +3561,82 @@ phi_atkin23_j(void)
   gel(phi, 3) = gen_0; return phi;
 }
 
+static GEN
+phi_atkin29_j(void)
+{
+  GEN phi, phi0, phi1;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(32, t_VEC);
+  gel(phi0, 1) = utoi(11390625);
+  gel(phi0, 2) = utoi(41006250);
+  gel(phi0, 3) = utoi(118918125);
+  gel(phi0, 4) = utoi(73993500);
+  gel(phi0, 5) = utoineg(591595650);
+  gel(phi0, 6) = utoineg(2067026040);
+  gel(phi0, 7) = utoineg(3310173216);
+  gel(phi0, 8) = utoi(1339615908);
+  gel(phi0, 9) = uu32toi(0x4,0x1bdea49);
+  gel(phi0, 10) = uu32toi(0x7,0x4588df8a);
+  gel(phi0, 11) = uu32toi(0x2,0x76591fcf);
+  gel(phi0, 12) = uu32toineg(0x10,0xa19368b8);
+  gel(phi0, 13) = uu32toineg(0x25,0x583f669);
+  gel(phi0, 14) = uu32toineg(0x12,0x2b9ec67e);
+  gel(phi0, 15) = uu32toi(0x31,0x939eef85);
+  gel(phi0, 16) = uu32toi(0x5b,0x174f9444);
+  gel(phi0, 17) = uu32toi(0x23,0xe0a92fdd);
+  gel(phi0, 18) = uu32toineg(0x40,0xed23b2fe);
+  gel(phi0, 19) = uu32toineg(0x65,0x35e74a61);
+  gel(phi0, 20) = uu32toineg(0x31,0xc9fb3f18);
+  gel(phi0, 21) = uu32toi(0x12,0x72304077);
+  gel(phi0, 22) = uu32toi(0x2c,0xf570520a);
+  gel(phi0, 23) = uu32toi(0x21,0xef31d011);
+  gel(phi0, 24) = uu32toi(0xf,0x2daf2ec4);
+  gel(phi0, 25) = uu32toi(0x4,0x598183a8);
+  gel(phi0, 26) = utoi(3339922344);
+  gel(phi0, 27) = utoi(340795182);
+  gel(phi0, 28) = utoi(16216684);
+  gel(phi0, 29) = utoi(175653);
+  gel(phi0, 30) = utoi(714);
+  gel(phi0, 31) = gen_1;
+
+  phi1 = cgetg(31, t_VEC);
+  gel(phi1, 1) = utoi(6750);
+  gel(phi1, 2) = utoi(12150);
+  gel(phi1, 3) = utoineg(281880);
+  gel(phi1, 4) = utoineg(570024);
+  gel(phi1, 5) = utoi(1754181);
+  gel(phi1, 6) = utoi(5229135);
+  gel(phi1, 7) = utoineg(2357613);
+  gel(phi1, 8) = utoineg(19103721);
+  gel(phi1, 9) = utoineg(9708910);
+  gel(phi1, 10) = utoi(31795426);
+  gel(phi1, 11) = utoi(38397537);
+  gel(phi1, 12) = utoineg(19207947);
+  gel(phi1, 13) = utoineg(54103270);
+  gel(phi1, 14) = utoineg(9216142);
+  gel(phi1, 15) = utoi(37142939);
+  gel(phi1, 16) = utoi(18871083);
+  gel(phi1, 17) = utoineg(14041394);
+  gel(phi1, 18) = utoineg(10954634);
+  gel(phi1, 19) = utoi(3592085);
+  gel(phi1, 20) = utoi(3427365);
+  gel(phi1, 21) = utoineg(853818);
+  gel(phi1, 22) = utoineg(622398);
+  gel(phi1, 23) = utoi(189399);
+  gel(phi1, 24) = utoi(53679);
+  gel(phi1, 25) = utoineg(26680);
+  gel(phi1, 26) = utoi(580);
+  gel(phi1, 27) = utoi(1421);
+  gel(phi1, 28) = utoineg(319);
+  gel(phi1, 29) = utoi(29);
+  gel(phi1, 30) = gen_m1;
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = gen_0; return phi;
+}
+
 GEN
 double_eta_raw(long inv)
 {
@@ -3567,6 +3662,7 @@ double_eta_raw(long inv)
     case INV_ATKIN17: return phi_atkin17_j();
     case INV_ATKIN19: return phi_atkin19_j();
     case INV_ATKIN23: return phi_atkin23_j();
+    case INV_ATKIN29: return phi_atkin29_j();
     default: pari_err_BUG("double_eta_raw"); return NULL;/*LCOV_EXCL_LINE*/
   }
 }
