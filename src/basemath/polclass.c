@@ -2138,6 +2138,7 @@ check_modinv(long inv)
   case INV_ATKIN13:
   case INV_ATKIN17:
   case INV_ATKIN19:
+  case INV_ATKIN23:
     break;
   default:
     pari_err_DOMAIN("polmodular", "inv", "invalid invariant", stoi(inv), gen_0);

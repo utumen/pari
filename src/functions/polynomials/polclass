@@ -10,8 +10,9 @@ Doc:
  use the modular $j$-function and return the classical Hilbert polynomial,
  otherwise use a class invariant. The following invariants correspond to
  the different values of $inv$, where $f$ denotes Weber's function
- \kbd{weber}, and $w_{p,q}$ the double eta quotient given by
- $w_{p,q} = \dfrac{ \eta(x/p)\*\eta(x/q) }{ \eta(x)\*\eta(x/{pq}) }$
+ \kbd{weber}, $w_{p,q}$ denotes the double eta quotient given by
+ $w_{p,q} = \dfrac{ \eta(x/p)\*\eta(x/q) }{ \eta(x)\*\eta(x/{pq}) }$ and
+ $A_p$ denotes the Atkin modular invariant of level $p$.
 
  The invariants $w_{p,q}$ are not allowed unless they satisfy the following
  technical conditions ensuring they do generate the Hilbert class
@@ -108,6 +109,16 @@ Doc:
              -660$, $ -715$, $ -768$, $ -819$, $ -868$, $ -915$, $ -960$, $ -1003$, $ -1044$, $ -1120$, $
              -1155$, $ -1188$, $ -1219$, $ -1248$, $ -1275$, $ -1300$, $ -1323$, $ -1344$, $ -1363$, $
              -1380$, $ -1395$, $ -1408$, $ -1419$, $ -1428$, $ -1435$, $ -1440$, $ -1443$.
+
+ \item 123: $A_{23}$, $(D|23)\geq 0, D \neq 0 \mod 529, D = -115 or h(D)\geq 3$, except
+         $D = -23$, $-56$, $-76$, $-83$, $-84$, $-92$, $-120$, $-132$, $-160$,
+             $-168$, $-180$, $-195$, $-203$, $-224$, $-228$, $-240$, $-304$, $-352$, $-360$,
+             $-408$, $-435$, $-448$, $-480$, $-504$, $-516$, $-520$, $-528$, $-595$, $-672$,
+             $-747$, $-820$, $-891$, $-960$, $-1027$, $-1092$, $-1155$, $-1216$, $-1275$,
+             $-1332$, $-1387$, $-1440$, $-1491$, $-1540$, $-1632$, $-1675$, $-1716$,
+             $-1755$, $-1792$, $-1827$, $-1860$, $-1891$, $-1920$, $-1947$, $-1972$,
+             $-1995$, $-2016$, $-2035$, $-2052$, $-2067$, $-2080$, $-2091$, $-2100$,
+             $-2107$, $-2112$, $-2115$.
 
  The algorithm for computing the polynomial does not use the floating point
  approach, which would evaluate a precise modular function in a precise
