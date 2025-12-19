@@ -143,6 +143,8 @@ BA  13- Rename FlxX_Flx_mul->FlxY_Flx_mul
                FlxX_Flx_sub->FlxY_Flx_sub
     14- elleisnum(elliptic curve, k): return exact result
     15- [libpari] lfunthetacost now has an optional argument
+    16- [libpari] new factorlimit argument to pari_init_primes and
+        initprimetable
 
   Removed
      1- obsolete functions gerepileall, gerepilemany: use gc_all

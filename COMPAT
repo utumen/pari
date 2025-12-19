@@ -83,6 +83,9 @@ This file lists the incompatible changes between Version 2.x and older versions
            FlxX_Flx_add->FlxY_Flx_add
            FlxX_Flx_sub->FlxY_Flx_sub
   - lfunthetacost now has an optional argument
+  - new factorlimit argument to pari_init_primes and initprimetable. You may
+    use a default value of 0 in pari_init_primes to emulate previous
+    behaviour. Low-level initprimetable requires an explicit value.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%% VERSION 2.16 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    - binomial changed to agree with Loeb's definition

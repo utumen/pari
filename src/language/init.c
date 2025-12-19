@@ -1271,10 +1271,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   init_universal_constants();
   pari_PRIMES = NULL;
   if (!(init_opts&INIT_noPRIMEm))
-  {
-    GP_DATA->primelimit = maxprime;
-    pari_init_primes(GP_DATA->primelimit);
-  }
+    pari_init_primes(maxprime, GP_DATA->factorlimit);
   if (!(init_opts&INIT_noINTGMPm)) pari_kernel_init();
   pari_init_graphics();
   pari_thread_init();

@@ -377,10 +377,10 @@ ZV_copy_alloc(GEN x)
 }
 
 static void
-set_prodprimes(void)
+set_prodprimes(ulong M)
 {
   pari_sp av = avma;
-  ulong b = 1UL << 8, M = minuu(maxprime(), GP_DATA->factorlimit);
+  ulong b = 1UL << 8;
   GEN W, v = primes_interval_zv(3, M);
   long u, j, jold, l = lg(v);
 
@@ -502,7 +502,7 @@ initprimes(ulong maxnum)
 }
 
 void
-initprimetable(ulong maxnum)
+initprimetable(ulong maxnum, ulong factorlimit)
 {
   pari_prime *old = pari_PRIMES;
 #ifdef LONG_IS_64BIT
@@ -510,7 +510,7 @@ initprimetable(ulong maxnum)
 #endif
   pari_PRIMES = initprimes(maxnum);
   if (old) free(old);
-  set_prodprimes();
+  set_prodprimes(minuu(maxprime(), factorlimit));
 }
 
 /**********************************************************************/
@@ -805,11 +805,25 @@ pari_sieve_init(struct pari_sieve *s, ulong a, ulong b)
 }
 
 static struct pari_sieve pari_sieve_modular;
+/* p and f are allowed to be 0 (default) */
+static void
+synchronize_primelimits(ulong p, ulong f)
+{
+  ulong DFT = 1UL << 20;
+  if (!p && !f) p = f = DFT;
+  else if (p <= f) p = f; /* includes p = 0 */
+  else if (!f) f = minuu(p, DFT);
+  GP_DATA->primelimit = p;
+  GP_DATA->factorlimit = f; /* <= primelimit */
+}
+
+/* also initializes GP_DATA->(primelimit | factorlimit) */
 void
-pari_init_primes(ulong maxprime)
+pari_init_primes(ulong maxprime, ulong factorlimit)
 {
   ulong a = (1UL<<31) + 1, b = a + (1UL<<20)-2;
-  initprimetable(maxprime);
+  synchronize_primelimits(maxprime, factorlimit);
+  initprimetable(GP_DATA->primelimit, GP_DATA->factorlimit);
   pari_sieve_init(&pari_sieve_modular, a, b);
 }
 

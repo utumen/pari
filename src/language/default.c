@@ -745,19 +745,11 @@ sd_threadsize(const char *v, long flag)
   return r;
 }
 
-static void
-synchonize_primelimit()
-{
-  if (GP_DATA->primelimit < GP_DATA->factorlimit)
-    GP_DATA->primelimit = GP_DATA->factorlimit;
-}
-
 GEN
 sd_primelimit(const char *v, long flag)
 {
-  GEN z = sd_ulong(v,flag,"primelimit",&(GP_DATA->primelimit),
-                   0,2*(ulong)(LONG_MAX-1024) + 1,NULL);
-  synchonize_primelimit(); return z;
+  return sd_ulong(v,flag,"primelimit",&(GP_DATA->primelimit),
+                  0,2*(ulong)(LONG_MAX-1024) + 1,NULL);
 }
 
 GEN
@@ -768,7 +760,7 @@ sd_factorlimit(const char *v, long flag)
   if (v && flag != d_INITRC)
       mt_broadcast(snm_closure(is_entry("default"),
                    mkvec2(strtoGENstr("factorlimit"), strtoGENstr(v))));
-  synchonize_primelimit(); return z;
+  return z;
 }
 
 GEN
@@ -1039,7 +1031,7 @@ default_gp_data(void)
   static pari_timer __T, __Tw;
 
   D->flags       = 0;
-  D->factorlimit = D->primelimit = 1UL << 20;
+  D->factorlimit = D->primelimit = 0;
 
   /* GP-specific */
   D->breakloop   = 1;

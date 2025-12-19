@@ -156,10 +156,15 @@ engine.
 (see \kbd{signal(2)}): the signals \kbd{SIGBUS}, \kbd{SIGFPE}, \kbd{SIGINT},
 \kbd{SIGBREAK}, \kbd{SIGPIPE} and \kbd{SIGSEGV} are concerned.
 
-\fun{void}{pari_init_primes}{ulong maxprime} Initialize the PARI
-primes. This function is called by \kbd{pari\_init(\dots,maxprime)}.
-It is provided for users calling \kbd{pari\_init\_opts} with the
-flag \kbd{INIT\_noPRIMEm}.
+\fun{void}{pari_init_primes}{ulong maxprime, ulong factorlimit} Initialize
+the PARI primes, according to \kbd{maxprime} and \kbd{factorlimit}, either of
+which may be 0 (use a sensible default value). The parameters are updated
+then stored in \kbd{GP\_DATA}: if is guaranteed on output that
+\kbd{maxprime} is less than or equal to \kbd{factorlimit} (it is silently
+increased to match it, if needed). See \kbd{initprimetable} for details.
+
+This function is called by \kbd{pari\_init(\dots,maxprime)}. It is provided
+for users calling \kbd{pari\_init\_opts} with the flag \kbd{INIT\_noPRIMEm}.
 
 \fun{void}{pari_sighandler}{int signum} the actual signal handler that
 PARI uses. This can be used as argument to \kbd{pari\_sig\_init} or
@@ -1110,9 +1115,25 @@ about the non-existing $0$-th prime is disregarded.
 
 \fun{void}{maxprime_check}{ulong B} raise an error if \kbd{maxprime()} is $< B$.
 
-\fun{void}{initprimetable}{ulong maxprime} computes the prime table
-\kbd{pari\_PRIMES} (of all primes $p < \kbd{maxprime}$).
-This caches data allowing fast \kbd{prodprimes()}.
+\fun{void}{initprimetable}{ulong maxprime, ulong factorlimit} computes
+the prime table \kbd{pari\_PRIMES} (of all primes $p < \kbd{maxprime}$);
+time complexity is softly linear in \kbd{maxprime}. We don't recommend values
+greater than $2^{32}$: prime iterators produce fast primes up to
+$\kbd{maxprime}^2$.
+
+This function also caches data allowing fast trial division up to
+\kbd{factorlimit}; time complexity is also softly linear in \kbd{factorlimit}
+with much larger implied constants. Value greater than $2^{32}$ will not
+generally be useful: for such values, expect to increase startup time by 15s
+and memory use by 10GB.
+
+We recommend to set $\kbd{factorlimit} \leq \kbd{maxprime}$; otherwise, the
+parameter \kbd{factorlimit} is silently decreased to match \kbd{maxprime}.
+Using \kbd{factorlimit}. A common value of $2^{20}$ is quite sensible. Only
+increase \kbd{factorlimit} if your own code will impose \emph{many} trial
+divisions up to the given limit: PARI itself uses other algorithms to detect
+factors larger than $2^{20}$. Using lower values may save up to 50ms startup
+time.
 
 \section{Handling the PARI stack}
 
