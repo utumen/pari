@@ -221,6 +221,8 @@ degree 4
 doc algisisom
 1
 1
+1
+1
 bad inputs algisisom
   ***   at top-level: algisisom([],al)
   ***                 ^----------------
@@ -258,4 +260,4 @@ bad inputs algisisom
   ***   at top-level: algisisom(al,al3,192)
   ***                 ^---------------------
   *** algisisom: domain error in is_place_emb: pl > 2
-Total time spent: 1475
+Total time spent: 2031

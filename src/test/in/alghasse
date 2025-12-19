@@ -414,6 +414,9 @@ al2 = alginit(nf, [-1, 2*y-1]);
 al3 = alginit(nf, [1-y, -7]);
 algisisom(al,al2)
 !algisisom(al,al3) \\isomorphic over Q but not as F-algebras
+pr = idealprimedec(nf,2)[1];
+algisisom(al,al3,pr)
+!algisisom(al,al3,1)
 
 print("bad inputs algisisom");
 al = alginit(nfinit(y),[-1,-1]);
