@@ -399,7 +399,7 @@ F2m_ker_sp(GEN x, long deplin)
   GEN y, c, d;
   long i, j, k, r, m, n;
 
-  n = lg(x)-1;
+  n = lg(x)-1; if (n==0) return x;
   m = mael(x,1,1); r=0;
 
   d = cgetg(n+1, t_VECSMALL);
