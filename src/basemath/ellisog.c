@@ -1346,14 +1346,12 @@ ellnf_prime_degree(GEN E)
   GEN B = ellnf_prime_degree_easy(E, bad);
   if (!signe(B))
   {
+    long D = elliscm(E);
+    if (D && !isintzero(nfisincl(quadpoly(stoi(D)), ellnf_get_nf(E))))
+      return stoi(D);
     B = ellnf_prime_degree_hard(E, bad);
     if (!signe(B))
-    {
-      long D = elliscm(E);
-      if (!D || isintzero(nfisincl(quadpoly(stoi(D)), ellnf_get_nf(E))))
-        pari_err_IMPL("ellisomat, very hard case");
-      return stoi(D);
-    }
+      pari_err_IMPL("ellisomat, very hard case");
   }
   if (!signe(B)) return NULL;
   B = muliu(absi(B), 6);
