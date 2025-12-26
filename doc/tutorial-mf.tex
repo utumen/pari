@@ -561,14 +561,16 @@ one can write:
 ? mf = mfall[1]; mfdim(mf)
 % = 1
 ? mfparams(mf)
-% = [23, 1, -23, 0]
+% = [23, 1, -23, 0, t + 1]
 \end{verbatim}
 
 This does not exactly give us the same information: the third parameter $0$
 in the first command asks for \emph{all} nonempty spaces of level $23$ and
 weight $1$, and the program tells us that there is only one, of dimension $1$.
-The last command \kbd{mfparams} outputs \kbd{[N,k,CHI,space]}, so here tells
-us that the corresponding character is the Kronecker--Legendre symbol $(-23/n)$.
+The last command \kbd{mfparams} outputs \kbd{[N,k,CHI,space,Phi]}, where
+\kbd{Phi} is the cyclotomic polynomial defining the field of values of
+\kbd{CHI}, so here tells us that the corresponding character is the
+Kronecker--Legendre symbol $(-23/n)$.
 
 Using wildcards, let us explore levels in certain ranges: we write
 \begin{verbatim}
@@ -585,7 +587,7 @@ wt1exp(lim1,lim2)=
 }
 \end{verbatim}
 
-For instance, \kbd{wt1exp(1,230)} outputs in 4 seconds
+For instance, \kbd{wt1exp(1,230)} outputs in 3 seconds
 
 \begin{verbatim}
 [124, Mod(87, 124), 12]
@@ -703,7 +705,7 @@ to eigenforms), \kbd{mffromqf} (from quadratic forms) and \kbd{mffrometaquo}:
 ? F = mffrometaquo([1, 2; 11, 2]); mfcoefs(F, 10)
 % = [0, 1, -2, -1, 2, 1, 2, -2, 0, -2, -2]
 ? F = mffrometaquo([1, 2; 2, -1]); mfparams(F)
-% = [16, 1/2, 1, y]
+% = [16, 1/2, 1, y, t - 1]
 ? mfcoefs(F, 10)
 % = [1, -2, 0, 0, 2, 0, 0, 0, 0, -2, 0]
 \end{verbatim}
@@ -895,7 +897,7 @@ forms.
 ? E4 = mfEk(4); F = mftwist(E4, -3); mfcoefs(F, 7)
 % = [0, 240, -2160, 0, 17520, -30240, 0, 82560]
 ? mfparams(F)
-% = [9, 4, 1, y]
+% = [9, 4, 1, y, t - 1]
 ? mf = mfinit([4,5,-4], 1); F = mfbasis(mf)[1]; mfcoefs(F, 10)
 % = [0, 1, -4, 0, 16, -14, 0, 0, -64, 81, 56]
 ? mfisCM(F)
@@ -903,7 +905,7 @@ forms.
 ? G = mftwist(F, -4); mfcoefs(G, 10)
 % = [0, 1, 0, 0, 0, -14, 0, 0, 0, 81, 0]
 ? mfparams(G)
-% = [16, 5, -4, y]
+% = [16, 5, -4, y, t + 1]
 ? mfconductor(mfinit(G, 1), G)
 % = 8
 \end{verbatim}
@@ -1386,7 +1388,7 @@ embedding:
 
 \begin{verbatim}
 ? mfparams(F)
-% = [23, 2, 1, y^2 - y - 1]
+% = [23, 2, 1, y^2 - y - 1, t - 1]
 ? mfslashexpansion(mf,F,[0,-1;1,0],5,1)
 % = [0, -1/23, 1/23*y, -2/23*y + 1/23, -1/23*y + 1/23, 2/23*y]
 ? FS = mfsymbol(mf,F); mfpetersson(FS,FS)
@@ -1474,11 +1476,11 @@ efficient than taylor-made scripts:
 time = 5 ms.
 % = 3
 ? V = mfsearch([[1..60],2],[0,1,2,3,4,5,6], 1); #V
-time = 40 ms.
+time = 10 ms.
 % = 5
 ? [ mfparams(f) | f<-V ]
-% = [[56, 2, 8, y], [58, 2, 1, y],
-     [60, 2, 1, y], [60, 2, 12, y], [60, 2, 60, y]]
+% = [[56, 2, 8, y, t + 1], [58, 2, 1, y, t - 1],
+     [60, 2, 1, y, t - 1], [60, 2, 12, y, t + 1], [60, 2, 60, y, t + 1]]
 ? [ print(mfcoefs(f,10)) | f<-V ]
 [0, 1, 2, 3, 4, 5, 6, -6, -4, -7, -20]
 [0, 1, 2, 3, 4, 5, 6, -34, 37, 22, 7]
@@ -1501,7 +1503,7 @@ quadratic. An example is as follows:
 ? L = mfeigensearch([[1..120],4], AP); #L
 % = 2
 ? [f,g] = L; [mfparams(f), mfparams(g)]
-% = [[26, 4, 1, y], [118, 4, 1, y]]
+% = [[26, 4, 1, y, t - 1], [118, 4, 1, y, t - 1]]
 ? mfcoefs(f, 10)
 % = [0, 1, 2, -1, 4, 17, -2, -35, 8, -26, 34]
 ? mfcoefs(g, 10)
@@ -1522,7 +1524,7 @@ For instance:
 ? L = mfeigensearch([[1..80],2], [[2,2], [7,-3]]); #L
 % = 1
 ? F = L[1]; mfparams(F)
-% = [75, 2, 1, y]
+% = [75, 2, 1, y, t - 1]
 ? mfcoefs(F, 12)
 % = [0, 1, 2, -1, 2, 0, -2, -3, 0, 1, 0, 2, -2]
 \end{verbatim}
@@ -1599,21 +1601,21 @@ level).
 
 The most important specific function in half-integral weight is
 \kbd{mfshimura}, which computes the Shimura lift corresponding to a
-discriminant $D$ (1 by default) and also returns an \kbd{mf} space
-containing the lift:
+positive squarefree integer $t$ (1 by default) and also returns an \kbd{mf}
+space containing the lift:
 
 \begin{verbatim}
 ? mf=mfinit([60,5/2],1); F=mfbasis(mf)[1];
-? D = [1,5,8,12,13,17,21];
-? for (i=1, #D, \
-    [mf2,G] = mfshimura(mf,F,D[i]); print(mfcoefs(G,10)))
-[0, 1, 2, 0, 2, -1, -2, 6, 6, -3, -10]
-[0, 0, 0, -1, 0, 0, 20, 0, 0, -2, 0]
+? V = [1,2,3,5,13,17,21];
+? for (i=1, #V, \
+    [mf2,G] = mfshimura(mf,F,V[i]); print(mfcoefs(G,10)))
+[0, 1, 0, 0, -2, -1, -2, 6, 2, -3, -8]
 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-[0, 0, 0, 0, 0, 24, 0, 0, 0, 0, -48]
+[0, 0, 0, 0, 0, -12, 0, 0, 0, 0, 24]
+[0, 0, 0, -1, 0, 0, 18, 0, 0, -2, 0]
 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-[0, 1, 0, 3, 52, -5, -120, 14, -156, 3, 0]
+[0, 1, 2, 3, 52, -5, -114, 14, -52, 3, -10]
 ? mfdescribe(mf)
 % = "S_5/2(G_0(60, 1))"
 ? mfdescribe(mf2)
@@ -1621,8 +1623,11 @@ containing the lift:
 \end{verbatim}
 
 Two things to notice: first the image can be identically $0$.
-Second, the program takes some time (20 seconds for the above), because
-computing a Shimura image takes time proportional to $D^4$.
+Second, the program takes some time (6.5 seconds for the above), because
+computing a Shimura image takes time proportional to $t^4$.
+
+Note that $t$ must be \emph{squarefree}. If you want a \emph{discriminant}
+$D\equiv0\pmod4$ such as $8$ or $12$, use $t=D/4$.
 
 \smallskip
 
@@ -1648,9 +1653,9 @@ when $n\equiv0,1\pmod4$. Continuing:
 
 \begin{verbatim}
 ? [mf2,FS]=mfshimura(mf,F); mfparams(FS)
-% = [15, 4, 1, y]
+% = [15, 4, 1, y, t - 1]
 ? [mf2,FS]=mfshimura(mf,mfbasis(mf)[1]); mfparams(FS)
-% = [30, 4, 1, y]
+% = [30, 4, 1, y, t - 1]
 \end{verbatim}
 
 These commmands show that the image of an element of the Kohnen $+$-space has
@@ -1936,10 +1941,12 @@ corresponding periods, and $r=\Im(\omega^+\overline{\omega^-})/<F,F>$.
 
 \f\kbd{mfnumcusps(N)}: number of cusps of $\G_0(N)$.
 
-\f\kbd{mfparams(F)}: returns parameters $[N,k,\chi,P]$ of the modular form $F$,
-where $K$ is the polynomial defining the number field containing the
+\f\kbd{mfparams(F)}: returns parameters $[N,k,\chi,P,\Phi]$ of the modular form
+$F$, where $P$ is the polynomial defining the number field containing the
 coefficients of $F$ (e.g., $y$ if $F$ is rational), or $[-1,-1,-1,0]$ if
-it is not defined. If $F$ is a modular form space, returns $[N,k,\chi,space]$.
+it is not defined. If $F$ is a modular form space, returns
+$[N,k,\chi,space,\Phi]$, where $\Phi$ is the cyclotomic polynomial defining
+the field of values of $\chi$.
 
 \f\kbd{mfperiodpol(mf,F,$\{\text{parity}=0\}$)}: period polynomial of the
 form $F$; if the \kbd{parity} argument is $1$ or $-1$, return the even/odd
@@ -1967,11 +1974,10 @@ is one, where $m$ can be positive or negative. The result is usually not
 a modular form.
 
 \f\kbd{mfshimura(mf,F,$\{D = 1\}$)}: $F$ being a modular form of
-half-integral weight $k\ge3/2$ and $D$ a discriminant, return
+half-integral weight $k\ge3/2$ and $D$ a positive squarefree integer, return
 \kbd{[mf2,FS,v]}, where \kbd{FS} is the corresponding Shimura lift of integral
 weight $2k-1$, \kbd{mf2} the corresponding modular form space and \kbd{v} the
-coefficients of \kbd{FS} on the basis of \kbd{mf2}. By extension, $D$ can also
-be a positive squarefree integer.
+coefficients of \kbd{FS} on the basis of \kbd{mf2}.
 
 \f\kbd{mfslashexpansion(mf,f,g,n,flrat,$\{\&P\}$)}: compute the Fourier
 expansion of $f|_k g$ to order $n$, where $f$ is a form in \kbd{mf} and
