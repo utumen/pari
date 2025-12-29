@@ -115,10 +115,11 @@ Doc: factor $x$ over domain $D$; if $D$ is omitted, it is determined from $x$.
  @eprog
 
  \misctitle{$x \in \Q(i)$} The factorization is performed with Gaussian
- primes in $\Z[i]$ and includes Gaussian units in $\{\pm1, \pm i\}$;
- factors are sorted by increasing norm. Except for a possible leading unit,
- the Gaussian factors are normalized: rational factors are positive and
- irrational factors have positive imaginary part.
+ primes in $\Z[i]$ and includes Gaussian units in $\{\pm1, \pm i\}$.
+ Except for a possible leading unit,
+ the Gaussian factors are normalized (rational factors are positive and
+ irrational factors have positive imaginary part) and sorted by increasing
+ imaginary part.
 
  Unless \tet{factor_proven} is set, large factors are actually pseudoprimes,
  not proven primes; a rational factor is prime if less than $2^{64}$ and an
