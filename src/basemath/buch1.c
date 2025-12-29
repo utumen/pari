@@ -189,7 +189,7 @@ bnf_increase_LIMC(ulong LIMC, ulong D)
   if (LIMC <= D / 13.333)
     LIMC *= 2; /* tiny c <= 0.3 : double it */
   else
-    LIMC += maxuu(1, D / 20); /* large c, add 0.2 to it */
+    LIMC += maxuu(1, D / 20); /* large c, add D/20 to it */
   if (LIMC > D) LIMC = D;
   return LIMC;
 }
