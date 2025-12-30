@@ -300,15 +300,11 @@ subFBgen(FB_t *F, GEN auts, GEN cyclic, double PROD, long minsFB)
 static int
 subFB_change(FB_t *F)
 {
-  long i, iyes, minsFB, lv = F->KC + 1, l = lg(F->subFB)-1;
+  long i, iyes, minsFB = lg(F->subFB)-1, lv = F->KC + 1;
   pari_sp av = avma;
   GEN yes, L_jid = F->L_jid, present = zero_zv(lv-1);
 
-  switch (F->sfb_chg)
-  {
-    case sfb_INCREASE: minsFB = l + 1; break;
-    default: minsFB = l; break;
-  }
+  if (F->sfb_chg == sfb_INCREASE) minsFB++;
 
   yes = cgetg(minsFB+1, t_VECSMALL); iyes = 1;
   if (L_jid)
