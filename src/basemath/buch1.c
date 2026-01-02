@@ -177,20 +177,22 @@ qfi_random(struct buch_quad *B,GEN ex) { return random_form(B, ex, &QFI_comp); }
 /*                     Common subroutines                          */
 /*                                                                 */
 /*******************************************************************/
-/* We assume prime ideals of norm < D generate Cl(K); failure with
- * a factor base of primes with norm < LIMC <= D. Suggest new value.
- * All values of the form c * log^2 (disc K) [where D has c = 4
- * (Grenie-Molteni, under GRH)]. A value of c in [0.3, 1] should be OK for most
- * fields. No example is known where c >= 2 is necessary. */
+/* Prime ideals of norm < D = 4 log^2(disc K) generate Cl(K) under GRH
+ * (Grenie-Molteni). Failure with a factor base of primes with norm < LIMC.
+ * Suggest new value.
+ *
+ * A value of c * log^2(disc K) in [0.3, 1] is OK for most fields and no
+ * example is known where c >= 2 is necessary to generate the class group.
+ * Nevertheless, when the bound (hence the factorbase) is small, the index
+ * calculus algorithm may fail even if the class group is generated. We allow a
+ * return value > D for this reason [#2653] */
 ulong
 bnf_increase_LIMC(ulong LIMC, ulong D)
 {
-  if (LIMC >= D) pari_err_BUG("Buchmann's algorithm");
-  if (LIMC <= D / 13.333)
-    LIMC *= 2; /* tiny c <= 0.3 : double it */
+  if (LIMC <= D / 13.333) /* c <= 0.3 */
+    LIMC *= 2; /* tiny c, roughly double it */
   else
-    LIMC += maxuu(1, D / 20); /* large c, add D/20 to it */
-  if (LIMC > D) LIMC = D;
+    LIMC += maxuu(1, D / 20); /* large c, add 0.2 to it */
   return LIMC;
 }
 
