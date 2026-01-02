@@ -15,6 +15,7 @@ setrand(1); test(10^15); test(-10^15)
     my(w=quadunit(D), N=norm(w));
     if(denominator(w)>1 || abs(N)!=1 || quadunitnorm(D) != N, error(D)))
 }
+quadunitnorm(4*(2^60+3))
 quadunit(2^48+21) * Mod(1,2^64-59)
 quadunitindex(157,3)
 quadunitindex(157,11)
