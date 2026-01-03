@@ -128,7 +128,7 @@ GEN  ZM_mul_worker(GEN P, GEN A, GEN B);
 GEN  ZM_sqr_worker(GEN P, GEN A);
 GEN  ZM_gauss_worker(GEN P, GEN A, GEN B);
 GEN  ZabM_inv_worker(GEN P, GEN A, GEN Q);
-GEN  bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long Nrelpid, GEN rex, long jid0, long e0);
+GEN  bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long Nrelpid, GEN rex, long jid0, long e0, ulong mod_p);
 GEN  aprcl_step4_worker(ulong q, GEN pC, GEN N, GEN v);
 GEN  aprcl_step6_worker(GEN r, long t, GEN N, GEN N1, GEN et);
 GEN  ecpp_sqrt_worker(GEN g, GEN N, GEN p);

@@ -39,7 +39,7 @@ static const long SFB_MAX = 3;
 static const long DEPSIZESFBMULT = 16;
 static const long DEPSFBDIV = 10;
 /* add_rel_i */
-static const ulong mod_p = 27449UL;
+static const ulong Mod_p = 27449UL;
 /* be_honest */
 static const long maxtry_HONEST = 50;
 
@@ -2282,7 +2282,7 @@ already_known(RELCACHE_t *cache, long bs, GEN cols)
  * Otherwise, update basis and return > 0. Compute mod p (much faster)
  * so some kernel vector might not be genuine. */
 static int
-add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t **relp, long in_rnd_rel)
+add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t **relp, long mod_p)
 {
   long i, k, n = lg(R)-1;
 
@@ -2344,7 +2344,7 @@ add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t *
   }
   else
     k = (cache->last - cache->base) + 1;
-  if (k || cache->relsup > 0 || (m && in_rnd_rel))
+  if (k || cache->relsup > 0 || (m && !mod_p))
   {
     REL_t *rel;
 
@@ -2373,13 +2373,13 @@ ADD_REL:
 
 /* m a t_INT or primitive t_COL */
 static int
-add_rel(RELCACHE_t *cache, FB_t *F, GEN R, long nz, GEN m, long in_rnd_rel)
+add_rel(RELCACHE_t *cache, FB_t *F, GEN R, long nz, GEN m, ulong mod_p)
 {
   REL_t *rel;
   long k, l, reln;
   const long lauts = lg(F->idealperm), KC = F->KC;
 
-  k = add_rel_i(cache, R, nz, m, 0, 0, &rel, in_rnd_rel);
+  k = add_rel_i(cache, R, nz, m, 0, 0, &rel, mod_p);
   if (k > 0 && typ(m) != t_INT)
   {
     GEN Rl = cgetg(KC+1, t_VECSMALL);
@@ -2398,7 +2398,7 @@ add_rel(RELCACHE_t *cache, FB_t *F, GEN R, long nz, GEN m, long in_rnd_rel)
           if (v < nzl) nzl = v;
           Rl[v] = R[i];
         }
-      (void)add_rel_i(cache, Rl, nzl, NULL, reln, l, NULL, in_rnd_rel);
+      (void)add_rel_i(cache, Rl, nzl, NULL, reln, l, NULL, mod_p);
     }
   }
   return k;
@@ -2446,7 +2446,7 @@ fact_update(GEN R, FB_t *F, long ipr, GEN c)
 static long
 Fincke_Pohst_ideal_both(RELCACHE_t *cache, GEN V, FB_t *F, GEN nf, GEN I, GEN NI,
   FACT *fact, long max_FACT, long Nrelid, FP_t *fp, GEN rex, long jid, long jid0, long e0,
-  long *Nsmall, long *Nfact)
+  long *Nsmall, long *Nfact, ulong mod_p)
 {
   pari_sp av;
   GEN G = nf_get_G(nf), G0 = nf_get_roundG(nf), r, u, gx, cgx, inc, ideal;
@@ -2557,7 +2557,7 @@ Fincke_Pohst_ideal_both(RELCACHE_t *cache, GEN V, FB_t *F, GEN nf, GEN I, GEN NI
     if (cache)
     {
       /* make sure we get maximal rank first, then allow all relations */
-      if (add_rel(cache, F, R, nz, gx, rex? 1: 0) <= 0)
+      if (add_rel(cache, F, R, nz, gx, mod_p) <= 0)
       { /* probably Q-dependent from previous ones: forget it */
         if (DEBUGLEVEL>1) err_printf("*");
         continue;
@@ -2577,19 +2577,19 @@ Fincke_Pohst_ideal_both(RELCACHE_t *cache, GEN V, FB_t *F, GEN nf, GEN I, GEN NI
 static long
 Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN I, GEN NI,
   FACT *fact, long Nrelid, long max_FACT, FP_t *fp, GEN rex, long jid, long jid0, long e0,
-  long *Nsmall, long *Nfact)
+  long *Nsmall, long *Nfact, ulong mod_p)
 {
   return Fincke_Pohst_ideal_both(cache, NULL,
-    F, nf, I, NI, fact, max_FACT, Nrelid, fp, rex, jid, jid0, e0, Nsmall, Nfact);
+    F, nf, I, NI, fact, max_FACT, Nrelid, fp, rex, jid, jid0, e0, Nsmall, Nfact, mod_p);
 }
 
 static long
 Fincke_Pohst_ideal_par(GEN V, FB_t *F, GEN nf, GEN I, GEN NI,
   FACT *fact, long max_FACT, FP_t *fp, GEN rex, long jid, long jid0, long e0,
-  long *Nsmall, long *Nfact)
+  long *Nsmall, long *Nfact, ulong mod_p)
 {
   return Fincke_Pohst_ideal_both(NULL, V,
-    F, nf, I, NI, fact, max_FACT, max_FACT, fp, rex, jid, jid0, e0, Nsmall, Nfact);
+    F, nf, I, NI, fact, max_FACT, max_FACT, fp, rex, jid, jid0, e0, Nsmall, Nfact, mod_p);
 }
 
 static GEN
@@ -2616,7 +2616,7 @@ unpack_FB(FB_t *F, GEN P)
 }
 
 GEN
-bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, long e0)
+bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, long e0, ulong mod_p)
 {
   pari_sp av = avma;
   FB_t F;
@@ -2630,12 +2630,12 @@ bnfinit_FP_worker(GEN INI, GEN PF, GEN nf, long max_FACT, GEN rex, long jid0, lo
   F.ballvol = ballvol(N);
   minim_alloc(N+1, &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
-  res = Fincke_Pohst_ideal_par(vec, &F, nf, I, NI, fact, max_FACT, &fp, rex, jid, jid0, e0, &Nsmall, &Nfact);
+  res = Fincke_Pohst_ideal_par(vec, &F, nf, I, NI, fact, max_FACT, &fp, rex, jid, jid0, e0, &Nsmall, &Nfact, mod_p);
   return gerepilecopy(av, mkvec2(vec, mkvecsmall3(res, Nsmall, Nfact)));
 }
 
 static void
-small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, long nbthr, long j0)
+small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, long nbthr, long j0, long mod_p)
 {
   GEN L_jid = F->L_jid, Np0 = NULL, p0 = j0? gel(F->LP,j0): NULL;
   long Nsmall, Nfact, n = lg(L_jid)-1, e0 = 0;
@@ -2659,7 +2659,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, lon
     Np0 = powiu(N0, e0);
   }
   worker = snm_closure(is_entry("_bnfinit_FP_worker"),
-           mkcol6(pack_FB(F,0), nf, stoi(max_FACT), gen_0, stoi(j0), stoi(e0)));
+           mkcoln(7, pack_FB(F,0), nf, stoi(max_FACT), gen_0, stoi(j0), stoi(e0), utoi(mod_p)));
   while(n)
   {
     GEN VB;
@@ -2703,7 +2703,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, lon
 }
 
 static void
-small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, FACT *fact, long j0)
+small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, FACT *fact, long j0, ulong mod_p)
 {
   const long N = nf_get_degree(nf);
   FP_t fp;
@@ -2746,7 +2746,7 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, l
     else
     { Nid = pr_norm(id); id = pr_hnf(nf, id);}
     if (Fincke_Pohst_ideal(cache, F, nf, id, Nid, fact, Nrelid, max_fact, &fp,
-                           NULL, j, j0, e0, &Nsmall, &Nfact)) break;
+                           NULL, j, j0, e0, &Nsmall, &Nfact, mod_p)) break;
   }
   if (DEBUGLEVEL && Nsmall)
   {
@@ -2760,12 +2760,12 @@ small_norm_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, l
 }
 
 static void
-small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, long nbthr, FACT *fact, long j0)
+small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, long nbthr, FACT *fact, long j0, ulong mod_p)
 {
   if (nbthr==1)
-    return small_norm_seq(cache, F, nf, Nrelid, max_fact, idex, fact, j0);
+    return small_norm_seq(cache, F, nf, Nrelid, max_fact, idex, fact, j0, mod_p);
   else
-    return small_norm_par(cache, F, nf, max_fact, idex, nbthr, j0);
+    return small_norm_par(cache, F, nf, max_fact, idex, nbthr, j0, mod_p);
 }
 
 static GEN
@@ -2839,7 +2839,7 @@ rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT)
 }
 
 static void
-rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, FACT *fact)
+rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, FACT *fact, ulong mod_p)
 {
   pari_timer T;
   GEN L_jid = F->L_jid, R, NR, ex;
@@ -2862,7 +2862,7 @@ rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, FACT *fact)
     GEN P = gel(F->LP, j), Nid = mulii(NR, pr_norm(P));
     if (DEBUGLEVEL>1) err_printf("\n*** Ideal %ld: %Ps\n", j, vecslice(P,1,4));
     if (Fincke_Pohst_ideal(cache, F, nf, idealHNF_mul(nf, R, P), Nid, fact,
-          RND_REL_RELPID, max_fact, &fp, ex, j, 0, 0, NULL, &Nfact)) break;
+          RND_REL_RELPID, max_fact, &fp, ex, j, 0, 0, NULL, &Nfact, mod_p)) break;
   }
   if (DEBUGLEVEL)
   {
@@ -2871,10 +2871,10 @@ rnd_rel_seq(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, FACT *fact)
   }
 }
 static void
-rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, long nbthr, FACT *fact)
+rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, long nbthr, FACT *fact, ulong mod_p)
 {
   if (nbthr==1)
-    return rnd_rel_seq(cache, F, nf, max_fact, fact);
+    return rnd_rel_seq(cache, F, nf, max_fact, fact, mod_p);
   else
     return rnd_rel_par(cache, F, nf, max_fact);
 }
@@ -3039,7 +3039,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
       for (nbtest=0;;)
       {
         if (Fincke_Pohst_ideal(NULL, F, nf, id, Nid, fact, 0, MAXTRY_FACT, &fp,
-                               NULL, 0, 0, 0, NULL, NULL)) break;
+                               NULL, 0, 0, 0, NULL, NULL, 0)) break;
         if (++nbtest > maxtry_HONEST)
         {
           if (DEBUGLEVEL)
@@ -3758,7 +3758,7 @@ extract_full_lattice(GEN x)
 }
 
 static void
-init_rel(RELCACHE_t *cache, FB_t *F, long add_need)
+init_rel(RELCACHE_t *cache, FB_t *F, long add_need, ulong mod_p)
 {
   const long n = F->KC + add_need; /* expected # of needed relations */
   long i, j, k, p;
@@ -3781,7 +3781,7 @@ init_rel(RELCACHE_t *cache, FB_t *F, long add_need)
     c = zero_Flv(F->KC); k = F->iLP[p];
     R = c; c += k;
     for (j = lg(P)-1; j; j--) c[j] = pr_get_e(gel(P,j));
-    add_rel(cache, F, R, k+1, pr_get_p(gel(P,1)), 0);
+    add_rel(cache, F, R, k+1, pr_get_p(gel(P,1)), mod_p);
   }
 }
 
@@ -3859,7 +3859,7 @@ trim_list(FB_t *F)
 
 /* x t_INT or primitive ZC */
 static void
-try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
+try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact, ulong mod_p)
 {
   pari_sp av = avma;
   long nz;
@@ -3870,7 +3870,7 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   /* smooth element */
   R = set_fact(F, fact, NULL, &nz);
   /* make sure we get maximal rank first, then allow all relations */
-  (void)add_rel(cache, F, R, nz, x, 0);
+  (void)add_rel(cache, F, R, nz, x, mod_p);
   set_avma(av);
 }
 
@@ -3956,6 +3956,8 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long max_fact, lo
   GEN small_multiplier, auts, cyclic, embs, SUnits;
   GEN res, L, invhr, B, C, lambda, dep, clg1, clg2, Vbase;
   const char *precpb = NULL;
+  ulong mod_p = Mod_p;
+  long cnt_p = 0;
   REL_t *old_cache = NULL;
   nfmaxord_t nfT;
   RELCACHE_t cache;
@@ -4090,7 +4092,7 @@ START:
   fail_limit = F.KC + 1;
   W = A = R = NULL;
   av2 = avma;
-  init_rel(&cache, &F, RELSUP + RU-1);
+  init_rel(&cache, &F, RELSUP + RU-1, mod_p);
   old_need = need = cache.end - cache.last;
   add_cyclotomic_units(nf, zu, &cache, &F);
   if (DEBUGLEVEL) err_printf("\n");
@@ -4099,7 +4101,7 @@ START:
   if (computed)
   {
     for (i = 1; i < lg(computed); i++)
-      try_elt(&cache, &F, nf, gel(computed, i), fact);
+      try_elt(&cache, &F, nf, gel(computed, i), fact, mod_p);
     gunclone(computed);
     if (DEBUGLEVEL && i > 1)
       timer_printf(&T, "including already computed relations");
@@ -4156,7 +4158,7 @@ START:
             }
           setlg(F.L_jid, k);
         }
-        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, max_fact, idex, nbthr, fact, j);
+        if (lg(F.L_jid) > 1) small_norm(&cache, &F, nf, Nrelid, max_fact, idex, nbthr, fact, j, mod_p);
         F.L_jid = F.perm; set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         if (LIE)
@@ -4179,7 +4181,17 @@ START:
         else if (!(nreldep % F.MAXDEPSFB))
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
-        rnd_rel(&cache, &F, nf, max_fact, nbthr, fact);
+        rnd_rel(&cache, &F, nf, max_fact, nbthr, fact, mod_p);
+        cnt_p++;
+        if(cnt_p > 2*F.KC)
+        {
+          long i, j;
+          mod_p = unextprime(mod_p+1);
+          cnt_p = 0;
+          if (DEBUGLEVEL) pari_warn(warner,"Changing test modulus to %lu",mod_p);
+          for (i = 1; i < F.KC; i++)
+            for (j = 1; j < F.KC; j++) ucoeff(cache.basis,i,j) = 0;
+        }
         F.L_jid = F.perm;
       }
       if (DEBUGLEVEL) timer_start(&T);
@@ -4271,6 +4283,7 @@ START:
       { /* The test above will never be true except if 27449|class number.
          * Ensure that if we have maximal rank for the ideal lattice, then
          * cache.missing == 0. */
+        mod_p = 0;
         for (i = 1; cache.missing; i++)
           if (!mael(cache.basis, i, i))
           {
