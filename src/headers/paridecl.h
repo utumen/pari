@@ -4389,6 +4389,7 @@ GEN     Z_ECM(GEN N, long rounds, long seed, ulong B1);
 GEN     Z_factor(GEN n);
 GEN     Z_factor_limit(GEN n, ulong all);
 GEN     Z_factor_until(GEN n, GEN limit);
+int     Z_has_prime_3mod4(GEN n);
 long    Z_issmooth(GEN m, ulong lim);
 GEN     Z_issmooth_fact(GEN m, ulong lim);
 long    Z_issquarefree(GEN x);

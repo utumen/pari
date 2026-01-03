@@ -4746,3 +4746,87 @@ vecsquarefreeu(ulong a, ulong b)
     if (L[k]) L[j++] = a+k-1;
   setlg(L,j); return L;
 }
+
+/* test if a prime p = 4k+3 divides n */
+static int
+Z_has_prime_3mod4_i(GEN n)
+{
+  GEN P, part;
+  ulong lim, mask;
+  long v, i, l;
+
+  (void)Z_lvalrem(n, 2, &n);
+  if (mod4(n) == 3) return 1;
+  mask = u_357_divides(umodiu(n, 3 * 5 * 7));
+  if (mask)
+  {
+    if (mask & 5) return 1; /* 3 or 7 divides n */
+    (void)Z_lvalrem(n, 5, &n);
+  }
+  if (is_pm1(n)) return 0;
+  /* n coprime to 2*3*5*7, n = 1 mod 4 */
+  lim = tridiv_bound(n);
+  if (lim >= 128)
+  {
+    ulong gcdlim;
+    GEN gcd = Z_oddprimedivisors_gcd(n, lim, &gcdlim);
+    if (!equali1(gcd))
+    {
+      if (mod4(gcd) == 3) return 1;
+      P = Z_factor_primes(gcd, 11, gcdlim);
+      if (P)
+      {
+        l = lg(P);
+        for (i = 1; i < l; i++)
+          if (uel(P,i) & 2) return 1;
+        for (i = 1; i < l; i++) (void)Z_lvalrem(n, uel(P,i), &n);
+        if (is_pm1(n)) return 0;
+        /* n = 1 mod 4 */
+        if (lim <= GP_DATA->factorlimit &&
+            cmpii(sqru(lim), n) >= 0) return 0; /* n prime */
+      }
+    }
+  }
+  else
+  {
+    forprime_t S;
+    ulong p;
+    u_forprime_init(&S, 11, lim);
+    while ((p = u_forprime_next_fast(&S)))
+    {
+      int stop;
+      v = Z_lvalrem_stop(&n, p, &stop);
+      if (v && (p & 2)) return 1;
+      if (stop) return 0; /* n is 1 or prime and 1 mod 4 */
+    }
+    if (is_pm1(n)) return 0;
+  }
+  l = lg(primetab);
+  for (i = 1; i < l; i++)
+  {
+    GEN p = gel(primetab,i);
+    v = Z_pvalrem(n, p, &n);
+    if (v)
+    {
+      if (mod4(p) == 3) return 1;
+      if (is_pm1(n)) return 0;
+    }
+  }
+  if (ifac_isprime(n)) return 0;
+  /* n = 1 mod 4 large composite without small factors */
+  part = ifac_start(n, 0);
+  for(;;)
+  {
+    long v;
+    GEN p;
+    if (!ifac_next(&part,&p,&v)) return 0;
+    if (mod4(p) == 3) return 1;
+  }
+}
+
+int
+Z_has_prime_3mod4(GEN n)
+{
+  pari_sp av = avma;
+  return gc_int(av, Z_has_prime_3mod4_i(n));
+}

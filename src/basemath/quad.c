@@ -516,19 +516,6 @@ quadunit(GEN D0)
   }
   return gc_GEN(av, mkquad(quadpoly_i(D0), u, v));
 }
-/* if a prime p = 4k+3 divides D, then the norm is 1 */
-static int
-prime_divisor_3mod4(GEN D)
-{
-  GEN P;
-  long i, l;
-  (void)Z_lvalrem(D, 2, &D);
-  if (mod4(D) == 3) return 1;
-  P = gel(Z_factor(D), 1); l = lg(P);
-  for (i = 1; i < l; i++)
-    if (mod4(gel(P,i)) == 3) return 1;
-  return 0;
-}
 long
 quadunitnorm(GEN D)
 {
@@ -536,7 +523,8 @@ quadunitnorm(GEN D)
   long s, r;
   check_quaddisc(D, &s, &r, "quadunitnorm");
   if (s < 0) return 1;
-  if (prime_divisor_3mod4(D)) return gc_long(av, 1);
+  if (mod4(D) == 1 && BPSW_psp(D)) return -1;
+  if (Z_has_prime_3mod4(D)) return 1;
   (void)quadunit_q(D, sqrti(D), &s); return gc_long(av, s);
 }
 
