@@ -3542,7 +3542,7 @@ moebiusu(ulong n)
   else
   {
     forprime_t S;
-    u_forprime_init(&S, 3, lim);
+    u_forprime_init(&S, 11, lim);
     test_prime = 0;
     while ((p = u_forprime_next_fast(&S)))
     {
@@ -3636,7 +3636,7 @@ moebius(GEN n)
   else
   {
     forprime_t S;
-    u_forprime_init(&S, 3, lim);
+    u_forprime_init(&S, 11, lim);
     while ((p = u_forprime_next_fast(&S)))
     {
       int stop;
@@ -3730,7 +3730,7 @@ ispowerful(GEN n)
   else
   {
     forprime_t S;
-    u_forprime_init(&S, 3, lim);
+    u_forprime_init(&S, 11, lim);
     while ((p = u_forprime_next_fast(&S)))
     {
       int stop;
