@@ -3173,8 +3173,8 @@ static GEN factoru_sign(ulong n, ulong all, long hint, ulong *pU1, ulong *pU2);
 static GEN ifactor_sign(GEN n, ulong all, long hint, long sn, GEN *pU);
 
 /* simplified version of factoru_sign, to be called on squarefree n whose
- * prime divisors are in [minp, maxp]. In practice called with
- * maxp <= maxprimelim(). Return the list prime divisors of n; NULL if none */
+ * prime divisors are in [minp, maxp], assuming maxp <= maxprimelim().
+ * Return the list of prime divisors of n; NULL if none */
 static GEN
 factoru_primes(ulong n, ulong minp, ulong maxp)
 {
