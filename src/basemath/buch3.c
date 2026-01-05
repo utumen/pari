@@ -1590,12 +1590,21 @@ bnrtoprimitive(GEN bnr, GEN H, GEN mod)
   return Buchraymod_i(bnr, mkvec2(fa,arch), fl, mod);
 }
 void
+bnr_sanitize(GEN *pbnr)
+{
+  switch(nftyp(*pbnr))
+  {
+    case typ_BNF: *pbnr = Buchray(*pbnr, gen_1, nf_INIT);
+    case typ_BNR: break;
+    default: checkbnr(*pbnr); /* error out */
+  }
+}
+void
 bnr_subgroup_sanitize(GEN *pbnr, GEN *pH)
 {
   GEN mod, cyc, bnrc, bnr = *pbnr, H = *pH;
 
-  if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
-  else checkbnr(bnr);
+  bnr_sanitize(&bnr);
   cyc = bnr_get_cyc(bnr);
   if (!H) mod = cyc_get_expo(cyc);
   else switch(typ(H))
@@ -1650,8 +1659,7 @@ bnr_vecchar_sanitize(GEN *pbnr, GEN *pCHI)
   GEN D, nchi, map, H, cyc, o, bnrc, bnr = *pbnr, CHI = *pCHI;
   long i, l = lg(CHI);
 
-  if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
-  else checkbnr(bnr);
+  bnr_sanitize(&bnr);
   cyc = bnr_get_cyc(bnr); o = gen_1;
   for (i = 1; i < l; i++)
   {

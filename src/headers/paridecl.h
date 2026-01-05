@@ -3061,6 +3061,7 @@ GEN     signunits(GEN bnf);
 GEN     abmap_char_image(GEN S, GEN chi);
 GEN     abmap_nchar_image(GEN S, GEN nchi);
 GEN     Hermite_bound(long n, long prec);
+void    bnr_sanitize(GEN *pbnr);
 void    bnr_subgroup_sanitize(GEN *pbnr, GEN *pH);
 void    bnr_char_sanitize(GEN *pbnr, GEN *pchi);
 void    bnr_vecchar_sanitize(GEN *pbnr, GEN *pCHI);

@@ -1448,8 +1448,7 @@ bnrclassfield(GEN bnr, GEN subgroup, long flag, long prec)
   if (flag<0 || flag>2) pari_err_FLAG("bnrclassfield [must be 0,1 or 2]");
   if (subgroup && typ(subgroup) == t_VEC)
   {
-    if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
-    else checkbnr(bnr);
+    bnr_sanitize(&bnr);
     bnr_check_var(bnr);
     if (!char_check(bnr_get_cyc(bnr), subgroup))
       return gc_GEN(av, bnrclassfieldvec(bnr, subgroup, flag, prec));
