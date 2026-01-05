@@ -1647,7 +1647,7 @@ bnr_char_sanitize(GEN *pbnr, GEN *pchi)
 void
 bnr_vecchar_sanitize(GEN *pbnr, GEN *pCHI)
 {
-  GEN D, nchi, map, H, cyc, o, bnr = *pbnr, bnrc = bnr, CHI = *pCHI;
+  GEN D, nchi, map, H, cyc, o, bnrc, bnr = *pbnr, CHI = *pCHI;
   long i, l = lg(CHI);
 
   if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
