@@ -246,4 +246,6 @@ bnrclassfield(K,Mat(2),3)
 bnrclassfield(K,Mat(2),-1)
 bnrclassfield(vector(6),Mat(2))
 bnrclassfield(bnrinit(bnfinit(y,1),[73786976294838212093,[1]]))
-bnrclassfield(bnfinit(x));
+Qx=bnfinit(x);
+bnrclassfield(Qx);
+bnrclassfield(Qx,[Mat(1)]);

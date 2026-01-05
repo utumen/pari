@@ -1037,12 +1037,17 @@ rnfkummer_ell(struct rnfkummer *kum, GEN bnr, GEN H)
 }
 
 static void
+bnr_check_var(GEN bnr)
+{
+  GEN T = nf_get_pol(bnr_get_nf(bnr));
+  if (!varn(T)) pari_err_PRIORITY("bnrclassfield", T, "=", 0);
+}
+
+static void
 bnrclassfield_sanitize(GEN *pbnr, GEN *pH)
 {
-  GEN T;
   bnr_subgroup_sanitize(pbnr, pH);
-  T = nf_get_pol(bnr_get_nf(*pbnr));
-  if (!varn(T)) pari_err_PRIORITY("bnrclassfield", T, "=", 0);
+  bnr_check_var(*pbnr);
 }
 
 static GEN
@@ -1445,6 +1450,7 @@ bnrclassfield(GEN bnr, GEN subgroup, long flag, long prec)
   {
     if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
     else checkbnr(bnr);
+    bnr_check_var(bnr);
     if (!char_check(bnr_get_cyc(bnr), subgroup))
       return gc_GEN(av, bnrclassfieldvec(bnr, subgroup, flag, prec));
   }
