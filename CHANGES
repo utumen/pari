@@ -115,6 +115,7 @@ BA  52- [libpari] zMs_compress
 BA  53- [libpari] FlxV_factorback
 BA  54- [libpari] ZpM_ZpC_gauss
 BA  55- [libpari] retmkvec6, mkvec6, mkvec5s, mkvec6s
+    56- [libpari] bnr_sanitize
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

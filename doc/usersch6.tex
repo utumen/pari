@@ -2055,6 +2055,11 @@ to use the conductor as modulus. The \var{bnr} (or rather the underlying ray
 class group) is computed modulo the lcm of all character orders. Not
 stack-clean.
 
+\fun{void}{bnr_sanitize}{GEN *pbnr} sanitize its argument to make sure we
+get a \var{bnr} on output (a \var{bnf} gets replaced by the \var{bnr} with
+trivial conductor). This is called as a preliminary step in all the above
+\kbd{sanitize} functions.
+
 \fun{GEN}{bnrconductor}{GEN bnr, GEN H, long flag} see the documentation of
 the GP function.
 

@@ -1640,7 +1640,7 @@ bnr_char_sanitize(GEN *pbnr, GEN *pchi)
 {
   GEN cyc, bnrc, bnr = *pbnr, chi = *pchi;
 
-  checkbnr(bnr); cyc = bnr_get_cyc(bnr);
+  bnr_sanitize(&bnr); cyc = bnr_get_cyc(bnr);
   if (!char_check(cyc, chi))
     pari_err_TYPE("bnr_char_sanitize [character]", chi);
   bnrc = bnrtoprimitive(bnr, charker(cyc,chi), charorder(cyc,chi));
