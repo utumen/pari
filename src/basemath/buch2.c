@@ -2686,7 +2686,7 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, lon
         GEN Bi = gel(B1,i), R = gel(Bi,1), gx = gel(Bi,3);
         long nz = itos(gel(Bi,2));
         if (cache->last < cache->end)
-          add_rel(cache, F, R, nz, gx, 0);
+          add_rel(cache, F, R, nz, gx, mod_p);
       }
       if (cache->last >= cache->end) { n = 0; break; }
     }
@@ -2786,7 +2786,7 @@ get_random_ideal(FB_t *F, GEN nf, GEN ex)
 }
 
 static void
-rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT)
+rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, ulong mod_p)
 {
   pari_timer T;
   GEN L_jid = F->L_jid, R, ex;
@@ -2822,7 +2822,7 @@ rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT)
       GEN Bi = gel(B1,i), R = gel(Bi,1), gx = gel(Bi,3);
       long nz = itos(gel(Bi,2));
       if (cache->last < cache->end)
-        add_rel(cache, F, R, nz, gx, 1);
+        add_rel(cache, F, R, nz, gx, mod_p);
     }
     if (cache->last >= cache->end) break;
   }
@@ -2876,7 +2876,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, long max_fact, long nbthr, FACT *fac
   if (nbthr==1)
     return rnd_rel_seq(cache, F, nf, max_fact, fact, mod_p);
   else
-    return rnd_rel_par(cache, F, nf, max_fact);
+    return rnd_rel_par(cache, F, nf, max_fact, mod_p);
 }
 
 static GEN
@@ -3828,7 +3828,7 @@ nfcyclotomicunits(GEN nf, GEN zu)
   return L;
 }
 static void
-add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F)
+add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F, ulong mod_p)
 {
   pari_sp av = avma;
   GEN L = nfcyclotomicunits(nf, zu);
@@ -3836,7 +3836,7 @@ add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F)
   if (l > 1)
   {
     GEN R = zero_Flv(F->KC);
-    for(i = 1; i < l; i++) add_rel(cache, F, R, F->KC+1, gel(L,i), 0);
+    for(i = 1; i < l; i++) add_rel(cache, F, R, F->KC+1, gel(L,i), mod_p);
   }
   set_avma(av);
 }
@@ -4094,7 +4094,7 @@ START:
   av2 = avma;
   init_rel(&cache, &F, RELSUP + RU-1, mod_p);
   old_need = need = cache.end - cache.last;
-  add_cyclotomic_units(nf, zu, &cache, &F);
+  add_cyclotomic_units(nf, zu, &cache, &F, mod_p);
   if (DEBUGLEVEL) err_printf("\n");
   cache.end = cache.last + need;
 
