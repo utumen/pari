@@ -2802,7 +2802,7 @@ rnd_rel_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, ulong mod_p)
   R = get_random_ideal(F, nf, ex); /* random product from subFB */
   NR = ZM_det_triangular(R);
   worker = snm_closure(is_entry("_bnfinit_FP_worker"),
-           mkcol6(pack_FB(F,1), nf, stoi(max_FACT), ex, gen_0, gen_0));
+           mkcoln(7,pack_FB(F,1), nf, stoi(max_FACT), ex, gen_0, gen_0, utoi(mod_p)));
   vec = cgetg(l, t_VEC);
   for (k = 1; k < l; k++)
   {
