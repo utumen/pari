@@ -1,6 +1,6 @@
 Function: pictginit
 Section: modular_forms
 C-Name: PicTangent_init
-Prototype: G
-Help: pictginit(J): Precomputes data (such as basis of tangent space of J) needed by pictg and pictgrev.
+Prototype: GDG
+Help: pictginit(J,{Pts}): Precomputes data (such as basis of tangent space of J) needed by pictg and pictgrev. TODO Pts.
 Doc: TODO

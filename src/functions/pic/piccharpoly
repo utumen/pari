@@ -1,0 +1,6 @@
+Function: piccharpoly
+Section: modular_forms
+C-Name: PicCharPoly
+Prototype: G
+Help: piccharpoly(J): Characteristic polynomial of Frobenius acting on p-adic Jacobian J.
+Doc: TODO

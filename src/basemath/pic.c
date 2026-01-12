@@ -1689,6 +1689,10 @@ PicNeg(GEN J, GEN W, long flag)
 }
 
 GEN
+PicCharPoly(GEN J)
+{ return gcopy(JgetLp(J));}
+
+GEN
 PicCard(GEN J)
 {
   pari_sp av = avma;
