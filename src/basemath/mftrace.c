@@ -9591,7 +9591,7 @@ mfquadeisen(GEN D, long k)
   NK = mkNK(1,2*k,mfchartrivial());
   return gc_GEN(av, tag(t_MF_QE, NK, mkvec2(D, stoi(k))));
 }
-  
+
 GEN
 mfDelta(void)
 {
