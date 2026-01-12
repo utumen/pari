@@ -54,6 +54,7 @@ static GEN initnewtrace(long N, GEN CHI);
 static void dbg_cachenew(cachenew_t *C);
 static GEN hecke_i(long m, long l, GEN V, GEN F, GEN DATA);
 static GEN c_Ek(long n, long d, GEN F);
+static GEN c_QE(long n, long d, GEN F);
 static GEN RgV_heckef2(long n, long d, GEN V, GEN F, GEN DATA);
 static GEN mfcusptrace_i(long N, long k, long n, GEN Dn, GEN TDATA);
 static GEN mfnewtracecache(long N, long k, long n, cachenew_t *cache);
@@ -1597,6 +1598,7 @@ mfcoefs_i(GEN F, long n, long d)
     case t_MF_CONST: return c_const(n, d, gel(F,2));
     case t_MF_EISEN: return c_mfeisen(n, d, F);
     case t_MF_Ek: return c_Ek(n, d, F);
+    case t_MF_QE: return c_QE(n, d, F);
     case t_MF_DELTA: return c_delta(n, d);
     case t_MF_THETA: return c_theta(n, d, gel(F,2));
     case t_MF_ETAQUO: return c_etaquo(n, d, gel(F,2), gel(F,3));
@@ -9507,6 +9509,24 @@ mysumdivku(ulong n, ulong k)
   GEN fa = myfactoru(n);
   return k == 1? usumdiv_fact(fa): usumdivk_fact(fa,k);
 }
+/* sum |s|<N sigma_{k-1}((N-s^2)/4), assuming N nonsquare = 0, 1 mod 4 */
+GEN
+bigsumk(GEN N, ulong k)
+{
+  pari_sp av = avma;
+  GEN S = gen_0, N2 = shifti(N, -2);
+  long s, lim = mpodd(N) ? (itos(sqrtint(N)) + 1) >> 1 : itos(sqrtint(N2));
+  if(!mpodd(N))
+  {
+    for(s = 1; s <= lim; s++)
+      S = addii(S, sumdivk(gsub(N2, sqru(s)), k - 1));
+    return addii(sumdivk(N2, k - 1), shifti(S, 1));
+  }
+  for(s = 1; s <= lim; s++)
+    S = addii(S, sumdivk(gsub(N2, muluu(s, s - 1)), k - 1));
+  return gc_GEN(av, shifti(S, 1));
+}
+    
 static GEN
 c_Ek(long n, long d, GEN F)
 {
@@ -9533,6 +9553,45 @@ mfEk(long k)
   return gc_GEN(av, tag(t_MF_Ek, NK, E0));
 }
 
+static GEN
+c_QE(long n, long d, GEN F)
+{
+  GEN E = cgetg(n + 2, t_VEC), Dk = gel(F,2), D = gel(Dk, 1);
+  long i, k = itos(gel(Dk,2));
+  gel (E, 1) = gmul(gdivgs(bernfrac(k), -4*k), lfun(D, stoi(1 - k), LOWDEFAULTPREC));
+  for (i = 1; i <= n; i++)
+  {
+    pari_sp av = avma;
+    long N = i*d, j;
+    GEN L = divisorsu(N), S = gen_0;
+    for(j = 1; j < lg(L); j++)
+    {
+      long e = L[j], kr = kroiu(D, e);
+      if (kr)
+      {
+        GEN co = powuu(e, k - 1);
+        if (kr < 0) co = negi(co);
+        S = gadd(S, gmul(co, bigsumk(gmul(sqru(N/e), D), k)));
+      }
+    }
+    gel(E, i+1) = gc_upto(av, S);
+  }
+  return E;
+}
+
+GEN
+mfquadeisen(GEN D, long k)
+{
+  pari_sp av = avma;
+  GEN NK;
+  if(!isfundamental(D)||gsigne(D)<=0)
+    pari_err_TYPE("mfquadeisen [incorrect D]", D);
+  if (k < 0 || odd(k)) pari_err_TYPE("mfquadeisen [incorrect k]", stoi(k));
+  if (!k) return mf1();
+  NK = mkNK(1,2*k,mfchartrivial());
+  return gc_GEN(av, tag(t_MF_QE, NK, mkvec2(D, stoi(k))));
+}
+  
 GEN
 mfDelta(void)
 {
