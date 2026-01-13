@@ -5,13 +5,13 @@ Prototype: GGLp
 Help: ellsaturation(E,V,B): let E be an elliptic curve over Q
  and V be a vector of independent rational points on E of infinite order that
  generate a subgroup G of E(Q) of finite index.
- Return a new set W of the same length that generate a subgroup H of
+ Return a new set W of the same length that generates a subgroup H of
  E(Q) containing G and such that [E(Q):H] is not divisible by any prime
  number less than B.
 Doc: Let $E$ be an elliptic curve over $\Q$ and
  and $V$ be a set of independent non-torsion rational points on $E$ of infinite
- order that generate a subgroup $G$ of $E(\Q)$ of finite index.
- Return a new set $W$ of the same length that generate a subgroup $H$ of
+ order that generates a subgroup $G$ of $E(\Q)$ of finite index.
+ Return a new set $W$ of the same length that generates a subgroup $H$ of
  $E(\Q)$ containing $G$ and such that $[E(\Q):H]$ is not divisible by any
  prime number less than $B$. The running time is roughly quadratic in $B$.
 
