@@ -9509,21 +9509,45 @@ mysumdivku(ulong n, ulong k)
   GEN fa = myfactoru(n);
   return k == 1? usumdiv_fact(fa): usumdivk_fact(fa,k);
 }
-/* sum |s|<N sigma_{k-1}((N-s^2)/4), assuming N nonsquare = 0, 1 mod 4 */
+
+static GEN
+sumdivkpsi(GEN M, long k, long Dp, long N)
+{
+  GEN LD, S = gen_0;
+  long i;
+  if (smodis(M, N)) return gen_0;
+  M = divis(M, N);
+  LD = divisors(M);
+  for (i = 1; i < lg(LD); i++)
+  {
+    GEN d = gel(LD, i);
+    long kr = krosi(Dp, d);
+    if (kr)
+    {
+      GEN tmp = powiu(d, k);
+      if (kr == -1) tmp = negi(tmp);
+      S = gadd(S, tmp);
+    }
+  }
+  return S;
+}
+
+/* sum |s|<M sigma_{k-1,psi}((M-s^2)/(4N)),
+   assuming N nonsquare = 0, 1 mod 4 */
 GEN
-bigsumk(GEN N, ulong k)
+bigsumkpsi(GEN M, ulong k, long Dp, long N)
 {
   pari_sp av = avma;
-  GEN S = gen_0, N2 = shifti(N, -2);
-  long s, lim = mpodd(N) ? (itos(sqrtint(N)) + 1) >> 1 : itos(sqrtint(N2));
-  if(!mpodd(N))
+  GEN S = gen_0, M2 = shifti(M, -2);
+  long s, lim = mpodd(M) ? (itos(sqrtint(M)) + 1) >> 1 : itos(sqrtint(M2));
+  if(!mpodd(M))
   {
     for(s = 1; s <= lim; s++)
-      S = addii(S, sumdivk(gsub(N2, sqru(s)), k - 1));
-    return addii(sumdivk(N2, k - 1), shifti(S, 1));
+      S = addii(S, sumdivkpsi(gsub(M2, sqru(s)), k - 1, Dp, N));
+    return addii(sumdivkpsi(M2, k - 1, Dp, N), shifti(S, 1));
   }
   for(s = 1; s <= lim; s++)
-    S = addii(S, sumdivk(gsub(N2, muluu(s, s - 1)), k - 1));
+    S = addii(S, sumdivkpsi(gsub(M2, muluu(s, s - 1)), k - 1, Dp, N));
   return gc_GEN(av, shifti(S, 1));
 }
     
@@ -9557,21 +9581,34 @@ static GEN
 c_QE(long n, long d, GEN F)
 {
   GEN E = cgetg(n + 2, t_VEC), Dk = gel(F,2), D = gel(Dk, 1);
-  long i, k = itos(gel(Dk,2));
-  gel (E, 1) = gmul(gdivgs(bernfrac(k), -4*k), lfun(D, stoi(1 - k), LOWDEFAULTPREC));
+  GEN VS = gel(Dk, 2), DNEW, gk1, tmp;
+  long i, k = VS[1], k1 = 1 - k, DP = VS[2], N = VS[3], LD = LOWDEFAULTPREC;
+  DNEW = coredisc(gmulsg(DP, D)); gk1 = stoi(k1);
+  tmp = gmul2n(gmul(lfun(DNEW, gk1, LD), lfun(stoi(DP), gk1, LD)), -2);
+  if (N > 1)
+  {
+    GEN LP = gel(factoru(N), 1);
+    long j;
+    for (j = 1; j < lg(LP); j++)
+    {
+      long p = LP[j];
+      tmp = gmul(tmp, gsubsg(1, gmulsg(kroiu(DNEW, p), powuu(p, k - 1))));
+    }
+  } 
+  gel (E, 1) = tmp;
   for (i = 1; i <= n; i++)
   {
     pari_sp av = avma;
-    long N = i*d, j;
-    GEN L = divisorsu(N), S = gen_0;
+    long M = i*d, j;
+    GEN L = divisorsu(M), S = gen_0;
     for(j = 1; j < lg(L); j++)
     {
-      long e = L[j], kr = kroiu(D, e);
-      if (kr)
+      long e = L[j], kr = kroiu(DNEW, e);
+      if (kr && cgcd(e, N) == 1)
       {
         GEN co = powuu(e, k - 1);
         if (kr < 0) co = negi(co);
-        S = gadd(S, gmul(co, bigsumk(gmul(sqru(N/e), D), k)));
+        S = gadd(S, gmul(co, bigsumkpsi(gmul(sqru(M/e), D), k, DP, N)));
       }
     }
     gel(E, i+1) = gc_upto(av, S);
@@ -9580,16 +9617,21 @@ c_QE(long n, long d, GEN F)
 }
 
 GEN
-mfquadeisen(GEN D, long k)
+mfeisenquad(GEN D, long k, long DP, long N)
 {
   pari_sp av = avma;
-  GEN NK;
-  if(!isfundamental(D)||gsigne(D)<=0)
-    pari_err_TYPE("mfquadeisen [incorrect D]", D);
-  if (k < 0 || odd(k)) pari_err_TYPE("mfquadeisen [incorrect k]", stoi(k));
+  GEN NK, gDP = stoi(DP);
+  long pk = odd(k) ? -1: 1;
+  if(!isfundamental(D)||gsigne(D)<=0||gequal1(D))
+    pari_err_TYPE("mfeisenquad [incorrect D]", D);
+  if(!isfundamental(gDP)||gsigne(gDP)!=pk||!gequal1(ggcd(D,gDP)))
+    pari_err_TYPE("mfeisenquad [incorrect DP]", stoi(DP));
+  if (k < 0) pari_err_TYPE("mfeisenquad [incorrect k]", stoi(k));
+  if (N<=0||cgcd(N,DP)!=1||!uissquarefree(N))
+    pari_err_TYPE("mfeisenquad [incorrect N]", stoi(N));
   if (!k) return mf1();
-  NK = mkNK(1,2*k,mfchartrivial());
-  return gc_GEN(av, tag(t_MF_QE, NK, mkvec2(D, stoi(k))));
+  NK = mkNK(N*labs(DP),2*k,mfchartrivial());
+  return gc_GEN(av, tag(t_MF_QE, NK, mkvec2(D, mkvecsmall3(k, DP, N))));
 }
 
 GEN

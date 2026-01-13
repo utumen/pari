@@ -4839,7 +4839,7 @@ GEN     lfunmf(GEN mf, GEN F, long bitprec);
 GEN     mfDelta(void);
 GEN     mfEH(GEN gk);
 GEN     mfEk(long k);
-GEN     mfquadeisen(GEN D, long k);
+GEN     mfeisenquad(GEN D, long k, long DP, long N);
 GEN     mfTheta(GEN psi);
 GEN     mf_get_CHI(GEN F);
 long    mf_get_N(GEN F);
