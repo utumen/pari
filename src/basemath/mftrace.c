@@ -13098,6 +13098,9 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
 
+/* enlarge lattice at p, using the q-expansion principle of Deligne-Rapoport
+ * (forms over any ring are determined by their Fourier coefficients
+ * at infinity) */
 GEN
 mfsaturate(GEN mf, long p)
 {
@@ -13106,7 +13109,6 @@ mfsaturate(GEN mf, long p)
   GEN V, B, K;
   if (!checkMF_i(mf)) pari_err_TYPE("mfsaturate", mf);
   if (MF_get_k(mf) == 1) pari_err_IMPL("weight one");
-  if (MF_get_N(mf) % p == 0 && MF_get_N(mf) != p) pari_err_IMPL("prime dividing level");
   dim = itos(mfdim(mf, 4));
   len = 2 * dim + 5; /* so that hnfmodid works */
   V = mfcoefs(mf, len, 1);
