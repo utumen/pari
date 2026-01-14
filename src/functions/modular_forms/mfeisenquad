@@ -1,0 +1,16 @@
+Function: mfeisenquad
+Section: modular_forms
+C-Name: mfeisenquad
+Prototype: GLD1,L,D1,L,
+Help: mfeisenquad(D,k,{DP=1},{N=1}): D being a positive fundamental
+ discriminant and k an even integer, create the modular form of level 1 and
+ weight 2k restriction to the diagonal of the Hecke-Eisenstein series of
+ discriminant D. If DP is a fundamental discriminant, twist by DP, and
+ if N>1, use the denominator 4N instead of 4, the form being now of level
+ N.|DP|.
+Doc: $D$ being a positive fundamental discriminant and $k$ an even integer,
+ create the modular form of level 1 and weight $2k$ restriction
+ to the diagonal of the Hecke-Eisenstein series of discriminant $D$.
+ If $DP$ is a fundamental discriminant, twist by $DP$, and
+ if $N>1$, use the denominator $4N$ instead of $4$, the form being now of
+ level $N\cdot|DP|$.
