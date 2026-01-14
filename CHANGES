@@ -54,6 +54,7 @@ BA  44- call(printsep, [" "]) -> SEGV
     46- we could have factorlimit < primelimit [=> composite not detected
         in absZ_factor_limit_strict]
     47- forsubset: handle trivial case of negative cardinalities [#2652]
+BA  48- ellchangecurve(E).roots could be wrong [#2660]
 
   Added
      1- [libpari] prodprimes, prodprimeslim

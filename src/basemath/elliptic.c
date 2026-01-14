@@ -1330,9 +1330,10 @@ ch_R(GEN E, GEN e, GEN w)
     obj_insert_shallow(E, R_ETA, gmul(S, u));
   if ((S = obj_check(e, R_ROOTS)))
   {
-    GEN ro = cgetg(4, t_VEC), u2 = gsqr(u);
+    GEN ro = cgetg(7, t_VEC), u2 = gsqr(u);
     long i;
     for (i = 1; i <= 3; i++) gel(ro,i) = gdiv(gsub(gel(S,i), r), u2);
+    for (i = 4; i <= 6; i++) gel(ro,i) = gdiv(gel(S,i), u2);
     obj_insert_shallow(E, R_ROOTS, ro);
   }
   return E;
