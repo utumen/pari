@@ -557,9 +557,9 @@ Qab_zeta(long k, long o, long vt) { return Qab_Czeta(k, o, gen_1, vt); }
 /*              Operations on Dirichlet characters                       */
 
 /* A Dirichlet character can be given in GP in different formats, but in this
- * package, it will be a vector CHI=[G,chi,ord], where G is the (Z/MZ)^* to
+ * package, it will be a vector CHI=[G,chi,ord,pol], where G is the (Z/MZ)^* to
  * which the character belongs, chi is the character in Conrey format, ord is
- * the order */
+ * the order, and pol is polcyclo(ord,'t). */
 
 static GEN
 gmfcharorder(GEN CHI) { return gel(CHI, 3); }
@@ -3737,9 +3737,7 @@ mfshimura_space_cusp(GEN mf)
   return 1;
 }
 
-/* D is either a discriminant (not necessarily fundamental) with
-   sign(D)=(-1)^{k-1/2}*eps, or a positive squarefree integer t, which is then
-   transformed into a fundamental discriminant of the correct sign. */
+/* t is a positive squarefree integer. */
 GEN
 mfshimura(GEN mf, GEN F, long t)
 {
