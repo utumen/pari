@@ -2798,7 +2798,7 @@ nfmodpr(GEN nf, GEN x, GEN pr)
   }
   else
     x = nf_to_Fq_i(nf, x, modpr);
-  if (!T) return gc_upto(av, Fp_to_mod(x, p));
+  if (!T) T = pol_x(nf_get_varn(nf));
   x = Fq_to_FF(x, Tp_to_FF(T,p));
   return gc_GEN(av, x);
 }
