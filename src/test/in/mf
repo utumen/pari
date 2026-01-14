@@ -873,3 +873,10 @@ exponent(F(oo,0)+F(0,a)-F(oo,a))<-128
 p = mfpetersson(mfsymbol(D), mfsymbol(mflinear([D,mfEk(12)] ,[1,2])));
 real(p)
 exponent(imag(p)) < -128
+
+\\ mfsaturate
+mf = mfinit([131,2],0); l = 11; p = 5;
+T = mfheckemat(mf,l);
+matker((T-l-1)*Mod(1,p))
+B = mfsaturate(mf,p);
+[lift(matker((B^-1*T*B-l-1)*Mod(1,p)))]

@@ -4910,6 +4910,7 @@ GEN     mfperiodpolbasis(long k, long flag);
 GEN     mfpetersson(GEN FS, GEN GS);
 GEN     mfpow(GEN F, long n);
 GEN     mfsearch(GEN nklim, GEN V, long space);
+GEN     mfsaturate(GEN mf, long p);
 GEN     mfshift(GEN F, long sh);
 GEN     mfshimura(GEN mf, GEN F, long t);
 GEN     mfslashexpansion(GEN mf, GEN F, GEN gamma, long n, long flrat, GEN *param, long prec);

@@ -13097,3 +13097,34 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   }
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
+
+GEN
+mfsaturate(GEN mf, long p)
+{
+  pari_sp av = avma;
+  long dim, len;
+  GEN V, B, K;
+  if (!checkMF_i(mf)) pari_err_TYPE("mfsaturate", mf);
+  if (MF_get_k(mf) == 1) pari_err_IMPL("weight one");
+  if (MF_get_N(mf) % p == 0 && MF_get_N(mf) != p) pari_err_IMPL("prime dividing level");
+  dim = itos(mfdim(mf, 4));
+  len = 2 * dim + 5; /* so that hnfmodid works */
+  V = mfcoefs(mf, len, 1);
+  B = matid(dim);
+  K = centerlift(ker(gmul(V, gmodulss(1, p))));
+  while (lg(K) > 1)
+  {
+    GEN H = gdiv(hnfmodid(K, stoi(p)), stoi(p));
+    if (gc_needed(av, 1))
+    {
+      if (DEBUGMEM > 1) pari_warn(warnmem,"mfsaturate");
+      (void)gc_all(av, 4, &H, &B, &V, &K);
+    }
+    if (DEBUGLEVEL > 2)
+      pari_printf("mfsaturate: got index %ld^%ld\n", p, gvaluation(det(H), stoi(p)));
+    B = gmul(B, H);
+    V = gmul(V, H);
+    K = centerlift(ker(gmul(V, gmodulss(1, p))));
+  }
+  return gc_GEN(av, B);
+}

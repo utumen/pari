@@ -1,0 +1,22 @@
+Function: mfsaturate
+Section: modular_forms
+C-Name: mfsaturate
+Prototype: GL
+Help: mfsaturate(mf,p): return the matrix of a p-integral basis of mf.
+Doc: If \kbd{mf} is a modular form space (obtained with \kbd{mfinit}), whose
+ basis is a Q-basis, returns the matrix of a basis which is integral at $p$.
+
+ For example, we compute the mod-5 Eisenstein forms of level 131
+
+ \bprog
+ ? mf = mfinit([131,2],0); l = 11; p = 5;
+ ? T = mfheckemat(mf,l);
+ ? matker((T-l-1)*Mod(1,p))
+  ***   at top-level: matker((T-l-1)*Mod(1,p))
+  ***                               ^----------
+  *** _*_: impossible inverse in Fl_inv: Mod(0, 5).
+  ***   Break loop: type 'break' to go back to GP prompt
+ ? B = mfsaturate(mf,p);
+ ? matker((B^-1*T*B-l-1)*Mod(1,p))
+ %1 = [Mod(1, 5), Mod(2, 5); Mod(3, 5), Mod(0, 5); Mod(0, 5), Mod(3, 5); Mod(3, 5), Mod(3, 5); Mod(0, 5), Mod(2, 5); Mod(0, 5), Mod(2, 5); Mod(3, 5), Mod(4, 5); Mod(0, 5), Mod(0, 5); Mod(1, 5), Mod(0, 5); Mod(0, 5), Mod(3, 5); Mod(0, 5), Mod(1, 5)]
+ @eprog
