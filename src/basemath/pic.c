@@ -1234,6 +1234,10 @@ PicNeg(GEN J, GEN W, long flag)
 }
 
 GEN
+PicCharPoly(GEN J)
+{ return gcopy(JgetLp(J));}
+
+GEN
 PicCard(GEN J)
 {
   pari_sp av = avma;
@@ -3860,20 +3864,21 @@ PolExpID(GEN Z, GEN T, GEN pe) /* bestappr of prod(x-z), z in Z */
 }
 
 GEN
-OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe)
+OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, ulong d, GEN QqFrobMat, GEN T, GEN pe)
 { /* Actually returns a vector of n1*n2 pols (all elem. symm. fns) */
   pari_sp av = avma, av1;
   GEN R,Z,Z1,F,Fi,z;
-  ulong d,ld,j,k,n,i1,i2,i;
+  ulong ld,j,k,n,i1,i2,i,o,m;
   long n1,n2,n12;
+  if(d==0 || (Jfrobmat && gequal0(Jfrobmat)))
+    Jfrobmat = NULL;
   n = lg(N);
   //pari_printf("N=%Ps\nD=%Ps\n",N,D);
   RgM_dimensions(gel(N,1),&n2,&n1);
   /* N, D vectors of length n-1 of n2*n1 matrices
    * N[i]*D[i] = value at pt indexed by ImodF[i]
    * Get the others by applying Frob */
-  d = lg(Jfrobmat)-1;
-  ld = upowuu(l,d);
+  ld = Jfrobmat ? upowuu(l,d) : zv_sum(ImodF)+1;
   n12 = n1*n2;
   R = cgetg(n,t_VEC);
   Z = cgetg(n12+1,t_VEC);
@@ -3896,17 +3901,29 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
   for(i=0;i<n12;i++)
   {
     av1 = avma;
+    m = 1;
     for(j=1;j<ld;j++) gel(Z,j) = NULL; /* Mark roots as unknown */
     for(k=1;k<n;k++)
     {
       z = polcoef(gel(R,k),i,0);
       j = ImodF[k];
-      for(;;)
+      if(Jfrobmat)
       {
-        gel(Z,j) = z;
-        j = ActOni(Jfrobmat,j,l);
-        if(gel(Z,j)) break;
-        z = Frob(z,QqFrobMat,T,pe);
+        for(;;)
+        {
+          gel(Z,j) = z;
+          j = ActOni(Jfrobmat,j,l);
+          if(gel(Z,j)) break;
+          z = Frob(z,QqFrobMat,T,pe);
+        }
+      }
+      else
+      {
+        for(o=1;o<=j;o++)
+        {
+          gel(Z,m++) = z;
+          if(o<j) z = Frob(z,QqFrobMat,T,pe);
+        }
       }
     }
     /* Multiple roots? */
@@ -3934,12 +3951,35 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
 }
 
 GEN
-AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
+ImodF_to_szOrbs(GEN ImodF, ulong l, ulong d, GEN Jfrobmat)
+{
+  ulong i,j,k,m,n;
+  GEN S;
+  n = lg(ImodF);
+  S = cgetg(n,t_VECSMALL);
+  for(k=1;k<n;k++)
+  {
+    i = j = ImodF[k];
+    for(m=1;;m++)
+    {
+      j = ActOni(Jfrobmat,j,l);
+      if(i==j)
+      {
+        S[k] = m;
+        break;
+      }
+    }
+  }
+  return S;
+}
+
+GEN
+AllPols(GEN J, GEN Z, ulong l, ulong d, GEN JFrobMat)
 {
   pari_sp av = avma, avj;
   GEN QqFrobMat,T,pe,p;
   GEN F,ImodF,Jfrobmat,Ft,F1,f,pols,args,res;
-  ulong d,nF,lF,npols,n,i,j,j0,i1,i2,m,k,nmult,nfail;
+  ulong nF,lF,npols,n,i,j,j0,i1,i2,m,k,nmult,nfail;
   long e;
   int All0;
   long n1,n2,n12;
@@ -3951,8 +3991,7 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   QqFrobMat = JgetFrobMat(J);
   F = gel(Z,1);
   ImodF = gel(Z,2);
-  d = lg(JFrobMat)-1;
-  Jfrobmat = M2Flm(JFrobMat,l,d,d); /* JFrobMat, version Flm */
+  Jfrobmat = gequal0(JFrobMat) ? gen_0 : M2Flm(JFrobMat,l,d,d); /* JFrobMat, version Flm */
   nF = lg(F); /* Number of vectors */
   RgM_dimensions(gel(F,1),&n2,&n1);
   n12 = n1*n2;
@@ -4013,13 +4052,15 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   pending = 0;
   nmult = nfail = 0;
   worker = strtofunction("_OnePol");
-  args = cgetg(9,t_VEC);
+  args = cgetg(10,t_VEC);
   gel(args,3) = ImodF;
+  //gel(args,3) = ImodF_to_szOrbs(ImodF,l,d,Jfrobmat);
   gel(args,4) = Jfrobmat;
   gel(args,5) = utoi(l);
-  gel(args,6) = QqFrobMat;
-  gel(args,7) = T;
-  gel(args,8) = pe;
+  gel(args,6) = utoi(d);
+  gel(args,7) = QqFrobMat;
+  gel(args,8) = T;
+  gel(args,9) = pe;
   npols *= (lF-2)*n12;
   pols = cgetg(npols+1,t_VEC);
   mt_queue_start_lim(&pt,worker,npols);
@@ -6014,7 +6055,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
       timers_printf("pictorsgalrep","TorsSpaceEval",&CPUT,&WT);
       printf("pictorsgalrep: Getting polynomials\n");
     }
-    AF = AllPols(J,Z,ul,MFrob);
+    AF = AllPols(J,Z,ul,d,MFrob);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","polynomials",&CPUT,&WT);
     if(lg(AF)>1) break; /* Success! */
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: unable to determine representation at accuracy O(%Ps^%ld); doubling accuracy and retrying\n",Jgetp(J),Jgete(J));
