@@ -103,9 +103,12 @@ ellmanintable_i(GEN E)
   }
   if (cmpiu(N, 500000) > 0)
   {
+    pari_err_DOMAIN("ellmaninconstant(,1)", "cond", ">", utoi(500000), N);
+#if 0
     GEN M = gel(ellisomat(E,0,1),2);
     if (lg(M)==2) return 1;            /* Manin conjecture */
     return ugcdiu(ZV_lcm(gel(M,1)),6); /* Watkins conjecture */
+#endif
   }
   if (signe(C6)==0)
   {
