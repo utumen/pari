@@ -4911,7 +4911,7 @@ GEN     mfpetersson(GEN FS, GEN GS);
 GEN     mfpow(GEN F, long n);
 GEN     mfsearch(GEN nklim, GEN V, long space);
 GEN     mfshift(GEN F, long sh);
-GEN     mfshimura(GEN mf, GEN F, long t);
+GEN     mfshimura(GEN mf, GEN F, long t, long flD);
 GEN     mfslashexpansion(GEN mf, GEN F, GEN gamma, long n, long flrat, GEN *param, long prec);
 long    mfspace(GEN mf, GEN f);
 GEN     mfsplit(GEN mf, long dimlim, long flag);

@@ -3679,13 +3679,14 @@ mfbd(GEN F, long d)
 
 /* A[i+1] = a(t*i^2) */
 static GEN
-RgV_shimura(GEN A, long n, long t, long N, long r, GEN CHI)
+RgV_shimura(GEN A, long n, long t, long N, long r, GEN CHI, long flD)
 {
   GEN R, a0, Pn = mfcharpol(CHI);
-  long m, st, ord = mfcharorder(CHI), vt = varn(Pn), Nt = t == 1? N: ulcm(N,t);
+  long m, st, ord = mfcharorder(CHI), vt = varn(Pn);
+  long Nt = t == 1? N: ulcm(N, labs(t));
 
   R = cgetg(n + 2, t_VEC);
-  st = odd(r)? -t: t;
+  if (flD) st = t; else st = odd(r)? -t: t;
   a0 = gel(A, 1);
   if (!gequal0(a0))
   {
@@ -3737,9 +3738,10 @@ mfshimura_space_cusp(GEN mf)
   return 1;
 }
 
-/* t is a positive squarefree integer. */
+/* If flD = 0, t is a positive squarefree integer, otherwise it is
+   a fundamental discriminant of sign (-1)^(k-1/2). */
 GEN
-mfshimura(GEN mf, GEN F, long t)
+mfshimura(GEN mf, GEN F, long t, long flD)
 {
   pari_sp av = avma;
   GEN G, res, mf2, CHI;
@@ -3749,7 +3751,13 @@ mfshimura(GEN mf, GEN F, long t)
   mf = checkMF(mf);
   r = MF_get_r(mf);
   if (r <= 0) pari_err_DOMAIN("mfshimura", "weight", "<=", ghalf, mf_get_gk(F));
-  if (t <= 0 || !uissquarefree(t)) pari_err_TYPE("mfshimura [t]", stoi(t));
+  if (flD)
+  {
+    if ((odd(r)&&t>0)||((!odd(r))&&t<0))
+      pari_err_TYPE("mfshimura [D]", stoi(t));
+  }
+  else
+    if (t <= 0 || !uissquarefree(t)) pari_err_TYPE("mfshimura [t]", stoi(t));
   N = MF_get_N(mf); M = N >> 1;
   if (mfiscuspidal(mf,F))
   {
@@ -3759,7 +3767,7 @@ mfshimura(GEN mf, GEN F, long t)
   CHI = MF_get_CHI(mf);
   mf2 = mfinit_Nkchi(M, r << 1, mfcharpow(CHI, gen_2), space, 0);
   sb = mfsturm(mf2);
-  G = RgV_shimura(mfcoefs_i(F, sb*sb, t), sb, t, N, r, CHI);
+  G = RgV_shimura(mfcoefs_i(F, sb*sb, labs(t)), sb, t, N, r, CHI, flD);
   res = mftobasis_i(mf2, G);
   /* not mflinear(mf2,): we want lowest possible level */
   G = mflinear(MF_get_basis(mf2), res);
@@ -10842,7 +10850,7 @@ get_Shimura(GEN mf, GEN CHI, GEN vB, long t)
   {
     pari_sp av = avma;
     GEN f = c_deflate(sb*sb, t, gel(vB,i));
-    f = mftobasis_i(mf, RgV_shimura(f, sb, t, N, r, CHI));
+    f = mftobasis_i(mf, RgV_shimura(f, sb, t, N, r, CHI, 0));
     gel(a,i) = gc_upto(av, f);
   }
   return a;
