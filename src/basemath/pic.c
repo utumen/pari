@@ -3873,7 +3873,6 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, ulong d, GEN QqFrobMat, G
   if(d==0 || (Jfrobmat && gequal0(Jfrobmat)))
     Jfrobmat = NULL;
   n = lg(N);
-  //pari_printf("N=%Ps\nD=%Ps\n",N,D);
   RgM_dimensions(gel(N,1),&n2,&n1);
   /* N, D vectors of length n-1 of n2*n1 matrices
    * N[i]*D[i] = value at pt indexed by ImodF[i]
