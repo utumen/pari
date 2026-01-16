@@ -2267,7 +2267,7 @@ condliftpA4(GEN nf, GEN p)
       case 2121:
         return mkvecsmall4(3,2,3,0); /* type 1+chi2 */
       case 22:
-        return mkvecsmall4(6,4,3,4); /* type ind_{Q4/Q2}psi2 (c=3) */
+        return mkvecsmall4(6,4,3,6); /* type ind_{Q4/Q2}psi2 (c=3) */
       case 41:
         return mkvecsmall4(5,12,-1,4); /* type exceptional A4 */
       default:
