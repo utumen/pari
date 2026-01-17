@@ -1,0 +1,8 @@
+Function: primeisregular
+Section: number_theoretical
+C-Name: primeisregular
+Prototype: lU
+Help: primeisregular(p): true(1) if p is regular, false(0) otherwise.
+ p must be prime.
+Doc: true (1) if $p$ is regular (in the sense of Kummer), false (0) otherwise.
+ $p$ must be prime.

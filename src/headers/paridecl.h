@@ -2842,6 +2842,7 @@ GEN     eulerreal(long n, long prec);
 GEN     eulervec(long n);
 GEN     harmonic(ulong n);
 GEN     harmonic0(ulong n, GEN k);
+long    primeisregular(ulong p);
 
 /* bibli1.c */
 
