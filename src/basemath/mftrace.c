@@ -13313,3 +13313,44 @@ mfeisenquad(GEN D, long k, long DP, long N)
   res = mftobasis_i(mf, G);
   return gc_upto(av, mflinear(MF_get_basis(mf), res));
 }
+
+/* sum |s|<M sigma_{k-1,psi}((M-s^2)/(4N)),
+   assuming N nonsquare = 0, 1 mod 4 */
+GEN
+bigsumF(GEN A, long M)
+{
+  pari_sp av = avma;
+  GEN S = gen_0, gM = stoi(M), gM2 = stoi(M >> 2);
+  long M2 = M >> 2;
+  long s, lim = odd(M) ? (itos(sqrtint(gM)) + 1) >> 1 : itos(sqrtint(M2));
+  if(!odd(M))
+  {
+    for(s = 1; s <= lim; s++) S = gadd(S, gel(A, 1 + M2 - s*s));
+    return gadd(gel(A, 1 + M2), gmul2n(S, 1));
+  }
+  for(s = 1; s <= lim; s++) S = gadd(S, gel(A, 1 + M2 - s*(s-1)));
+  return gc_GEN(av, gmul2n(S, 1));
+}
+
+static GEN
+RgV_doinaganuma(GEN A, long sb, long D, long k, GEN CHI)
+{}
+  
+GEN
+mfdoinaganuma(GEN mf, GEN F, long D)
+{
+  pari_sp av = avma;
+  GEN gD = stoi(D), mf, CHI, G;
+  long k, pk, N, space, sb;
+  if (!checkmf_i(F)) pari_err_TYPE("mfdoinaganuma [incorrect form]", F);
+  mf = checkMF(mf);
+  k = MF_get_k(mf); N = mf_get_N(F); pk = odd(k) ? -1: 1;
+  if (!isfundamental(gD) || gsigne(gD) != pk || cgcd(N, D) != 1)
+    pari_err_TYPE("mfdoinaganuma [incorrect D]", gD);
+  CHI = mf_get_CHI(F);
+  space = mfiscuspidal(mf, F) ? mf_CUSP : mf_FULL;
+  mf = mfinit_Nkchi(N, 2*k, mfcharmul(CHI, CHI), space, 0);
+  sb = mfsturm(mf);
+  G = RgV_doinaganuma(mfcoefs_i(F, ((sb*sb*labs(D)) >> 2) + 1, 1), sb, D, k, CHI);
+  return gc_upto(av, mflinear(MF_get_basis(mf), mftobasis_i(mf, G)));
+}

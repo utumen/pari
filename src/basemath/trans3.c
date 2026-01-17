@@ -1753,8 +1753,9 @@ szeta(long k, long prec)
     if ((ulong)k == (HIGHBIT | 1))
       pari_err_OVERFLOW("zeta [large negative argument]");
     k = 1-k;
-    z = bernreal(k, prec); togglesign(z);
-    return gc_leaf(av, divru(z, k));
+    /*    z = bernreal(k, prec); togglesign(z);
+          return gc_leaf(av, divru(z, k)); */
+    return gc_upto(av, gdivgs(bernfrac(k), -k));
   }
   /* k > 1 */
   if (k > prec2nbits(prec)+1) return real_1(prec);
