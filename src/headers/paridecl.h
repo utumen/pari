@@ -4799,7 +4799,7 @@ GEN     member_zkst(GEN bid);
 enum { mf_NEW = 0, mf_CUSP, mf_OLD, mf_EISEN, mf_FULL };
 enum {
 /*leaves*/
-  t_MF_CONST, t_MF_EISEN, t_MF_Ek, t_MF_QE, t_MF_DELTA, t_MF_ETAQUO, t_MF_ELL,
+  t_MF_CONST, t_MF_EISEN, t_MF_Ek, t_MF_DELTA, t_MF_ETAQUO, t_MF_ELL,
   t_MF_DIHEDRAL, t_MF_THETA, t_MF_TRACE, t_MF_NEWTRACE,
 /**/
   t_MF_MUL, t_MF_POW, t_MF_DIV, t_MF_BRACKET, t_MF_LINEAR, t_MF_LINEAR_BHN,
@@ -4840,6 +4840,7 @@ GEN     mfDelta(void);
 GEN     mfEH(GEN gk);
 GEN     mfEk(long k);
 GEN     mfeisenquad(GEN D, long k, long DP, long N);
+GEN     mfeisennf(GEN P, long k);
 GEN     mfTheta(GEN psi);
 GEN     mf_get_CHI(GEN F);
 long    mf_get_N(GEN F);

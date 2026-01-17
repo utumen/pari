@@ -1,0 +1,12 @@
+Function: mfeisennf
+Section: modular_forms
+C-Name: mfeisennf
+Prototype: GL
+Help: mfeisennf(P,k): P being a totally real irreducible polynomial
+ of degree d and k an even integer, create the modular form of level 1 and
+ weight dk restriction to the diagonal of the Hecke-Eisenstein series
+ of weight k for the number field defined by P.
+Doc: $P$ being a totally real irreducible polynomial
+ of degree $d$ and $k$ an even integer, create the modular form of level 1 and
+ weight $dk$ restriction to the diagonal of the Hecke-Eisenstein series
+ of weight $k$ for the number field defined by $P$.

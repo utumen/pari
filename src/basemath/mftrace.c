@@ -54,7 +54,6 @@ static GEN initnewtrace(long N, GEN CHI);
 static void dbg_cachenew(cachenew_t *C);
 static GEN hecke_i(long m, long l, GEN V, GEN F, GEN DATA);
 static GEN c_Ek(long n, long d, GEN F);
-static GEN c_QE(long n, long d, GEN F);
 static GEN RgV_heckef2(long n, long d, GEN V, GEN F, GEN DATA);
 static GEN mfcusptrace_i(long N, long k, long n, GEN Dn, GEN TDATA);
 static GEN mfnewtracecache(long N, long k, long n, cachenew_t *cache);
@@ -1598,7 +1597,6 @@ mfcoefs_i(GEN F, long n, long d)
     case t_MF_CONST: return c_const(n, d, gel(F,2));
     case t_MF_EISEN: return c_mfeisen(n, d, F);
     case t_MF_Ek: return c_Ek(n, d, F);
-    case t_MF_QE: return c_QE(n, d, F);
     case t_MF_DELTA: return c_delta(n, d);
     case t_MF_THETA: return c_theta(n, d, gel(F,2));
     case t_MF_ETAQUO: return c_etaquo(n, d, gel(F,2), gel(F,3));
@@ -9577,63 +9575,6 @@ mfEk(long k)
   return gc_GEN(av, tag(t_MF_Ek, NK, E0));
 }
 
-static GEN
-c_QE(long n, long d, GEN F)
-{
-  GEN E = cgetg(n + 2, t_VEC), Dk = gel(F,2), D = gel(Dk, 1);
-  GEN VS = gel(Dk, 2), DNEW, gk1, tmp;
-  long i, k = VS[1], k1 = 1 - k, DP = VS[2], N = VS[3], LD = LOWDEFAULTPREC;
-  DNEW = coredisc(gmulsg(DP, D)); gk1 = stoi(k1);
-  tmp = gmul2n(gmul(lfun(DNEW, gk1, LD), lfun(stoi(DP), gk1, LD)), -2);
-  if (N > 1)
-  {
-    GEN LP = gel(factoru(N), 1);
-    long j;
-    for (j = 1; j < lg(LP); j++)
-    {
-      long p = LP[j];
-      tmp = gmul(tmp, gsubsg(1, gmulsg(kroiu(DNEW, p), powuu(p, k - 1))));
-    }
-  } 
-  gel (E, 1) = tmp;
-  for (i = 1; i <= n; i++)
-  {
-    pari_sp av = avma;
-    long M = i*d, j;
-    GEN L = divisorsu(M), S = gen_0;
-    for(j = 1; j < lg(L); j++)
-    {
-      long e = L[j], kr = kroiu(DNEW, e);
-      if (kr && cgcd(e, N) == 1)
-      {
-        GEN co = powuu(e, k - 1);
-        if (kr < 0) co = negi(co);
-        S = gadd(S, gmul(co, bigsumkpsi(gmul(sqru(M/e), D), k, DP, N)));
-      }
-    }
-    gel(E, i+1) = gc_upto(av, S);
-  }
-  return E;
-}
-
-GEN
-mfeisenquad(GEN D, long k, long DP, long N)
-{
-  pari_sp av = avma;
-  GEN NK, gDP = stoi(DP);
-  long pk = odd(k) ? -1: 1;
-  if(!isfundamental(D)||gsigne(D)<=0||gequal1(D))
-    pari_err_TYPE("mfeisenquad [incorrect D]", D);
-  if(!isfundamental(gDP)||gsigne(gDP)!=pk||!gequal1(ggcd(D,gDP)))
-    pari_err_TYPE("mfeisenquad [incorrect DP]", stoi(DP));
-  if (k < 0) pari_err_TYPE("mfeisenquad [incorrect k]", stoi(k));
-  if (N<=0||cgcd(N,DP)!=1||!uissquarefree(N))
-    pari_err_TYPE("mfeisenquad [incorrect N]", stoi(N));
-  if (!k) return mf1();
-  NK = mkNK(N*labs(DP),2*k,mfchartrivial());
-  return gc_GEN(av, tag(t_MF_QE, NK, mkvec2(D, mkvecsmall3(k, DP, N))));
-}
-
 GEN
 mfDelta(void)
 {
@@ -13195,4 +13136,180 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
     default: pari_err_IMPL("mfgaloisprojrep for types D_n");
   }
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
+}
+
+static GEN
+eisennfinit(GEN P, long prec)
+{
+  GEN nf = nfinit(P, prec), zk = gmodulo(gdiv(gel(nf, 7), gmael(nf, 7, 1)), P);
+  GEN VTT = gmael(nf, 5, 1), bar = ginv(shallowtrans(VTT));
+  GEN M, cod, vlimmin, vlimmax;
+  long d = lg(VTT) - 1, j;
+  M = cgetg(d + 1, t_MAT);
+  for (j = 1; j <= d; j++)
+  {
+    GEN C = cgetg(d + 1, t_COL);
+    long i;
+    for (i = 1; i <= d; i++)
+      gel(C, i) = gtrace(gmul(gel(zk, i), gel(zk, j)));
+    gel(M, j) = C;
+  }
+  cod = gmul(zk, ginv(M));
+  vlimmin = cgetg(d, t_VEC); vlimmax = cgetg(d, t_VEC);
+  for (j = 1; j < d; j++)
+  {
+    gel(vlimmin, j) = vecmin(gel(VTT, j + 1));
+    gel(vlimmax, j) = vecmax(gel(VTT, j + 1));
+  }
+  return mkvecn(6, nf, cod, VTT, vlimmin, vlimmax, bar);
+}
+
+static GEN
+nfsigma(GEN nf, GEN id, long k)
+{
+  GEN fa, lpr, liex, res = gen_1;
+  long i;
+  fa = idealfactor(nf, id);
+  lpr = gel(fa, 1); liex = gel(fa, 2);
+  for (i = 1; i < lg(lpr); i++)
+  {
+    GEN pr = gel(lpr, i), Np = gpowgs(gel(pr, 1), k*itos(gel(pr, 4))), No;
+    long ex = itos(gel(liex, i));
+    No = ex > 1 ? gdiv(gsubgs(gpowgs(Np, ex + 1), 1), gsubgs(Np, 1)) : gaddgs(Np, 1);
+    res = gmul(res, No);
+  }
+  return res;
+}
+
+static GEN
+sigsum(GEN ALL, long n, long k)
+{
+  GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
+  GEN cod = gel(ALL, 2), VTT = gel(ALL, 3);
+  GEN vlimmin = gel(ALL, 4), vlimmax = gel(ALL, 5);
+  GEN bar = gel(ALL, 6), gn = stoi(n), eps = powis(gen_2, -50);
+  GEN vfor, v, S = gen_0;
+  forvec_t iter;
+  long d = itos(gel(matsize(VTT), 1)), j;
+  vfor = cgetg(d, t_COL);
+  for (j = 1; j < d; j++)
+  {
+    GEN lims = cgetg(3, t_VEC);
+    gel(lims, 1) = gaddgs(gfloor(gmulsg(n, gel(vlimmin, j))), 1);
+    gel(lims, 2) = gsubgs(gceil(gmulsg(n, gel(vlimmax, j))), 1);
+    gel(vfor, j) = lims;
+  }
+  forvec_init(&iter, vfor, 0);
+  while ((v = forvec_next(&iter)))
+  {
+    GEN nv = gconcat(gn, v);
+    if (gcmp(vecmin(gmul(bar, nv)), eps) > 0)
+    {
+      GEN nu = gmul(cod, nv);
+      S = gadd(S, nfsigma(nf, idealmul(nf, nu, di), k - 1));
+    }
+  }
+  return S;
+}
+
+/* zeta_K(1 - k) as exact rational. Export ? */
+GEN
+zetak(GEN P, long k)
+{
+  pari_sp av = avma;
+  GEN R, B = gdivgs(bernfrac(k), k), D = nfdisc(P);
+  long d = poldegree(P, -1), prec, e;
+  double p = (d - 1)*((k - 1/2)*log(k) - k + 0.919);
+  p += (k - 1/2)*(rtodbl(glog(D, MEDDEFAULTPREC)) - (d - 1)*1.837);
+  prec = (long)(p/LOG2) + 64;
+  R = grndtoi(gdiv(lfun(P, stoi(1 - k), prec), B), &e);
+  if (e > -16) pari_err(e_MISC, "incorrect rounding in zetak");
+  return gc_upto(av, gmul(B, R));
+}
+
+static GEN
+RgV_eisennf(GEN P, long k, long N)
+{
+  long prec = 128, d = poldegree(P, -1), n;
+  GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC);
+  gel(V, 1) = gmul2n(zetak(P, k), -d);
+  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsum(ALL, n, k);
+  return V;
+}
+
+GEN
+mfeisennf(GEN P, long k)
+{
+  pari_sp av = avma;
+  GEN mf, G, res;
+  if ((typ(P) != t_POL) || !polisirreducible(P)
+                        || sturm(P) != poldegree(P, -1))
+    pari_err_TYPE("mfeisennf [incorrect P]", P);
+  if (!gequal1(pollead(P, -1))) P = poltomonic(P, NULL);
+  if (k < 0 || odd(k)) pari_err_TYPE("mfeisennf [incorrect k]", stoi(k));
+  if (!k) return mf1();
+  mf = mfinit_Nkchi(1, k*poldegree(P, -1), mfchartrivial(), 4, 0);
+  G = RgV_eisennf(P, k, mfsturm(mf) + 1);
+  res = mftobasis_i(mf, G);
+  return gc_upto(av, mflinear(MF_get_basis(mf), res));
+}
+
+static GEN
+RgV_eisenquad(GEN Dk, long n)
+{
+  GEN V = cgetg(n + 2, t_VEC), D = gel(Dk, 1);
+  GEN VS = gel(Dk, 2), DNEW, gk1, tmp;
+  long M, k = VS[1], k1 = 1 - k, DP = VS[2], N = VS[3], LD = LOWDEFAULTPREC;
+  DNEW = coredisc(gmulsg(DP, D)); gk1 = stoi(k1);
+  tmp = gmul2n(gmul(lfun(DNEW, gk1, LD), lfun(stoi(DP), gk1, LD)), -2);
+  if (N > 1)
+  {
+    GEN LP = gel(factoru(N), 1);
+    long j;
+    for (j = 1; j < lg(LP); j++)
+    {
+      long p = LP[j];
+      tmp = gmul(tmp, gsubsg(1, gmulsg(kroiu(DNEW, p), powuu(p, k - 1))));
+    }
+  } 
+  gel (V, 1) = tmp;
+  for (M = 1; M <= n; M++)
+  {
+    pari_sp av = avma;
+    long j;
+    GEN L = divisorsu(M), S = gen_0;
+    for(j = 1; j < lg(L); j++)
+    {
+      long e = L[j], kr = kroiu(DNEW, e);
+      if (kr && cgcd(e, N) == 1)
+      {
+        GEN co = powuu(e, k - 1);
+        if (kr < 0) co = negi(co);
+        S = gadd(S, gmul(co, bigsumkpsi(gmul(sqru(M/e), D), k, DP, N)));
+      }
+    }
+    gel(V, M + 1) = gc_upto(av, S);
+  }
+  return V;
+}
+
+GEN
+mfeisenquad(GEN D, long k, long DP, long N)
+{
+  pari_sp av = avma;
+  GEN gDP = stoi(DP), mf, F, G, res;
+  long pk = odd(k) ? -1: 1;
+  if(!isfundamental(D) || gsigne(D) <= 0 || gequal1(D))
+    pari_err_TYPE("mfeisenquad [incorrect D]", D);
+  if(!isfundamental(gDP) || gsigne(gDP) != pk || !gequal1(ggcd(D, gDP)))
+    pari_err_TYPE("mfeisenquad [incorrect DP]", stoi(DP));
+  if (k < 0) pari_err_TYPE("mfeisenquad [incorrect k]", stoi(k));
+  if (N <= 0 || cgcd(N, DP) != 1 || !uissquarefree(N))
+    pari_err_TYPE("mfeisenquad [incorrect N]", stoi(N));
+  if (!k) return mf1();
+  mf = mfinit_Nkchi(N*labs(DP), 2*k, mfchartrivial(), 4, 0);
+  F = mkvec2(D, mkvecsmall3(k, DP, N));
+  G = RgV_eisenquad(F, mfsturm(mf) + 1);
+  res = mftobasis_i(mf, G);
+  return gc_upto(av, mflinear(MF_get_basis(mf), res));
 }
