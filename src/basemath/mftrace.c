@@ -13237,11 +13237,10 @@ RgV_eisennf(GEN P, long k, long N)
   return V;
 }
 
-GEN
-mfeisennf(GEN P, long k)
+static GEN
+mfeisennf_i(GEN P, long k, long check)
 {
-  pari_sp av = avma;
-  GEN mf, G, res;
+  GEN mf, G, res, RES;
   if ((typ(P) != t_POL) || !polisirreducible(P)
                         || sturm(P) != poldegree(P, -1))
     pari_err_TYPE("mfeisennf [incorrect P]", P);
@@ -13249,11 +13248,31 @@ mfeisennf(GEN P, long k)
   if (k < 0 || odd(k)) pari_err_TYPE("mfeisennf [incorrect k]", stoi(k));
   if (!k) return mf1();
   mf = mfinit_Nkchi(1, k*poldegree(P, -1), mfchartrivial(), 4, 0);
-  G = RgV_eisennf(P, k, mfsturm(mf) + 1);
+  if (check < 0) check = 0;
+  G = RgV_eisennf(P, k, mfsturm(mf) + 1 + check);
   res = mftobasis_i(mf, G);
-  return gc_upto(av, mflinear(MF_get_basis(mf), res));
+  RES = mflinear(MF_get_basis(mf), res);
+  return check ? mkvec4(mf, RES, G, res) : RES;
 }
 
+GEN
+mfeisennf(GEN P, long k)
+{
+  pari_sp av = avma;
+  return gc_upto(av, mfeisennf_i(P, k, 0));
+}
+
+/* For debugging */
+GEN
+mfeisennfcheck(GEN P, long k, long check)
+{
+  pari_sp av = avma;
+  GEN ALL = mfeisennf_i(P, k, check);
+  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  long nbco = lg(G) - 1;
+  return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
+}
+  
 static GEN
 RgV_eisenquad(GEN Dk, long n)
 {
@@ -13293,11 +13312,10 @@ RgV_eisenquad(GEN Dk, long n)
   return V;
 }
 
-GEN
-mfeisenquad(GEN D, long k, long DP, long N)
+static GEN
+mfeisenquad_i(GEN D, long k, long DP, long N, long check)
 {
-  pari_sp av = avma;
-  GEN gDP = stoi(DP), mf, F, G, res;
+  GEN gDP = stoi(DP), mf, F, G, res, RES;
   long pk = odd(k) ? -1: 1;
   if(!isfundamental(D) || gsigne(D) <= 0 || gequal1(D))
     pari_err_TYPE("mfeisenquad [incorrect D]", D);
@@ -13309,9 +13327,29 @@ mfeisenquad(GEN D, long k, long DP, long N)
   if (!k) return mf1();
   mf = mfinit_Nkchi(N*labs(DP), 2*k, mfchartrivial(), 4, 0);
   F = mkvec2(D, mkvecsmall3(k, DP, N));
-  G = RgV_eisenquad(F, mfsturm(mf) + 1);
+  if (check < 0) check = 0;
+  G = RgV_eisenquad(F, mfsturm(mf) + 1 + check);
   res = mftobasis_i(mf, G);
-  return gc_upto(av, mflinear(MF_get_basis(mf), res));
+  RES = mflinear(MF_get_basis(mf), res);
+  return check ? mkvec4(mf, RES, G, res) : RES;
+}
+
+GEN
+mfeisenquad(GEN D, long k, long DP, long N)
+{
+  pari_sp av = avma;
+  return gc_upto(av, mfeisenquad_i(D, k, DP, N, 0));
+}
+
+/* For debugging */
+GEN
+mfeisenquadcheck(GEN D, long k, long DP, long N, long check)
+{
+  pari_sp av = avma;
+  GEN ALL = mfeisenquad_i(D, k, DP, N, check);
+  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  long nbco = lg(G) - 1;
+  return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
 
 static GEN
@@ -13379,11 +13417,10 @@ RgV_doinaganuma(GEN A, long sb, long D, long k, GEN CHI, long ell)
   return V;
 }
   
-GEN
-mfdoinaganuma(GEN mf, GEN F, long D, long ell)
+static GEN
+mfdoinaganuma_i(GEN mf, GEN F, long D, long ell, long check)
 {
-  pari_sp av = avma;
-  GEN gD = stoi(D), CHI, G;
+  GEN gD = stoi(D), CHI, G, res, RES, mf2;
   long k, pk, N, space, sb;
   if (!checkmf_i(F)) pari_err_TYPE("mfdoinaganuma [incorrect form]", F);
   mf = checkMF(mf);
@@ -13393,8 +13430,29 @@ mfdoinaganuma(GEN mf, GEN F, long D, long ell)
   CHI = mf_get_CHI(F);
   if (ell < 0) pari_err_TYPE("mfdoinaganuma [incorrect ell]", stoi(ell));
   space = ell || mfiscuspidal(mf, F) ? mf_CUSP : mf_FULL;
-  mf = mfinit_Nkchi(N, 2*k + 4*ell, mfcharmul(CHI, CHI), space, 0);
-  sb = mfsturm(mf) + 1;
+  mf2 = mfinit_Nkchi(N, 2*k + 4*ell, mfcharmul(CHI, CHI), space, 0);
+  if (check < 0) check = 0;
+  sb = mfsturm(mf2) + 1 + check;
   G = RgV_doinaganuma(mfcoefs_i(F, ((sb*sb*labs(D)) >> 2) + 1, 1), sb, D, k, CHI, ell);
-  return gc_upto(av, mflinear(MF_get_basis(mf), mftobasis_i(mf, G)));
+  res = mftobasis_i(mf2, vecslice(G, 1, sb - check));
+  RES = mflinear(MF_get_basis(mf2), res);
+  return check ? mkvec4(mf2, RES, G, res) : RES;
+}
+
+GEN
+mfdoinaganuma(GEN mf, GEN F, long D, long ell)
+{
+  pari_sp av = avma;
+  return gc_upto(av, mfdoinaganuma_i(mf, F, D, ell, 0));
+}
+
+/* For debugging */
+GEN
+mfdoinaganumacheck(GEN mf, GEN F, long D, long ell, long check)
+{
+  pari_sp av = avma;
+  GEN ALL = mfdoinaganuma_i(mf, F, D, ell, check);
+  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  long nbco = lg(G) - 1;
+  return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
