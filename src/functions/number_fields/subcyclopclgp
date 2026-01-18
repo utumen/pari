@@ -4,8 +4,8 @@ C-Name: subcyclopclgp
 Prototype: GGD0,L,
 Help: subcyclopclgp(fH,p,{flag=0}): Let F be the abelian
  number field contained in Q(zeta_f) corresponding to the subgroup H of
- (Z/fZ)^*. Returns the minus part of Iwasawa polynomials attached to the
- ideal class group of F.
+ (Z/fZ)^* and let p be a prime not dividing 2[F:Q]. Computes the p-Sylow
+ subgroup of the ideal class group of F.
 Doc: Let $F$ be the abelian number field contained in $\Q(\zeta_{f})$
  corresponding to the subgroup $H$ of $(\Z/f\Z)^{*}$, let $p > 2$ be an odd
  prime not dividing $[F:\Q]$. Computes the $p$-Sylow subgroup $A_{F}$ of the
