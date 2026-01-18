@@ -1,0 +1,15 @@
+Function: mfdoinaganuma
+Section: modular_forms
+C-Name: mfdoinaganuma
+Prototype: GGD1,L,D0,L,
+Help: mfdoinaganuma(mf,F,D,{ell=0}): F being a modular form of
+ integral weight k and D a fundamental discriminant of sign the
+ parity of k, compute the restriction to the diagonal of the
+ Doi-Naganuma lift of F, giving a modular form of weight 2k and
+ character chi squared. If ell > 0, give the ell-th coefficient in
+ the expansion of the lift around the diagonal, of weight 2k+4ell.
+Doc: $F$ being a modular form of integral weight $k$ and $D$ a fundamental
+ discriminant of sign $(-1)^k$, compute the restriction to the diagonal of the
+ Doi--Naganuma lift of $F$, giving a modular form of weight $2k$ and
+ character $\chi^2$. If $ell>0$, give the $ell$-th coefficient in
+ the expansion of the lift around the diagonal, of weight $2k+4ell$.

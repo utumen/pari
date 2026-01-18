@@ -9530,8 +9530,8 @@ sumdivkpsi(GEN M, long k, long Dp, long N)
   return S;
 }
 
-/* sum |s|<M sigma_{k-1,psi}((M-s^2)/(4N)),
-   assuming N nonsquare = 0, 1 mod 4 */
+/* sum |s|<M^(1/2) sigma_{k-1,psi}((M-s^2)/(4N)),
+   assuming M nonsquare = 0, 1 mod 4 */
 GEN
 bigsumkpsi(GEN M, ulong k, long Dp, long N)
 {
@@ -13314,33 +13314,76 @@ mfeisenquad(GEN D, long k, long DP, long N)
   return gc_upto(av, mflinear(MF_get_basis(mf), res));
 }
 
-/* sum |s|<M sigma_{k-1,psi}((M-s^2)/(4N)),
-   assuming N nonsquare = 0, 1 mod 4 */
-GEN
-bigsumF(GEN A, long M)
+static GEN
+polf(long k, long n, long s, long ell)
+{
+  GEN S = gen_0, lhalf = gsubsg(ell, ghalf);
+  long j, lk = ell + k - 1, s2 = s*s, ns = n - s2;
+  if (!ell) return gen_1;
+  if (!ns)
+  {
+    GEN B = gmul(binomialuu(lk, ell), powuu(s2, ell));
+    return odd(ell) ? gneg(B) : B;
+  }
+  for (j = 0; j <= ell; j++)
+  {
+    GEN B = gmul(binomialuu(lk, j), binomial(lhalf, ell - j));
+    B = gmul(gmul(B, powuu(ns, ell - j)), powuu(s2, j));
+    S = odd(j) ? gsub(S, B) : gadd(S, B);
+  }
+  return S;
+}
+
+/* sum |s|<=M^(1/2) polf(M,s,ell) a((M-s^2)/4) */
+static GEN
+bigsumF(GEN A, long M, long k, long ell)
 {
   pari_sp av = avma;
   GEN S = gen_0, gM = stoi(M), gM2 = stoi(M >> 2);
   long M2 = M >> 2;
-  long s, lim = odd(M) ? (itos(sqrtint(gM)) + 1) >> 1 : itos(sqrtint(M2));
+  long s, lim = odd(M) ? (itos(sqrtint(gM)) + 1) >> 1 : itos(sqrtint(gM2));
   if(!odd(M))
   {
-    for(s = 1; s <= lim; s++) S = gadd(S, gel(A, 1 + M2 - s*s));
-    return gadd(gel(A, 1 + M2), gmul2n(S, 1));
+    for(s = 1; s <= lim; s++)
+      S = gadd(S, gmul(polf(k, M, 2*s, ell), gel(A, 1 + M2 - s*s)));
+    return gadd(gmul(polf(k, M, 0, ell), gel(A, 1 + M2)), gmul2n(S, 1));
   }
-  for(s = 1; s <= lim; s++) S = gadd(S, gel(A, 1 + M2 - s*(s-1)));
+  for(s = 1; s <= lim; s++)
+    S = gadd(S, gmul(polf(k, M, 2*s - 1, ell), gel(A, 1 + M2 - s*(s-1))));
   return gc_GEN(av, gmul2n(S, 1));
 }
 
 static GEN
-RgV_doinaganuma(GEN A, long sb, long D, long k, GEN CHI)
-{}
+RgV_doinaganuma(GEN A, long sb, long D, long k, GEN CHI, long ell)
+{
+  GEN CHID = get_mfchar(stoi(D)), CHIN = mfcharmul(CHI, CHID);
+  GEN CHINSH = mkvec2(gel(CHIN, 1), gel(CHIN, 2));
+  GEN V = cgetg(sb + 1, t_VEC), a0 = gel(A, 1);
+  long LD = MEDDEFAULTPREC, cond = mfcharconductor(CHIN), n;
+  gel(V, 1) = gequal0(a0) ? gen_0 : gmul2n(lfun(CHINSH, stoi(1 - k), LD), -1);
+  for (n = 1; n <= sb; n++)
+  {
+    GEN L = divisorsu(n), S = gen_0;
+    long i;
+    for (i = 1; i < lg(L); i++)
+    {
+      long d = L[i];
+      if (cgcd(d, cond)==1)
+      {
+        GEN co = gmul(mfchareval(CHIN, d), powuu(d, k - 1 + 2*ell));
+        S = gadd(S, gmul(co, bigsumF(A, (n/d)*(n/d)*labs(D), k, ell)));
+      }
+    }
+    gel(V, n + 1) = S;
+  }
+  return V;
+}
   
 GEN
-mfdoinaganuma(GEN mf, GEN F, long D)
+mfdoinaganuma(GEN mf, GEN F, long D, long ell)
 {
   pari_sp av = avma;
-  GEN gD = stoi(D), mf, CHI, G;
+  GEN gD = stoi(D), CHI, G;
   long k, pk, N, space, sb;
   if (!checkmf_i(F)) pari_err_TYPE("mfdoinaganuma [incorrect form]", F);
   mf = checkMF(mf);
@@ -13348,9 +13391,10 @@ mfdoinaganuma(GEN mf, GEN F, long D)
   if (!isfundamental(gD) || gsigne(gD) != pk || cgcd(N, D) != 1)
     pari_err_TYPE("mfdoinaganuma [incorrect D]", gD);
   CHI = mf_get_CHI(F);
-  space = mfiscuspidal(mf, F) ? mf_CUSP : mf_FULL;
-  mf = mfinit_Nkchi(N, 2*k, mfcharmul(CHI, CHI), space, 0);
-  sb = mfsturm(mf);
-  G = RgV_doinaganuma(mfcoefs_i(F, ((sb*sb*labs(D)) >> 2) + 1, 1), sb, D, k, CHI);
+  if (ell < 0) pari_err_TYPE("mfdoinaganuma [incorrect ell]", stoi(ell));
+  space = ell || mfiscuspidal(mf, F) ? mf_CUSP : mf_FULL;
+  mf = mfinit_Nkchi(N, 2*k + 4*ell, mfcharmul(CHI, CHI), space, 0);
+  sb = mfsturm(mf) + 1;
+  G = RgV_doinaganuma(mfcoefs_i(F, ((sb*sb*labs(D)) >> 2) + 1, 1), sb, D, k, CHI, ell);
   return gc_upto(av, mflinear(MF_get_basis(mf), mftobasis_i(mf, G)));
 }
