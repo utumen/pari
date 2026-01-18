@@ -9,4 +9,29 @@ Help: mfeisennf(P,k): P being a totally real irreducible polynomial
 Doc: $P$ being a totally real irreducible polynomial
  of degree $d$ and $k$ an even integer, create the modular form of level 1 and
  weight $dk$ restriction to the diagonal of the Hecke-Eisenstein series
- of weight $k$ for the number field defined by $P$.
+ of weight $k$ for the number field defined by $P$. When $P$ is of degree $2$
+ defining a real quadratic field of discriminant $D$, use
+ \kbd{mfeisenquad(D,k)} which is slightly faster.
+ \bprog
+ ? P = nflist("S3",,0)[1]
+ % = x^3 - x^2 - 5*x - 1
+ ? F = mfeisennf(P, 2); V = mfcoefs(F, 6)
+ % = [-5/24, 105, 3465, 25620, 110985, 328230, 845460]
+ ? V/mfcoef(F, 1) == mfcoefs(mfeisenstein(6), 6)
+ % = 1
+ ? P = polsubcyclo(43, 7)
+ % = x^7 + x^6 - 18*x^5 - 35*x^4 + 38*x^3 + 104*x^2 + 7*x - 49
+ ? F = mfeisennf(P, 2);
+ cpu time = 427 ms, real time = 438 ms.
+ ? mfcoefs(F,6)/mfcoef(F,1) == mfcoefs(mfeisenstein(13), 6)
+ % = 1
+ @eprog\noindent
+ The formula used, due to Siegel is as follows. Let $K$ be the number field
+ defined by $P$ of degree $d$, and $\delta$ the different of $K$. For any
+ ideal $I$ and integers $r$ and $n\ge1$, define
+ $$\sigma_{K,r}(I)=\sum_{J\mid I}N(J)^r\text{\quad and\quad}
+ S_{K,k}(n)=\sum_{\nu\gg0,\ \nu\in\delta^{-1},\ Tr(\nu)=n}\sigma_{K,k-1}(\nu\delta)$$
+  The series which is computed is
+ $$G_{K,k}(\tau)=\dfrac{\zeta_K(1-k)}{2^d}+\sum_{n\ge1}S_{K,k}(n)q^n$$
+ and we have $G_{K,k}\in M_{dk}(\Gamma)$.
+ 

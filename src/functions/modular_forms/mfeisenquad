@@ -11,6 +11,30 @@ Help: mfeisenquad(D,k,{DP=1},{N=1}): D being a positive fundamental
 Doc: $D$ being a positive fundamental discriminant and $k$ an even integer,
  create the modular form of level 1 and weight $2k$ restriction
  to the diagonal of the Hecke-Eisenstein series of weight $k$ and discriminant
- $D$. If $DP$ is a fundamental discriminant, twist by $DP$, and
+ $D$. If $DP$ is a fundamental discriminant, twist by $DP$, in which case
+ $k$ can be odd and the sign of $DP$ must be equal to $(-1)^k$, and
  if $N>1$, use the denominator $4N$ instead of $4$, the form being now of
- level $N\cdot|DP|$.
+ level $N\cdot|DP|$. We must have $DP$ coprime to $ND$.
+
+ For $DP=N=1$ this is identical but slightly faster than
+ \kbd{mfeisennf(P,k)} with $P=x^2-D$, but the point of this function is the
+ possibility to twist, allowing in particular the use of odd values of $k$.
+ \bprog
+ ? F = mfeisenquad(10^6+1,2); V = mfcoefs(F,4)
+ % = [3944312/3, 315544960, 2839904640, 8835258880, 23034782080]
+ ? V/V[1]
+ % = [1, 240, 2160, 6720, 17520]
+ ? F = mfeisenquad(5, 3, -7); mfparams(F)
+ % = [7, 6, 1, y, t - 1]
+ ? mfcoefs(F, 6)
+ % = [432/7, 2, 12, 360, -304, 492, 2640]
+ @eprog
+ The formula which is used is as follows. For any integers $r$, $M$, and $m$
+ define ($DP$ and $N$ being implicit)
+ $$\sigma_r(m)=\sum_{d\mid m}\left(DP\over m\right)d^r\text{\quad and\quad} S_{k,D}(M)=\sum_{s\in{\Bbb Z},\ |s|<M^{1/2}}\sigma_{k-1}\left({M-s^2}\over{4N}\right)$$
+ Define finally
+ $$c_{k,D}(0)={L(DP,1-k)L(D\cdot DP,1-k)\over 4}\prod_{p\mid N, prime}\left(1-\left({D\cdot DP\over p}\right)p^{k-1}\right)$$
+ and for $n\ge1$
+ $$c_{k,D}(n)=\sum_{d|n,\ gcd(d,N)=1}\left({D\cdot DP\over d}\right)d^{k-1}S_{k,D}((n/d)^2D)$$
+ The series which is computed is $\sum_{n\ge0}c_{k,D}(n)q^n$, which
+ belongs to $M_{2k}(\Gamma_0(DP\cdot N))$.

@@ -3737,7 +3737,6 @@ mfshimura_space_cusp(GEN mf)
   return 1;
 }
 
-/* t is a positive squarefree integer. */
 GEN
 mfshimura(GEN mf, GEN F, long t)
 {

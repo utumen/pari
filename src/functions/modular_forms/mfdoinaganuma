@@ -13,3 +13,27 @@ Doc: $F$ being a modular form of integral weight $k$ and $D$ a fundamental
  Doi--Naganuma lift of $F$, giving a modular form of weight $2k$ and
  character $\chi^2$. If $ell>0$, give the $ell$-th coefficient in
  the expansion of the lift around the diagonal, of weight $2k+4ell$.
+ \bprog
+ ? F = mfEk(4); mf = mfinit([1,4]);
+ ? G0 = mfdoinaganuma(mf, F, 5); mfcoefs(G0,5)
+ % = [1, 480, 61920, 1050240, 7926240, 37500480]
+ ? G1 = mfdoinaganuma(mf, F, 5, 1); mfcoefs(G1, 5)/mfcoef(G1, 1)
+ % = [0, 1, -24, 252, -1472, 4830]
+ ? mf = mfinit([4, 3, -4]); F = mfbasis(mf)[1];
+ ? G = mfdoinaganuma(mf, F, -3); mfcoefs(G, 8)
+ % = [0, 0, 16, 96, 512, 1152, 3904, 6336, 16384]
+ @eprog\noindent
+ The formula which is used is as follows. Assume that
+ $F=\sum_{n\ge0}a(n)q^n\in M_k(\Gamma_0(N),\chi)$. Define the polynomials
+ $P_{\ell}(n,s)$ by
+ $$P_{\ell}(n,s)=\sum_{j=0}^{\ell}(-1)^j\binom{\ell+k-1}{j}\binom{\ell-1/2}{\ell-j}(n-s^2)^{\ell-j}s^{2j}\;.$$
+ Set
+ $$c_{D,\ell}(0)=\delta_{\ell,0}a(0){L(\chi_D\cdot\chi,1-k)\over 2}$$
+ where $\chi_D$ is the quadratic character defined by $D$ and
+ $\delta_{\ell,0}$ is the Kronecker $\delta$-symbol. For any integer $M$ set
+ $$S_{k,\ell}(M)=\sum_{|s|<M^{1/2},\ s\equiv M\pmod2}P_{\ell}(M,s)a\left({M-s^2\over 4}\right)$$
+ and for $n\ge1$
+ $$c_{D,\ell}(n)=\sum_{d\mid n}\left({D\over d}\right)\chi(d)d^{k+2\ell-1}S_{k,\ell}((n/d)^2|D|)$$
+ The series which is computed is $\sum_{n\ge0}c_{D,\ell}(n)q^n$, which
+ belongs to $M_{2k+4\ell}(\Gamma_0(N),\chi^2)$, and is a cusp form if either
+ $F$ is a cusp form, or if $\ell>0$.

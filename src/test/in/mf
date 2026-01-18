@@ -1,4 +1,4 @@
-default(parisize,"64M"); \\ overflows 62M
+default(parisize,"72M"); \\ overflows 64M
 getcache()
 Z4=znstar(4,1);
 Z5=znstar(5,1);
@@ -873,3 +873,19 @@ exponent(F(oo,0)+F(0,a)-F(oo,a))<-128
 p = mfpetersson(mfsymbol(D), mfsymbol(mflinear([D,mfEk(12)] ,[1,2])));
 real(p)
 exponent(imag(p)) < -128
+
+F=mfeisenquad(10^6+1,2);V=mfcoefs(F,4)
+F=mfeisenquad(5,3,-7);mfparams(F)
+mfcoefs(F,6)
+P=x^3-x^2-5*x-1;
+F=mfeisennf(P,2);V=mfcoefs(F,6)
+V/mfcoef(F,1)==mfcoefs(mfeisenstein(6),6)
+P=polsubcyclo(43,7);
+F=mfeisennf(P,2);
+mfcoefs(F,6)/mfcoef(F,1)==mfcoefs(mfeisenstein(14),6)
+F=mfEk(4);mf=mfinit([1,4]);
+G0=mfdoinaganuma(mf,F,5);mfcoefs(G0,5)
+G1=mfdoinaganuma(mf,F,5,1);mfcoefs(G1,5)/mfcoef(G1,1)
+mf=mfinit([4,3,-4]);F=mfbasis(mf)[1];
+G=mfdoinaganuma(mf,F,-3);mfcoefs(G,8)
+
