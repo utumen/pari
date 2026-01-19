@@ -959,6 +959,8 @@ pari_var_create(entree *ep)
   GEN p = (GEN)initial_value(ep);
   long v;
   if (*p) return varn(p);
+  if (mt_is_thread())
+    pari_err(e_MISC,"mt: attempt to create new variable '%s'",ep->name);
   if (nvar == max_avail) pari_err(e_MISC,"no more variables available");
   v = nvar++;
   /* set p = pol_x(v) */
