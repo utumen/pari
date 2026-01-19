@@ -223,3 +223,9 @@ Variant: Also available are
  \item \tet{nf_ORIG}: also return the change of variable,
 
  \item \tet{nf_NOLLL}: do not LLL-reduce the maximal order $\Z$-basis.
+
+Function: _nf_multable_worker
+Section: programming/internals
+C-Name: nf_multable_worker
+Prototype: GGGGG
+Help: worker for nfinit (multiplication table)

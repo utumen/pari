@@ -1572,31 +1572,53 @@ get_bas_den(GEN bas)
   return mkvec2(dbas, den);
 }
 
+GEN
+nf_multable_worker(GEN ij, GEN w, GEN invbas, GEN den, GEN T)
+{
+  pari_sp av = avma;
+  long i = ij[1], j = ij[2];
+  GEN z = (i == j)? ZXQ_sqr(gel(w,i), T): ZXQ_mul(gel(w,i),gel(w,j), T);
+  z = ZM_ZX_mul(invbas, z); /* integral column */
+  if (!isintzero(den))
+  {
+    GEN d = mul_denom(gel(den,i), gel(den,j));
+    if (d) z = ZC_Z_divexact(z, d);
+  }
+  return gc_upto(av,z);
+}
+
 /* return multiplication table for S->basis */
 static GEN
 nf_multable(nfmaxord_t *S, GEN invbas)
 {
-  GEN T = S->T, w = gel(S->basden,1), den = gel(S->basden,2);
-  long i,j, n = degpol(T);
+  pari_timer ti;
+  struct pari_mt pt;
+  GEN T = S->T, den = gel(S->basden,2);
+  long n = degpol(T), l = n*(n-1)>>1, k, pending = 0;
+  GEN worker = snm_closure(is_entry("_nf_multable_worker"),
+                       mkvec4(gel(S->basden,1), invbas, den?den:gen_0, T));
+  GEN W = mkvec(mkvecsmall2(1,n)), w = gel(W,1);
   GEN mul = cgetg(n*n+1,t_MAT);
-
+  if (DEBUGLEVEL>=3) timer_start(&ti);
   /* i = 1 split for efficiency, assume w[1] = 1 */
-  for (j=1; j<=n; j++)
-    gel(mul,j) = gel(mul,1+(j-1)*n) = col_ei(n, j);
-  for (i=2; i<=n; i++)
-    for (j=i; j<=n; j++)
+  for (k=1; k<=n; k++)
+    gel(mul,k) = gel(mul,1+(k-1)*n) = col_ei(n, k);
+  mt_queue_start_lim(&pt, worker, l);
+  for (k = 1; k <= l || pending; k++)
+  {
+    long workid;
+    GEN done;
+    if (k <= l && w[2]++ == n) w[2] = ++w[1];
+    mt_queue_submit(&pt, w[1]*n+w[2]-1, k<=l? W: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
     {
-      pari_sp av = avma;
-      GEN z = (i == j)? ZXQ_sqr(gel(w,i), T): ZXQ_mul(gel(w,i),gel(w,j), T);
-      z = ZM_ZX_mul(invbas, z); /* integral column */
-      if (den)
-      {
-        GEN d = mul_denom(gel(den,i), gel(den,j));
-        if (d) z = ZC_Z_divexact(z, d);
-      }
-      gel(mul,j+(i-1)*n) = gel(mul,i+(j-1)*n) = gc_upto(av,z);
+      long i = workid/n, j = (workid%n)+1;
+      gel(mul,j+(i-1)*n) = gel(mul,i+(j-1)*n) = done;
     }
-  return mul;
+  }
+  if (DEBUGLEVEL>=3) timer_printf(&ti,"nf_multable");
+  mt_queue_end(&pt); return mul;
 }
 
 /* as get_Tr, mul_table not precomputed */
