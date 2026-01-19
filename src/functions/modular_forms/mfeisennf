@@ -34,4 +34,3 @@ Doc: $P$ being a totally real irreducible polynomial
   The series which is computed is
  $$G_{K,k}(\tau)=\dfrac{\zeta_K(1-k)}{2^d}+\sum_{n\ge1}S_{K,k}(n)q^n$$
  and we have $G_{K,k}\in M_{dk}(\Gamma)$.
- 

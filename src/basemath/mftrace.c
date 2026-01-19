@@ -9547,7 +9547,7 @@ bigsumkpsi(GEN M, ulong k, long Dp, long N)
     S = addii(S, sumdivkpsi(gsub(M2, muluu(s, s - 1)), k - 1, Dp, N));
   return gc_GEN(av, shifti(S, 1));
 }
-    
+
 static GEN
 c_Ek(long n, long d, GEN F)
 {
@@ -13183,10 +13183,11 @@ nfsigma(GEN nf, GEN id, long k)
 static GEN
 sigsum(GEN ALL, long n, long k)
 {
+  pari_sp av2;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
   GEN cod = gel(ALL, 2), VTT = gel(ALL, 3);
   GEN vlimmin = gel(ALL, 4), vlimmax = gel(ALL, 5);
-  GEN bar = gel(ALL, 6), gn = stoi(n), eps = powis(gen_2, -50);
+  GEN bar = gel(ALL, 6), gn = stoi(n);
   GEN vfor, v, S = gen_0;
   forvec_t iter;
   long d = itos(gel(matsize(VTT), 1)), j;
@@ -13199,39 +13200,60 @@ sigsum(GEN ALL, long n, long k)
     gel(vfor, j) = lims;
   }
   forvec_init(&iter, vfor, 0);
+  av2 = avma;
   while ((v = forvec_next(&iter)))
   {
-    GEN nv = gconcat(gn, v);
-    if (gcmp(vecmin(gmul(bar, nv)), eps) > 0)
+    GEN nv = shallowconcat(gn, v), M = vecmin(gmul(bar, nv));
+    if (gsigne(M) > 0 || gexpo(M) < -50)
     {
       GEN nu = gmul(cod, nv);
       S = gadd(S, nfsigma(nf, idealmul(nf, nu, di), k - 1));
     }
+    if (gc_needed(av2, 1)) S = gc_GEN(av2, S);
   }
   return S;
 }
 
 /* zeta_K(1 - k) as exact rational. Export ? */
+
+static GEN
+siegelcoef(long k)
+{
+  long r = (k%12) == 2 ? k/12 : 1 + k/12, m = 12*r - k + 2;
+  GEN D = gtoser(mfcoefs_i(mfDelta(), r + 1, 1), 0, 0);
+  GEN E = m ? gtoser(mfcoefs_i(mfEk(m), r + 1, 1), 0, 0) : gen_1;
+  return gdiv(E, gpowgs(D, r));
+}
+
+GEN
+zetakdenom(long d, long k)
+{
+  pari_sp av = avma;
+  GEN C = siegelcoef(d*k);
+  return gc_GEN(av, denom(content(gdiv(C, polcoef(C, 0, -1)))));
+}
+
 GEN
 zetak(GEN P, long k)
 {
   pari_sp av = avma;
-  GEN R, B = gdivgs(bernfrac(k), k), D = nfdisc(P);
   long d = poldegree(P, -1), prec, e;
+  GEN R, DEN = zetakdenom(d, k), D = nfdisc(P);
   double p = (d - 1)*((k - 1/2)*log(k) - k + 0.919);
   p += (k - 1/2)*(rtodbl(glog(D, MEDDEFAULTPREC)) - (d - 1)*1.837);
-  prec = (long)(p/LOG2) + 64;
-  R = grndtoi(gdiv(lfun(P, stoi(1 - k), prec), B), &e);
-  if (e > -16) pari_err(e_MISC, "incorrect rounding in zetak");
-  return gc_upto(av, gmul(B, R));
+  prec = maxss(64, (long)(p/LOG2) + gexpo(DEN) + 32);
+  R = grndtoi(gmul(lfun(P, stoi(1 - k), prec), DEN), &e);
+  if (e > -16)
+    pari_err(e_MISC, "incorrect rounding in zetak, please report");
+  return gc_upto(av, gdiv(R, DEN));
 }
 
 static GEN
-RgV_eisennf(GEN P, long k, long N)
+RgV_eisennf(GEN P, long k, long N, long noconst)
 {
   long prec = 128, d = poldegree(P, -1), n;
   GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC);
-  gel(V, 1) = gmul2n(zetak(P, k), -d);
+  gel(V, 1) = noconst ? gen_0 : gmul2n(zetak(P, k), -d);
   for (n = 1; n <= N; n++) gel(V, n + 1) = sigsum(ALL, n, k);
   return V;
 }
@@ -13248,7 +13270,7 @@ mfeisennf_i(GEN P, long k, long check)
   if (!k) return mf1();
   mf = mfinit_Nkchi(1, k*poldegree(P, -1), mfchartrivial(), 4, 0);
   if (check < 0) check = 0;
-  G = RgV_eisennf(P, k, mfsturm(mf) + 1 + check);
+  G = RgV_eisennf(P, k, mfsturm(mf) + 1 + check, 0);
   res = mftobasis_i(mf, G);
   RES = mflinear(MF_get_basis(mf), res);
   return check ? mkvec4(mf, RES, G, res) : RES;
@@ -13273,15 +13295,6 @@ mfeisennfcheck(GEN P, long k, long check)
 }
 
 static GEN
-siegelcoef(long k)
-{
-  long r = (k%12) == 2 ? k/12 : 1 + k/12, m = 12*r - k + 2;
-  GEN D = gtoser(mfcoefs_i(mfDelta(), r + 1, 1), 0, 0);
-  GEN E = m ? gtoser(mfcoefs_i(mfEk(m), r + 1, 1), 0, 0) : gen_1;
-  return gdiv(E, gpowgs(D, r));
-}
-
-static GEN
 RgV_eisenquad(GEN Dk, long n)
 {
   GEN V = cgetg(n + 2, t_VEC), D = gel(Dk, 1);
@@ -13298,7 +13311,7 @@ RgV_eisenquad(GEN Dk, long n)
       long p = LP[j];
       tmp = gmul(tmp, gsubsg(1, gmulsg(kroiu(DNEW, p), powuu(p, k - 1))));
     }
-  } 
+  }
   gel (V, 1) = tmp;
   for (M = 1; M <= n; M++)
   {
@@ -13424,7 +13437,7 @@ RgV_doinaganuma(GEN A, long sb, long D, long k, GEN CHI, long ell)
   }
   return V;
 }
-  
+
 static GEN
 mfdoinaganuma_i(GEN mf, GEN F, long D, long ell, long check)
 {

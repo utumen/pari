@@ -1,4 +1,4 @@
-  ***   Warning: new stack size = 72000000 (68.665 Mbytes).
+  ***   Warning: new stack size = 64000000 (61.035 Mbytes).
 
 [  "Factors" 0 0 0 0]
 
@@ -1685,4 +1685,4 @@ Mod(1/24, t^2 + t + 1)
 [1, 480, 61920, 1050240, 7926240, 37500480]
 [0, 1, -24, 252, -1472, 4830]
 [0, 0, 16, 96, 512, 1152, 3904, 6336, 16384]
-Total time spent: 12671
+Total time spent: 12575

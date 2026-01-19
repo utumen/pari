@@ -1,4 +1,4 @@
-default(parisize,"72M"); \\ overflows 64M
+default(parisize,"64M"); \\ overflows 62M
 getcache()
 Z4=znstar(4,1);
 Z5=znstar(5,1);
