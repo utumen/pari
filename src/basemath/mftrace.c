@@ -13271,7 +13271,16 @@ mfeisennfcheck(GEN P, long k, long check)
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
-  
+
+static GEN
+siegelcoef(long k)
+{
+  long r = (k%12) == 2 ? k/12 : 1 + k/12, m = 12*r - k + 2;
+  GEN D = gtoser(mfcoefs_i(mfDelta(), r + 1, 1), 0, 0);
+  GEN E = m ? gtoser(mfcoefs_i(mfEk(m), r + 1, 1), 0, 0) : gen_1;
+  return gdiv(E, gpowgs(D, r));
+}
+
 static GEN
 RgV_eisenquad(GEN Dk, long n)
 {
