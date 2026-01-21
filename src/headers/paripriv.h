@@ -82,15 +82,17 @@ GEN  direuler_bad(void *E, GEN (*eval)(void *, GEN, long), GEN a, GEN b, GEN c, 
 GEN  vecexpr0(GEN nmax, GEN code, GEN pred);
 GEN  vecexpr1(GEN nmax, GEN code, GEN pred);
 
-/* mt */
-void mt_sigint(void);
-void mt_err_recover(long er);
-void mt_break_recover(void);
-void mt_export_add(const char *str, GEN val);
-void mt_export_del(const char *str);
-void mt_init_stack(size_t s);
-int  mt_is_thread(void);
-void mt_thread_init(void);
+/* crt */
+GEN  gen_crt(const char *str, GEN worker, forprime_t *S, GEN dB, ulong bound, long mmin, GEN *pt_mod,
+             GEN crt(GEN, GEN, GEN*), GEN center(GEN, GEN, GEN));
+void gen_inccrt(const char *str, GEN worker, GEN dB, long n, long mmin,
+           forprime_t *S, GEN *pt_H, GEN *pt_mod, GEN crt(GEN, GEN, GEN*),
+           GEN center(GEN, GEN, GEN));
+void gen_inccrt_i(const char *str, GEN worker, GEN dB, long n, long mmin,
+           forprime_t *S, GEN *pH, GEN *pmod, GEN crt(GEN, GEN, GEN*),
+           GEN center(GEN, GEN, GEN));
+
+/* worker */
 
 GEN  ellapQ_zv_worker(GEN P, long CM, GEN e);
 GEN  eisker_worker(GEN Ei, GEN M, GEN D, GEN co, GEN CD);
@@ -101,7 +103,6 @@ GEN  polmodular_worker(GEN pt, ulong L, GEN hilb, GEN factu,
        GEN vne, GEN vinfo, long compute_derivs, GEN j_powers, GEN G_surface,
        GEN G_floor, GEN fdb);
 GEN  polclass_worker(GEN p, GEN G, GEN db);
-GEN  nf_L2_bound(GEN nf, GEN den, GEN *pL);
 GEN  nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
 GEN  nmV_chinese_center_tree_seq(GEN A, GEN P, GEN T, GEN R);
 GEN  nxMV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
@@ -138,14 +139,6 @@ GEN  primecertisvalid_ecpp_worker(GEN certi);
 GEN  lfuninit_worker(long r, GEN K, GEN L, GEN peh2d, GEN vroots, GEN dr, GEN di, GEN an, GEN bn);
 GEN  lfuninit_theta2_worker(long r, GEN L, GEN qk, GEN a, GEN di, GEN an, GEN bn);
 GEN  parapply_slice_worker(GEN worker, GEN D);
-GEN  gen_crt(const char *str, GEN worker, forprime_t *S, GEN dB, ulong bound, long mmin, GEN *pt_mod,
-             GEN crt(GEN, GEN, GEN*), GEN center(GEN, GEN, GEN));
-void gen_inccrt(const char *str, GEN worker, GEN dB, long n, long mmin,
-           forprime_t *S, GEN *pt_H, GEN *pt_mod, GEN crt(GEN, GEN, GEN*),
-           GEN center(GEN, GEN, GEN));
-void gen_inccrt_i(const char *str, GEN worker, GEN dB, long n, long mmin,
-           forprime_t *S, GEN *pH, GEN *pmod, GEN crt(GEN, GEN, GEN*),
-           GEN center(GEN, GEN, GEN));
 GEN  direllnf_worker(GEN P, ulong X, GEN E);
 GEN  dirartin_worker(GEN P, ulong X, GEN nf, GEN G, GEN V, GEN aut);
 GEN  direllsympow_worker(GEN P, ulong X, GEN E, ulong m);
@@ -813,6 +806,17 @@ GEN     mfrhopol(long n);
 GEN     mfrhopol_u_eval(GEN Q, ulong t2);
 GEN     mfrhopol_eval(GEN Q, GEN t2);
 
+/* mt.c */
+
+void mt_sigint(void);
+void mt_err_recover(long er);
+void mt_break_recover(void);
+void mt_export_add(const char *str, GEN val);
+void mt_export_del(const char *str);
+void mt_init_stack(size_t s);
+int  mt_is_thread(void);
+void mt_thread_init(void);
+
 /* nflist.c */
 
 GEN     veccond_to_A5(GEN L, long s);
@@ -868,6 +872,7 @@ ulong   ZX_ZXY_ResBound(GEN A, GEN B, GEN dB);
 GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
 GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
+GEN     nf_L2_bound(GEN nf, GEN den, GEN *pL);
 
 /* Qfb.c */
 
