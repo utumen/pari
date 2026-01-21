@@ -725,6 +725,7 @@ void    FleV_add_pre_inplace(GEN P, GEN Q, GEN a4, ulong p, ulong pi);
 void    FleV_dbl_pre_inplace(GEN P, GEN a4, ulong p, ulong pi);
 void    FleV_mulu_pre_inplace(GEN P, ulong n, GEN a4, ulong p, ulong pi);
 void    FleV_sub_pre_inplace(GEN P, GEN Q, GEN a4, ulong p, ulong pi);
+ulong   Flj_order_ufact(GEN P, ulong n, GEN F, ulong a4, ulong p, ulong pi);
 
 /* Flv.c */
 
@@ -812,6 +813,15 @@ GEN     mfrhopol(long n);
 GEN     mfrhopol_u_eval(GEN Q, ulong t2);
 GEN     mfrhopol_eval(GEN Q, GEN t2);
 
+/* nflist.c */
+
+GEN     veccond_to_A5(GEN L, long s);
+long    ceilsqrtdiv(GEN x, GEN y);
+
+/* nflistQT.c */
+
+GEN     nflistQT(long n, long k, long v);
+
 /* prime.c */
 
 long    BPSW_psp_nosmalldiv(GEN N);
@@ -849,14 +859,6 @@ ulong   modfn_root(ulong j, norm_eqn_t ne, long inv);
 long    modfn_unambiguous_root(ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb);
 GEN     qfb_nform(long D, long n);
 
-/* Qfb.c */
-
-GEN     qfb3_SL2_apply(GEN q, GEN M);
-
-/* Fle.c */
-
-ulong   Flj_order_ufact(GEN P, ulong n, GEN F, ulong a4, ulong p, ulong pi);
-
 /* polarit3.c */
 
 GEN     Flm_Frobenius_pow(GEN M, long d, GEN T, ulong p);
@@ -867,14 +869,9 @@ GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
 GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
 
-/* nflist.c */
+/* Qfb.c */
 
-GEN     veccond_to_A5(GEN L, long s);
-long    ceilsqrtdiv(GEN x, GEN y);
-
-/* nflistQT.c */
-
-GEN     nflistQT(long n, long k, long v);
+GEN     qfb3_SL2_apply(GEN q, GEN M);
 
 /* readline.c */
 
