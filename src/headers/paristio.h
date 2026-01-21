@@ -281,6 +281,7 @@ typedef struct
   GEN v;
   forvec_t forvec;
   struct parfor_iter iter;
+  int running;
 } parforvec_t;
 
 typedef struct PariOUT {

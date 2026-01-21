@@ -2162,18 +2162,19 @@ void
 parforvec_init(parforvec_t *T, GEN x, GEN code, long flag)
 {
   forvec_init(&T->forvec, x, flag);
-  T->v = mkvec(gen_0);
+  T->v = mkvec(gen_0); T->running = 1;
   parforiter_init(&T->iter, code);
 }
 
 GEN
 parforvec_next(parforvec_t *T)
 {
-  GEN v = gen_0;
-  while ((v = forvec_next(&T->forvec)) || T->iter.pending)
+  GEN v = NULL;
+  while ((T->running && (v = forvec_next(&T->forvec))) || T->iter.pending)
   {
     GEN done;
-    if (v) gel(T->v, 1) = v;
+    if (!v) T->running = 0;
+    else if (T->running) gel(T->v, 1) = v;
     done = parforiter_next(&T->iter, v ? T->v: NULL);
     if (done) return done;
   }
