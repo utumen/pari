@@ -100,9 +100,5 @@ Variant: Instead of the above hardcoded numerical flags, one should use an
  polynomial of \kbd{Mod(b, T)}. \kbd{Mod(a, P)} as in \tet{nf_ORIG}
  is obtained with \tet{modreverse}.
 
- \item \tet{nf_ADDZK}: if $r$ is the result produced with some of the above
- flags (of the form $P$ or $[P,c]$), return \kbd{[r,zk]}, where \kbd{zk} is a
- $\Z$-basis for the maximal order of $\Q[X]/(P)$.
-
  \item \tet{nf_ALL}: return a vector of results of the above form, for all
  polynomials of minimal $T_{2}$-norm.
