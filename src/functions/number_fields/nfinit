@@ -227,5 +227,5 @@ Variant: Also available are
 Function: _nf_multable_worker
 Section: programming/internals
 C-Name: nf_multable_worker
-Prototype: GGGGG
+Prototype: GGGG
 Help: worker for nfinit (multiplication table)

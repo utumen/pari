@@ -1573,17 +1573,12 @@ get_bas_den(GEN bas)
 }
 
 GEN
-nf_multable_worker(GEN ij, GEN w, GEN invbas, GEN den, GEN T)
+nf_multable_worker(GEN ij, GEN w, GEN invbas, GEN T)
 {
   pari_sp av = avma;
   long i = ij[1], j = ij[2];
   GEN z = (i == j)? ZXQ_sqr(gel(w,i), T): ZXQ_mul(gel(w,i),gel(w,j), T);
   z = ZM_ZX_mul(invbas, z); /* integral column */
-  if (!isintzero(den))
-  {
-    GEN d = mul_denom(gel(den,i), gel(den,j));
-    if (d) z = ZC_Z_divexact(z, d);
-  }
   return gc_upto(av,z);
 }
 
@@ -1596,7 +1591,7 @@ nf_multable(nfmaxord_t *S, GEN invbas)
   GEN T = S->T, den = gel(S->basden,2);
   long n = degpol(T), l = n*(n-1)>>1, k, pending = 0;
   GEN worker = snm_closure(is_entry("_nf_multable_worker"),
-                       mkvec4(gel(S->basden,1), invbas, den?den:gen_0, T));
+                       mkvec3(gel(S->basden,1), invbas, T));
   GEN W = mkvec(mkvecsmall2(1,n)), w = gel(W,1);
   GEN mul = cgetg(n*n+1,t_MAT);
   if (DEBUGLEVEL>=3) timer_start(&ti);
@@ -1606,6 +1601,7 @@ nf_multable(nfmaxord_t *S, GEN invbas)
   mt_queue_start_lim(&pt, worker, l);
   for (k = 1; k <= l || pending; k++)
   {
+    pari_sp av = avma;
     long workid;
     GEN done;
     if (k <= l && w[2]++ == n) w[2] = ++w[1];
@@ -1614,6 +1610,11 @@ nf_multable(nfmaxord_t *S, GEN invbas)
     if (done)
     {
       long i = workid/n, j = (workid%n)+1;
+      if (den)
+      {
+        GEN d = mul_denom(gel(den,i), gel(den,j));
+        if (d) done = gc_upto(av, ZC_Z_divexact(done, d));
+      }
       gel(mul,j+(i-1)*n) = gel(mul,i+(j-1)*n) = done;
     }
   }
