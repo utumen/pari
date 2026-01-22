@@ -4418,6 +4418,7 @@ long    moebius(GEN n);
 long    moebiusu(ulong n);
 long    moebiusu_fact(GEN f);
 GEN     nextprime(GEN n);
+GEN     nextprime0(GEN n, GEN q);
 GEN     precprime(GEN n);
 ulong   radicalu(ulong n);
 ulong   tridiv_bound(GEN n);

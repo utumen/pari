@@ -1,8 +1,10 @@
 Function: nextprime
 Section: number_theoretical
-C-Name: nextprime
-Prototype: G
-Help: nextprime(x): smallest pseudoprime >= x.
+C-Name: nextprime0
+Prototype: GDG
+Help: nextprime(x,{q}): smallest pseudoprime >= x.
+ If q is an integer, return the smallest pseudoprime p >= x such that p = 1 mod q;
+ if q is an intmod, return the smallest pseudoprime >= x in the given congruence class.
 Description:
  (gen):int        nextprime($1)
 Doc: finds the smallest pseudoprime (see
@@ -18,7 +20,21 @@ Doc: finds the smallest pseudoprime (see
  ? nextprime(-10)
  %3 = 2 \\ primes are positive
  @eprog\noindent
+
+ If the optional parameter $q$ is an integer, return a prime congruent to $1
+ \mod q$; if $q$ is an intmod, return a prime in the given congruence class.
+ If the class contains no prime in the given interval, the function will raise
+ an exception if the class is not invertible, else  run into an infinite loop
+
+ \bprog
+ ? nextprime(2,Mod(4,7))
+ %4 = 11
+ ? nextprime(90,25)
+ %5 = 101
+ @eprog\noindent
+
  Despite the name, please note that the function is not guaranteed to return
  a prime number, although no counter-example is known at present. The return
  value \emph{is} a guaranteed prime if $x \leq 2^{64}$. To rigorously prove
  that the result is prime in all cases, use \kbd{isprime}.
+Variant: Also available is \fun{GEN}{nextprime}{GEN N}.

@@ -27,6 +27,11 @@ nextprime(2^64-1)
 nextprime(2.5)
 precprime(2.5)
 
+nextprime(10,Mod(2,5))
+nextprime(2, 2)
+nextprime(3, 2)
+nextprime(-20, Mod(0,23))
+
 \\ #2584
 forprime(p=524288,1048576,1)
 forprime(p=1048607,1048617,1)
@@ -39,6 +44,8 @@ forprime(p=1099505335069-100000,1099505335069+10000,)
 primes([1,Pol(2)]);
 nextprime(x)
 precprime(x)
+
+nextprime(3, Mod(0,2))
 \\#2113 Cannot test: the test would not finish before end of universe.
 \\\p520
 \\primepi(Pi*10^100)

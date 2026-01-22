@@ -139,6 +139,48 @@ nextprime(GEN n)
   return gc_INT(av, n);
 }
 
+GEN
+nextprime0(GEN N, GEN q)
+{
+  pari_sp av = avma;
+  GEN C, D, r;
+  if (!q) return nextprime(N);
+  if (typ(N) != t_INT)
+  {
+    N = gceil(N);
+    if (typ(N) != t_INT) pari_err_TYPE("nextprime",N);
+  }
+  switch(typ(q))
+  {
+    case t_INT: C = gen_1; D = q; break;
+    case t_INTMOD: C = gel(q,2); D = gel(q,1); break;
+    default:
+      pari_err_TYPE("nextprime", q);
+      return NULL;/*LCOV_EXCL_LINE*/
+  }
+  if (signe(N)<0) N = modii(N,D);
+  r = modii(subii(C, N), D);
+  if (signe(r)) N = addii(N, r);
+  if (signe(N)==0) N = D;
+  if (!equali1(gcdii(C,D)))
+  {
+    if (isprime(N)) return gc_GEN(av, N);
+    pari_err_COPRIME("nextprime", C, D);
+  }
+  if (equaliu(N,2)) return gc_const(av, gen_2);
+  if (mpodd(D))
+  {
+    if (!mpodd(N)) N = addii(N, D);
+    D = shifti(D,1);
+  }
+  for (;;)
+  {
+    if (BPSW_psp(N)) return gc_INT(av, N);
+    N = addii(N, D);
+  }
+  return gc_NULL(av);
+}
+
 ulong
 uprecprime(ulong n)
 {
