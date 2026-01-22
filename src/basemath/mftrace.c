@@ -13214,6 +13214,60 @@ sigsum(GEN ALL, long n, long k)
   return S;
 }
 
+GEN
+anon1(GEN v, GEN ALL, GEN vfor, GEN gn, GEN gk)
+{
+  pari_sp av = avma;
+  long d = lg(v), j, k = itos(gk);
+  GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
+  GEN cod = gel(ALL, 2), bar = gel(ALL, 6);
+  GEN nv = gconcat(gn, v), y = gmul(bar, nv), stemp = gen_0;
+  GEN xdmin = gmael(vfor, d - 1, 1), xdmax = gmael(vfor, d - 1, 2);
+  GEN last = gel(bar, d), xd;
+  for (j = 1; j <= d; j++)
+  {
+    GEN lj = gel(last, j), qj = gneg(gdiv(gel(y, j), lj));
+    if (lj > 0) xdmin = gmax(xdmin, gaddgs(gfloor(qj), 1));
+    else xdmax = gmin(xdmax, gsubgs(gceil(qj), 1));
+  }
+  output(mkvec3(v,xdmin,xdmax));
+  for (xd = xdmin; gcmp(xd, xdmax) <= 0; xd = gaddgs(xd, 1))
+  {
+    gel(nv, d) = xd;
+    if (gsigne(vecmin(gadd(y, gmul(xd, last)))) > 0)
+      stemp = gadd(stemp, nfsigma(nf, idealmul(nf, gmul(cod, nv), di), k - 1));
+  }
+  return gc_upto(av, stemp);
+}
+      
+static GEN
+sigsumpar(GEN ALL, long n, long k)
+{
+  pari_sp av2;
+  GEN VTT = gel(ALL, 3), vlimmin = gel(ALL, 4), vlimmax = gel(ALL, 5);
+  GEN gn = stoi(n), gk = stoi(k), vfor, vforsh, v, S = gen_0;
+  parforvec_t iter;
+  long d = itos(gel(matsize(VTT), 1)), j;
+  vfor = cgetg(d, t_COL);
+  for (j = 1; j < d; j++)
+  {
+    GEN lims = cgetg(3, t_VEC);
+    gel(lims, 1) = gaddgs(gfloor(gmulsg(n, gel(vlimmin, j))), 1);
+    gel(lims, 2) = gsubgs(gceil(gmulsg(n, gel(vlimmax, j))), 1);
+    gel(vfor, j) = lims;
+  }
+  vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
+  if (d <= 2) return sigsum(ALL, n, k);
+  parforvec_init(&iter, vforsh, strtoclosure("anon1", 4, ALL, vfor, gn, gk), 0);
+  av2 = avma;
+  while ((v = parforvec_next(&iter)))
+  {
+    S = gadd(S, gel(v, 2));
+    if (gc_needed(av2, 1)) S = gc_GEN(av2, S);
+  }
+  return S;
+}
+
 /* zeta_K(1 - k) as exact rational. Export ? */
 
 static GEN
@@ -13230,7 +13284,7 @@ zetakdenom(long d, long k)
 {
   pari_sp av = avma;
   GEN C = siegelcoef(d*k);
-  return gc_GEN(av, denom(content(gdiv(C, polcoef(C, 0, -1)))));
+  return gc_GEN(av, denom(content(gmul2n(gdiv(C, polcoef(C, 0, -1)), d))));
 }
 
 GEN
@@ -13254,7 +13308,7 @@ RgV_eisennf(GEN P, long k, long N, long noconst)
   long prec = 128, d = poldegree(P, -1), n;
   GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC);
   gel(V, 1) = noconst ? gen_0 : gmul2n(zetak(P, k), -d);
-  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsum(ALL, n, k);
+  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsumpar(ALL, n, k);
   return V;
 }
 
