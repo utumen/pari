@@ -20,19 +20,17 @@ Doc: finds the smallest pseudoprime (see
  ? nextprime(-10)
  %3 = 2 \\ primes are positive
  @eprog\noindent
-
- If the optional parameter $q$ is an integer, return a prime congruent to $1
- \mod q$; if $q$ is an intmod, return a prime in the given congruence class.
- If the class contains no prime in the given interval, the function will raise
- an exception if the class is not invertible, else  run into an infinite loop
+ If the optional parameter $q$ is an integer, return the next prime congruent
+ to $1 \mod q$; if $q$ is an intmod, return the next prime in the given
+ congruence class. The function will raise
+ an exception if the class is not invertible.
 
  \bprog
- ? nextprime(2,Mod(4,7))
+ ? nextprime(2, Mod(4,7))
  %4 = 11
- ? nextprime(90,25)
+ ? nextprime(90, 25)
  %5 = 101
  @eprog\noindent
-
  Despite the name, please note that the function is not guaranteed to return
  a prime number, although no counter-example is known at present. The return
  value \emph{is} a guaranteed prime if $x \leq 2^{64}$. To rigorously prove
