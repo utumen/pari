@@ -13215,27 +13215,31 @@ sigsum(GEN ALL, long n, long k)
 }
 
 GEN
-anon1(GEN v, GEN ALL, GEN vfor, GEN gn, GEN gk)
+eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
 {
   pari_sp av = avma;
-  long d = lg(v), j, k = itos(gk);
+  long d = lg(v), j, k = itos(gk), len, ix;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
   GEN cod = gel(ALL, 2), bar = gel(ALL, 6);
   GEN nv = gconcat(gn, v), y = gmul(bar, nv), stemp = gen_0;
-  GEN xdmin = gmael(vfor, d - 1, 1), xdmax = gmael(vfor, d - 1, 2);
-  GEN last = gel(bar, d), xd;
+  GEN xdmin = gel(vford, 1), xdmax = gel(vford, 2);
+  GEN last = gel(bar, d);
   for (j = 1; j <= d; j++)
   {
     GEN lj = gel(last, j), qj = gneg(gdiv(gel(y, j), lj));
-    if (lj > 0) xdmin = gmax(xdmin, gaddgs(gfloor(qj), 1));
+    if (gsigne(lj) > 0) xdmin = gmax(xdmin, gaddgs(gfloor(qj), 1));
     else xdmax = gmin(xdmax, gsubgs(gceil(qj), 1));
   }
-  output(mkvec3(v,xdmin,xdmax));
-  for (xd = xdmin; gcmp(xd, xdmax) <= 0; xd = gaddgs(xd, 1))
+  len = itos(gsub(xdmax, xdmin));
+  if (len >= 0)
   {
-    gel(nv, d) = xd;
-    if (gsigne(vecmin(gadd(y, gmul(xd, last)))) > 0)
-      stemp = gadd(stemp, nfsigma(nf, idealmul(nf, gmul(cod, nv), di), k - 1));
+    GEN idinit, codd = gel(cod, d);
+    gel(nv, d) = xdmin; idinit = gmul(cod, nv);
+    for (ix = 0; ix <= len; ix++)
+    {
+      stemp = gadd(stemp, nfsigma(nf, idealmul(nf, idinit, di), k - 1));
+      if (ix < len) idinit = gadd(idinit, codd);
+    }
   }
   return gc_upto(av, stemp);
 }
@@ -13258,7 +13262,7 @@ sigsumpar(GEN ALL, long n, long k)
   }
   vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
   if (d <= 2) return sigsum(ALL, n, k);
-  parforvec_init(&iter, vforsh, strtoclosure("anon1", 4, ALL, vfor, gn, gk), 0);
+  parforvec_init(&iter, vforsh, strtoclosure("eisennf_worker", 4, ALL, gel(vfor, d - 1), gn, gk), 0);
   av2 = avma;
   while ((v = parforvec_next(&iter)))
   {
@@ -13287,7 +13291,7 @@ zetakdenom(long d, long k)
   return gc_GEN(av, denom(content(gmul2n(gdiv(C, polcoef(C, 0, -1)), d))));
 }
 
-GEN
+static GEN
 zetak(GEN P, long k)
 {
   pari_sp av = avma;
@@ -13322,8 +13326,8 @@ mfeisennf_i(GEN P, long k, long check)
   if (!gequal1(pollead(P, -1))) P = poltomonic(P, NULL);
   if (k < 0 || odd(k)) pari_err_TYPE("mfeisennf [incorrect k]", stoi(k));
   if (!k) return mf1();
+  if (check < 0) return zetak(P, k);
   mf = mfinit_Nkchi(1, k*poldegree(P, -1), mfchartrivial(), 4, 0);
-  if (check < 0) check = 0;
   G = RgV_eisennf(P, k, mfsturm(mf) + 1 + check, 0);
   res = mftobasis_i(mf, G);
   RES = mflinear(MF_get_basis(mf), res);
@@ -13331,10 +13335,10 @@ mfeisennf_i(GEN P, long k, long check)
 }
 
 GEN
-mfeisennf(GEN P, long k)
+mfeisennf(GEN P, long k, long flz)
 {
   pari_sp av = avma;
-  return gc_upto(av, mfeisennf_i(P, k, 0));
+  return gc_upto(av, mfeisennf_i(P, k, flz ? -1 : 0));
 }
 
 /* For debugging */

@@ -1,17 +1,22 @@
 Function: mfeisennf
 Section: modular_forms
 C-Name: mfeisennf
-Prototype: GL
-Help: mfeisennf(P,k): P being a totally real irreducible polynomial
+Prototype: GLD0,L,
+Help: mfeisennf(P,k,{flz=0}): P being a totally real irreducible polynomial
  of degree d and k an even integer, create the modular form of level 1 and
  weight dk restriction to the diagonal of the Hecke-Eisenstein series
- of weight k for the number field defined by P.
+ of weight k for the number field defined by P. If flz is set, return only
+ its constant term multiplied by 2 power d, i.e., zeta_K(1-k).
 Doc: $P$ being a totally real irreducible polynomial
  of degree $d$ and $k$ an even integer, create the modular form of level 1 and
  weight $dk$ restriction to the diagonal of the Hecke-Eisenstein series
  of weight $k$ for the number field defined by $P$. When $P$ is of degree $2$
  defining a real quadratic field of discriminant $D$, use
  \kbd{mfeisenquad(D,k)} which is slightly faster.
+
+ If \kbd{flz} is set, return only $2^d$ times its constant term, i.e.,
+ $\zeta_K(1-k)$, so this function can be used to compute $\zeta_K(1-k)$
+ exactly as a rational number.
  \bprog
  ? P = nflist("S3",,0)[1]
  % = x^3 - x^2 - 5*x - 1
@@ -22,9 +27,11 @@ Doc: $P$ being a totally real irreducible polynomial
  ? P = polsubcyclo(43, 7)
  % = x^7 + x^6 - 18*x^5 - 35*x^4 + 38*x^3 + 104*x^2 + 7*x - 49
  ? F = mfeisennf(P, 2);
- cpu time = 427 ms, real time = 438 ms.
- ? mfcoefs(F,6)/mfcoef(F,1) == mfcoefs(mfeisenstein(13), 6)
+ cpu time = 287 ms, real time = 45 ms.
+ ? mfcoefs(F,6)/mfcoef(F,1) == mfcoefs(mfeisenstein(14), 6)
  % = 1
+ ? mfeisennf(P, 4, 1)
+ % = 484651432267220886808/15
  @eprog\noindent
  The formula used, due to Siegel is as follows. Let $K$ be the number field
  defined by $P$ of degree $d$, and $\delta$ the different of $K$. For any
@@ -34,3 +41,10 @@ Doc: $P$ being a totally real irreducible polynomial
   The series which is computed is
  $$G_{K,k}(\tau)=\dfrac{\zeta_K(1-k)}{2^d}+\sum_{n\ge1}S_{K,k}(n)q^n$$
  and we have $G_{K,k}\in M_{dk}(\Gamma)$.
+
+Function: _eisennf_worker
+Section: programming/internals
+C-name: eisennf_worker
+Prototype: GGGGG
+Help: eisennf_worker(v,ALL,vfor,gn,gk): auxiliary.
+Doc: auxiliary
