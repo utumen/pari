@@ -13262,7 +13262,7 @@ sigsumpar(GEN ALL, long n, long k)
   }
   vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
   if (d <= 2) return sigsum(ALL, n, k);
-  parforvec_init(&iter, vforsh, strtoclosure("eisennf_worker", 4, ALL, gel(vfor, d - 1), gn, gk), 0);
+  parforvec_init(&iter, vforsh, strtoclosure("_eisennf_worker", 4, ALL, gel(vfor, d - 1), gn, gk), 0);
   av2 = avma;
   while ((v = parforvec_next(&iter)))
   {

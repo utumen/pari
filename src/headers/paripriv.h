@@ -157,7 +157,6 @@ GEN  lerch_worker(GEN t, GEN E);
 GEN  ramanujantau_worker(GEN gt, GEN p2_7, GEN p_9, GEN p);
 GEN  taugen_n_worker(GEN t, GEN pol, GEN p4);
 GEN  serh_worker(GEN gk, GEN V, GEN a, GEN ns, GEN gprec);
-GEN  eisennf_worker(GEN v, GEN ALL, GEN vfor, GEN gn, GEN gk);
 
 /* Relative number fields */
 enum { rnf_NFABS = 1, rnf_MAPS };
@@ -807,6 +806,7 @@ GEN     sertocol(GEN S);
 GEN     mfrhopol(long n);
 GEN     mfrhopol_u_eval(GEN Q, ulong t2);
 GEN     mfrhopol_eval(GEN Q, GEN t2);
+GEN     eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk);
 
 /* mt.c */
 
