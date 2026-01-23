@@ -158,6 +158,7 @@ nextprime0(GEN N, GEN q)
       pari_err_TYPE("nextprime", q);
       return NULL;/*LCOV_EXCL_LINE*/
   }
+  if (signe(D)==0) pari_err_INV("nextprime", D);
   if (signe(N)<0) N = modii(N,D);
   r = modii(subii(C, N), D);
   if (signe(r)) N = addii(N, r);
