@@ -44,7 +44,7 @@ Doc: $P$ being a totally real irreducible polynomial
 
 Function: _eisennf_worker
 Section: programming/internals
-C-name: eisennf_worker
+C-Name: eisennf_worker
 Prototype: GGGGG
 Help: eisennf_worker(v,ALL,vfor,gn,gk): auxiliary.
 Doc: auxiliary
