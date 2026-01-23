@@ -179,7 +179,6 @@ nextprime0(GEN N, GEN q)
     if (BPSW_psp(N)) return gc_INT(av, N);
     N = addii(N, D);
   }
-  return gc_NULL(av);
 }
 
 ulong
