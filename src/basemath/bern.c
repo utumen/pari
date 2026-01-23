@@ -380,15 +380,14 @@ primeisregular(ulong p)
 {
   pari_sp av = avma;
   GEN E, CS, C, S, T;
-  long i, n = p-2, m = (n>>1)+1;
+  long i, m = p>>1;
+
   if (p == 2) return 1;
-  if (p <= 1 || !uisprime(p))
-    pari_err_PRIME("primeisregular",utoi(p));
-  E = Flx_invLaplace(Flv_to_Flx(Fl_powers((p+1)>>1, n, p), 0), p);
-  CS = Flx_splitting(E, 2);
-  CS = gc_upto(av, CS);
-  C = gel(CS,1); S = gel(CS,2);
-  T = Flxn_div(C, S, m ,p); /* cotanh(t/2)  */
+  if (!uisprime(p)) pari_err_PRIME("primeisregular",utoi(p));
+  E = Flx_invLaplace(Flv_to_Flx(Fl_powers(m+1, p-2, p), 0), p);
+  CS = gc_upto(av, Flx_splitting(E, 2));
+  C = gel(CS,1);
+  S = gel(CS,2); T = Flxn_div(C, S, m ,p); /* cotanh(t/2)  */
   for (i = 2; i <= m; i++)
     if (uel(T,i)==0) return gc_long(av, 0);
   return gc_long(av, 1);
