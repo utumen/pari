@@ -375,19 +375,36 @@ eulerpol(long k, long v)
   return gc_upto(av, E);
 }
 
+/* Compute substpol(x*cotanh(x+O(x^p)),x^2,x) */
+static GEN
+cotanh_Flxn(ulong p)
+{
+  long i, j;
+  ulong t = p-1, m = (p+1)>>1;
+  GEN C = cgetg(m+1, t_VECSMALL);
+  GEN S = cgetg(m+1, t_VECSMALL);
+  C[1] = S[1] = 0;
+  C[2] = S[2] = 1;
+  for (i = p-1, j = m; j > 2; j--)
+  {
+    t = Fl_mul(t, i--, p);
+    uel(S,j) = t;
+    t = Fl_mul(t, i--, p);
+    uel(C,j) = t;
+  }
+  return Flxn_div(C, S, m-1 ,p);
+}
+
 long
 primeisregular(ulong p)
 {
   pari_sp av = avma;
-  GEN E, CS, C, S, T;
+  GEN T;
   long i, m = (p+1)>>1;
-
-  if (p == 2) return 1;
+  if (p == 2 || p==3) return 1;
   if (!uisprime(p)) pari_err_PRIME("primeisregular",utoi(p));
-  E = Flx_invLaplace(const_vecsmall(p,1), p);
-  CS = gc_upto(av, Flx_splitting(E, 2));
-  C = gel(CS,1);
-  S = gel(CS,2); T = Flxn_div(C, S, m ,p); /* t*cotanh(t)  */
+  T = cotanh_Flxn(p);
+  if (lg(T)-1 < m) return 0;
   for (i = 2; i <= m; i++)
     if (uel(T,i)==0) return gc_long(av, 0);
   return gc_long(av, 1);
