@@ -92,13 +92,14 @@ Variant: Instead of the above hardcoded numerical flags, one should use an
  \item \tet{nf_PARTIALFACT} (OBSOLETE): possibly use a suborder of the maximal
  order, \emph{without} attempting to certify the result.
 
- \item \tet{nf_ORIG}: return $[P, a]$, where \kbd{Mod(a, P)} is a root of $T$.
+ \item \tet{nf_ORIG}: return $[P, a]$, \kbd{a} is a root of $T$, given
+ as a \typ{POLMOD} modulo~\kbd{P}.
 
  \item \tet{nf_RAW}: return $[P, b]$, where \kbd{Mod(b, T)} is a root of $P$.
  The algebraic integer $b$ is the raw result produced by the small vectors
  enumeration in the maximal order; $P$ was computed as the characteristic
- polynomial of \kbd{Mod(b, T)}. \kbd{Mod(a, P)} as in \tet{nf_ORIG}
- is obtained with \tet{modreverse}.
+ polynomial of \kbd{Mod(b, T)}. The root \kbd{a} of $T$ as in \tet{nf_ORIG}
+ (a \typ{POLMOD} modulo $P$) is \kbd{modreverse(Mod(b, T))}.
 
  \item \tet{nf_ALL}: return a vector of results of the above form, for all
  polynomials of minimal $T_{2}$-norm.
