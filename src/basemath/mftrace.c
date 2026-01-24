@@ -7505,7 +7505,7 @@ mfiscuspidal(GEN mf, GEN F)
   if (typ(mf_get_gk(F)) == t_INT)
   {
     GEN v = mftobasis(mf,F,0), vE = vecslice(v, 1, lg(MF_get_E(mf))-1);
-    return gc_long(av, gequal0(vE));
+    return gc_long(av, lg(v) > 1 && gequal0(vE));
   }
   if (!gequal0(mfak_i(F, 0))) return 0;
   mf2 = obj_checkbuild(mf, MF_MF2INIT, &mf2init);
@@ -13204,11 +13204,8 @@ sigsum(GEN ALL, long n, long k)
   while ((v = forvec_next(&iter)))
   {
     GEN nv = shallowconcat(gn, v), M = vecmin(gmul(bar, nv));
-    if (gsigne(M) > 0 || gexpo(M) < -50)
-    {
-      GEN nu = gmul(cod, nv);
-      S = gadd(S, nfsigma(nf, idealmul(nf, nu, di), k - 1));
-    }
+    if (gsigne(M) > 0)
+      S = gadd(S, nfsigma(nf, idealmul(nf, gmul(cod, nv), di), k - 1));
     if (gc_needed(av2, 1)) S = gc_GEN(av2, S);
   }
   return S;
@@ -13252,6 +13249,7 @@ sigsumpar(GEN ALL, long n, long k)
   GEN gn = stoi(n), gk = stoi(k), vfor, vforsh, v, S = gen_0;
   parforvec_t iter;
   long d = itos(gel(matsize(VTT), 1)), j;
+  if (d <= 2) return sigsum(ALL, n, k);
   vfor = cgetg(d, t_COL);
   for (j = 1; j < d; j++)
   {
@@ -13261,7 +13259,6 @@ sigsumpar(GEN ALL, long n, long k)
     gel(vfor, j) = lims;
   }
   vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
-  if (d <= 2) return sigsum(ALL, n, k);
   parforvec_init(&iter, vforsh, strtoclosure("_eisennf_worker", 4, ALL, gel(vfor, d - 1), gn, gk), 0);
   av2 = avma;
   while ((v = parforvec_next(&iter)))
