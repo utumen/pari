@@ -13217,7 +13217,7 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
   pari_sp av = avma;
   long d = lg(v), j, k = itos(gk), len, ix;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
-  GEN cod = gel(ALL, 2), bar = gel(ALL, 6);
+  GEN cod = gel(ALL, 2),  codd = gel(cod, d), bar = gel(ALL, 6);
   GEN nv = gconcat(gn, v), y = gmul(bar, nv), stemp = gen_0;
   GEN xdmin = gel(vford, 1), xdmax = gel(vford, 2);
   GEN last = gel(bar, d);
@@ -13230,7 +13230,7 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
   len = itos(gsub(xdmax, xdmin));
   if (len >= 0)
   {
-    GEN idinit, codd = gel(cod, d);
+    GEN idinit;
     gel(nv, d) = xdmin; idinit = gmul(cod, nv);
     for (ix = 0; ix <= len; ix++)
     {
