@@ -3915,6 +3915,7 @@ long    numberofconjugates(GEN T, long pdepart);
 /* galois.c */
 
 GEN     polgalois(GEN x, long prec);
+GEN     polgalois0(GEN x, long galois_format, long prec);
 
 /* galpol.c */
 

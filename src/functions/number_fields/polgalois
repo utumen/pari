@@ -84,5 +84,5 @@ Doc: \idx{Galois} group of the nonconstant
  sensitive to the current precision. The precision is updated internally but,
  in very rare cases, a wrong result may be returned if the initial precision
  was not sufficient.
-Variant: To enable the new format in library mode,
- set the global variable \tet{new_galois_format} to $1$.
+Variant: \fun{GEN}{polgalois0}{GEN T, long ngf, long prec} where $ngf$ is either
+ $0$ for the traditional format and $1$ for the new Galois format.

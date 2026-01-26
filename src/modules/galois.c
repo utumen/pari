@@ -2454,11 +2454,11 @@ polgaloisnames(long a, long b)
 }
 
 static GEN
-galois_res(long d, long n, long s, long k)
+galois_res(long d, long n, long s, long k, long ngf)
 {
   GEN z = cgetg(5,t_VEC);
   long kk;
-  if (new_galois_format)
+  if (ngf)
     kk = k;
   else
     kk = (d == 6 && (k==6 || k==2))? 2: 1;
@@ -2470,7 +2470,7 @@ galois_res(long d, long n, long s, long k)
 }
 
 GEN
-polgalois(GEN x, long prec)
+polgalois0(GEN x, long ngf, long prec)
 {
   pari_sp av = avma, av1;
   long i,j,k,n,f,l,l2,e,e1,pr,ind;
@@ -2488,13 +2488,13 @@ polgalois(GEN x, long prec)
 
   if (n<4)
   {
-    if (n == 1) { set_avma(av); return galois_res(n,1, 1,1); }
-    if (n == 2) { set_avma(av); return galois_res(n,2,-1,1); }
+    if (n == 1) { set_avma(av); return galois_res(n,1, 1,1,ngf); }
+    if (n == 2) { set_avma(av); return galois_res(n,2,-1,1,ngf); }
     /* n = 3 */
     f = Z_issquare(ZX_disc(x));
     set_avma(av);
-    return f? galois_res(n,3,1,1):
-              galois_res(n,6,-1,2);
+    return f? galois_res(n,3,1,1,ngf):
+              galois_res(n,6,-1,2,ngf);
   }
   x1 = x = ZX_Q_normalize(x,NULL); av1=avma;
   if (n > 7) return galoisbig(x, prec);
@@ -2522,13 +2522,13 @@ polgalois(GEN x, long prec)
         switch(lg(p2)-1)
         {
           case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
-            return f? galois_res(n,12,1,4): galois_res(n,24,-1,5);
+            return f? galois_res(n,12,1,4,ngf): galois_res(n,24,-1,5,ngf);
 
-          case 2: set_avma(av); return galois_res(n,8,-1,3);
+          case 2: set_avma(av); return galois_res(n,8,-1,3,ngf);
 
           case 3: set_avma(av);
-            return (degpol(gel(p2,1))==2)? galois_res(n,4,1,2)
-                                         : galois_res(n,4,-1,1);
+            return (degpol(gel(p2,1))==2)? galois_res(n,4,1,2,ngf)
+                                         : galois_res(n,4,-1,1,ngf);
 
           default: pari_err_BUG("galois (bug1)");
         }
@@ -2565,9 +2565,9 @@ polgalois(GEN x, long prec)
           if (lg(p3)-1==1)
           {
             set_avma(av);
-            return f? galois_res(n,60,1,4): galois_res(n,120,-1,5);
+            return f? galois_res(n,60,1,4,ngf): galois_res(n,120,-1,5,ngf);
           }
-          if (!f) { set_avma(av); return galois_res(n,20,-1,3); }
+          if (!f) { set_avma(av); return galois_res(n,20,-1,3,ngf); }
 
           pr = - (prec >> 1);
           for (l=1; l<=6; l++)
@@ -2587,7 +2587,7 @@ polgalois(GEN x, long prec)
           {
             if (gequal0(p4)) goto tchi;
             f = Z_issquare(p4); set_avma(av);
-            return f? galois_res(n,5,1,1): galois_res(n,10,1,2);
+            return f? galois_res(n,5,1,1,ngf): galois_res(n,10,1,2,ngf);
           }
           prec = precdbl(prec);
         }
@@ -2640,9 +2640,9 @@ polgalois(GEN x, long prec)
                 f = Z_issquare(ZX_disc(x));
                 set_avma(av);
                 if (lg(p2)-1==1)
-                  return f? galois_res(n,360,1,15): galois_res(n,720,-1,16);
+                  return f? galois_res(n,360,1,15,ngf): galois_res(n,720,-1,16,ngf);
                 else
-                  return f? galois_res(n,36,1,10): galois_res(n,72,-1,13);
+                  return f? galois_res(n,36,1,10,ngf): galois_res(n,72,-1,13,ngf);
               }
               prec = precdbl(prec); break;
 
@@ -2651,17 +2651,17 @@ polgalois(GEN x, long prec)
               {
                 case 1: f = Z_issquare(ZX_disc(x));
                   set_avma(av);
-                  return f? galois_res(n,60,1,12): galois_res(n,120,-1,14);
+                  return f? galois_res(n,60,1,12,ngf): galois_res(n,120,-1,14,ngf);
                 case 2: f = Z_issquare(ZX_disc(x));
-                  if (f) { set_avma(av); return galois_res(n,24,1,7); }
+                  if (f) { set_avma(av); return galois_res(n,24,1,7,ngf); }
                   p3 = (degpol(gel(p2,1))==2)? gel(p2,2): gel(p2,1);
                   f = Z_issquare(ZX_disc(p3));
                   set_avma(av);
-                  return f? galois_res(n,24,-1,6): galois_res(n,48,-1,11);
+                  return f? galois_res(n,24,-1,6,ngf): galois_res(n,48,-1,11,ngf);
                 case 3: f = Z_issquare(ZX_disc(gel(p2,1)))
                          || Z_issquare(ZX_disc(gel(p2,2)));
                   set_avma(av);
-                  return f? galois_res(n,18,-1,5): galois_res(n,36,-1,9);
+                  return f? galois_res(n,18,-1,5,ngf): galois_res(n,36,-1,9,ngf);
               }
             case 3:
               for (l2=1; l2<=3; l2++)
@@ -2669,14 +2669,14 @@ polgalois(GEN x, long prec)
               if (degpol(p3) == 3)
               {
                 f = Z_issquare(ZX_disc(p3)); set_avma(av);
-                return f? galois_res(n,6,-1,1): galois_res(n,12,-1,3);
+                return f? galois_res(n,6,-1,1,ngf): galois_res(n,12,-1,3,ngf);
               }
               else
               {
                 f = Z_issquare(ZX_disc(x)); set_avma(av);
-                return f? galois_res(n,12,1,4): galois_res(n,24,-1,8);
+                return f? galois_res(n,12,1,4,ngf): galois_res(n,24,-1,8,ngf);
               }
-            case 4: set_avma(av); return galois_res(n,6,-1,2);
+            case 4: set_avma(av); return galois_res(n,6,-1,2,ngf);
             default: pari_err_BUG("galois (bug3)");
           }
         }
@@ -2700,15 +2700,21 @@ polgalois(GEN x, long prec)
         switch(lg(p2)-1)
         {
           case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
-            return f? galois_res(n,2520,1,6): galois_res(n,5040,-1,7);
+            return f? galois_res(n,2520,1,6,ngf): galois_res(n,5040,-1,7,ngf);
           case 2: f = degpol(gel(p2,1)); set_avma(av);
-            return (f==7 || f==28)? galois_res(n,168,1,5): galois_res(n,42,-1,4);
-          case 3: set_avma(av); return galois_res(n,21,1,3);
-          case 4: set_avma(av); return galois_res(n,14,-1,2);
-          case 5: set_avma(av); return galois_res(n,7,1,1);
+            return (f==7 || f==28)? galois_res(n,168,1,5,ngf): galois_res(n,42,-1,4,ngf);
+          case 3: set_avma(av); return galois_res(n,21,1,3,ngf);
+          case 4: set_avma(av); return galois_res(n,14,-1,2,ngf);
+          case 5: set_avma(av); return galois_res(n,7,1,1,ngf);
           default: pari_err_BUG("galois (bug2)");
         }
     }
     tchi: set_avma(av1); x = tschirnhaus(x1);
   }
+}
+
+GEN
+polgalois(GEN x, long prec)
+{
+  return polgalois0(x, new_galois_format, prec);
 }
