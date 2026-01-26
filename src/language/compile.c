@@ -658,6 +658,16 @@ static entree *
 getvar(long n)
 { return getentry(n); }
 
+static entree *
+getvarvec(long n)
+{
+  n = detag(n);
+  if (tree[n].f==Fentry) return getentry(n);
+  if (tree[n].f!=Fvec)
+    compile_varerr(tree[n].str);
+  return do_alias(fetch_entry_raw(tree[n].str, tree[n].len));
+}
+
 /* match Fentry that are not actually EpSTATIC functions called without parens*/
 static entree *
 getvardyn(long n)
@@ -1104,23 +1114,56 @@ compilefuncinline(long n, long c, long a, long flag, long isif, long lev, long *
   if (lev)
   {
     long i;
-    GEN varg=cgetg(lev+1,t_VECSMALL);
-    vep=cgetg(lev+1,t_VECSMALL);
-    for(i=0;i<lev;i++)
+    GEN varg = cgetg(lev+1,t_VECSMALL);
+    vep  = cgetg(lev+1,t_VECSMALL);
+    for (i = 1; i <= lev; i++)
     {
       entree *ve;
-      if (ev[i]<0)
+      long v = ev[i-1];
+      if (v < 0)
         compile_err("missing variable name", tree[a].str-1);
-      ve = getvar(ev[i]);
-      vep[i+1]=(long)ve;
-      varg[i+1]=ev[i];
+      ve = getvarvec(v);
+      vep[i] = (long)ve;
+      varg[i] = v;
       var_push(ve,Lmy);
     }
     checkdups(varg,vep);
     if (c=='J')
       op_push(OCgetargs,lev,n);
-    access_push(lg(vep)-1);
+    access_push(lev);
     frame_push(vep);
+    for (i = 1; i <= lev; i++)
+    {
+      long v = ev[i-1];
+      if (tree[v].f==Fvec)
+      {
+        GEN vpar = listtogen(tree[v].x,Fmatrixelts);
+        long k, l, lvv= lg(vpar), vlev = countmatrixelts(tree[v].x);
+        GEN vvep = cgetg(vlev+1,t_VECSMALL);
+        for (k = 1, l = 1; k < lvv; k++)
+          if (tree[vpar[k]].f!=Fnoarg)
+          {
+            entree *ve = getvar(vpar[k]);
+            vvep[l++]=(long)ve;
+            var_push(ve, Lmy);
+          }
+        access_push(vlev);
+        op_push(OCnewframe,vlev,v);
+        op_push(OCpushlex, i-lev-1-vlev, v);
+        if (vlev > 1) op_push(OCdup,vlev-1,v);
+        for (k = 1, l = 1; k < lvv; k++)
+        {
+          long va = vpar[k];
+          if (tree[va].f!=Fnoarg)
+          {
+            op_push(OCpushlong,k,va);
+            op_push(OCcompo1,Ggen,va);
+            op_push(OCstorelex, (l++)-vlev-1, va);
+          }
+        }
+        frame_push(vvep);
+      }
+    }
   }
   if (c=='J')
     return compilelambda(a,vep,nbmvar,&pos);
@@ -1620,7 +1663,6 @@ compilefunc(entree *ep, long n, int mode, long flag)
         case 'V':
           {
             long a = arg[j++];
-            (void)getvar(a);
             ev[lev++] = a;
             break;
           }
