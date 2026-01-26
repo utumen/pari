@@ -5,7 +5,8 @@ Prototype: GG
 Help: crvbranchesabove(C,P): Branches of C above P.
 Doc: Get all branches of $C$ above $P$, where $P$ can be
 
- \item a point, and we get the branches above this point;
+ \item a point on the singular model $f(x,y)=0$, and we get the branches
+ above this point;
 
  \item an irreducible \typ{POL} in $x$, where $x$ is the main variable of
  the equation of $C$, and we get the branches whose origin satisfies $P(x)=0$;

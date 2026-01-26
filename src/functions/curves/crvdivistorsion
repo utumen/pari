@@ -7,7 +7,7 @@ Help: crvdivistorsion(C,D): Checks whether the divisor D on C has finite order
 Doc: Let $C$ be a curve defined over $\Q$ or over a number field, and let $D$ be
  a divisor on $C$. Checks whether $D$ has finite order in ${\rm Pic}(C)$.
  If so, returns $[n,f]$, where the integer $n$ is the exact order of $D$ in
- ${\rm Pic(C)}$ and $f$ is a rational function on $C$ of divisor $(f)=nD$;
+ ${\rm Pic}(C)$ and $f$ is a rational function on $C$ of divisor $(f)=nD$;
  otherwise (and in particular, if $\deg D \neq 0$), returns $0$.
  \bprog
  ? C=crvinit(x^5+x*y-x^2*y^2+y^4,t,a);

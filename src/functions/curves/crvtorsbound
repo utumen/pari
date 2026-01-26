@@ -9,9 +9,10 @@ Doc: $C$ being a curve defined over $\Q$ or a number field,
  of the order of the torsion subgroup of ${\rm Pic}^0(C)$.
  The meaning of the other parameters is as follows:
 
- \item The bound $B$ is obtained by reducing mod increasing primes,
- and we stop as soon as the last \kbd{effort} primes have not yielded
- any refinement of $B$.
+ \item The bound $B$ is obtained by reducing mod increasing primes.
+ Once a bound $B<\infty$ has been found, we attempt to refine it
+ by trying more primes, and we stop as soon as the last consecutive
+ \kbd{effort} primes have not yielded any refinement of $B$.
 
  \item If $C$ is defined over a number field $K$ and \kbd{skipconjs}$=1$,
  we do not examine more than one prime of $K$ above each rational prime $p$

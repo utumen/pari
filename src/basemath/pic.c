@@ -3929,7 +3929,6 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, ulong d, GEN QqFrobMat, G
     Z1 = gen_indexsort_uniq(Z,(void*)&cmp_universal,&cmp_nodata);
     if(lg(Z1)<lg(Z))
     {
-      pari_printf("Mult root: %Ps\n",Z);
       set_avma(av1);
       Fi = gen_0;
     }

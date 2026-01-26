@@ -2,5 +2,6 @@ Function: crvh
 Section: curves
 C-Name: Crvh
 Prototype: GDG
-Help: crvh(C,{P}): Order of Pic^0(C) if C is defined over a finite field, or of Pic^0(C mod P) if P is provided.
+Help: crvh(C,{p}): Order of Pic^0(C) if C is defined over a finite field,
+ or of Pic^0(C mod p) if p is provided.
 Doc: TODO

@@ -2,5 +2,17 @@ Function: crvfndeg
 Section: curves
 C-Name: crvfndeg
 Prototype: uGG
-Help: crvfndeg(C,f): Degree of the rational function f on the curve C.
-Doc: Degree of the rational function $f$ on the curve $C$.
+Help: crvfndeg(C,f): Degree of f as a rational function on the curve C.
+Doc: Degree of $f$ as a rational function on the curve $C$.
+
+ \bprog
+ ? C = crvinit(y^2-x^3-x,t,a);
+ ? crvfndeg(C,x)
+ % = 2
+ ? crvfndeg(C,y)
+ % = 3
+ ? crvfndeg(C,y+x)
+ % = 3
+ ? crvfndeg(C,y/x)
+ % = 2
+ @eprog

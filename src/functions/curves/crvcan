@@ -4,7 +4,7 @@ C-Name: crvcan
 Prototype: GDG
 Help: crvcan(C,{Diffs}): Image of the projection of the canonical image of
  the curve C onto the projective plane spanned by Diffs.
-Doc: Let $C$ be a curge of genus $g \geq 3$, and let
+Doc: Let $C$ be a curve of genus $g \geq 3$, and let
  $\omega_1, \cdots, \omega_g$ be the basis of regular differentials on $C$
  computed by \kbd{crvinit}.
  If \kbd{Diffs} is present, it must be a vector $[i,j,k]$ of positive
