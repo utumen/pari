@@ -2870,17 +2870,17 @@ MgenF(long ell, GEN d, GEN Fn, long *vell)
 static int
 okgal(GEN P, GEN g)
 {
-  GEN G = polgalois0(P, 0, DEFAULTPREC);
+  GEN G = polgalois0(P, 1, DEFAULTPREC);
   return equaliu(gel(G,1), g[1]) && equalis(gel(G,2), g[2])
                                  && equaliu(gel(G,3), g[3]);
 }
 static int
 okgal1(GEN P, long d)
-{ GEN G = polgalois0(P, 0, DEFAULTPREC); return equaliu(gel(G,1), d); }
+{ GEN G = polgalois0(P, 1, DEFAULTPREC); return equaliu(gel(G,1), d); }
 static int
 okgal2(GEN P, long d, long p)
 {
-  GEN G = polgalois0(P, 0, DEFAULTPREC);
+  GEN G = polgalois0(P, 1, DEFAULTPREC);
   return equaliu(gel(G,1), d) && equalis(gel(G,2), p);
 }
 static int
@@ -4105,7 +4105,7 @@ makeA462(GEN N, GEN field, long s)
 
   if (s == 3) return NULL;
   Arch = archA462(s);
-  GAL = mkvecsmall3(24, -1, 2);
+  GAL = mkvecsmall3(24, -1, 6);
   if (field)
   {
     GEN D3 = checkfield(field, 3);
@@ -4160,7 +4160,7 @@ makeA462vec(GEN X, GEN Xinf, GEN field, long s)
     v = mkvec(field);
   }
   else if (!(v = makeC3vec(sqrti(X), gen_1, NULL, 0))) return NULL;
-  GAL = mkvecsmall3(24, -1, 2);
+  GAL = mkvecsmall3(24, -1, 6);
   v = nflist_parapply("_nflist_A462_worker", mkvec4(X, Xinf, archA462(s), GAL), v);
   return sturmseparate(myshallowconcat1(v), s, 6);
 }
@@ -4319,7 +4319,7 @@ makeS462(GEN N, GEN field, long s)
   GEN RES = cgetg(1, t_VEC), L, listarch1, listarch3, GAL;
   long i, j, l, m;
   listarch1 = archS4621(s); listarch3 = archS4623(s);
-  GAL = mkvecsmall3(48, -1, 1);
+  GAL = mkvecsmall3(48, -1, 11);
   if (field)
   {
     GEN d = checkfield(field, 3);
@@ -4404,7 +4404,7 @@ makeS462vec(GEN X, GEN Xinf, GEN field, long s)
   }
   else if (!(v = makeS3vec(sqrti(X), gen_1, NULL, (s==0 || s==1)? 0: -1)))
     return NULL;
-  GAL = mkvecsmall3(48, -1, 1);
+  GAL = mkvecsmall3(48, -1, 11);
   T = mkvec4(X, Xinf, mkvec2(archS4621(s), archS4623(s)), GAL);
   v = nflist_parapply("_nflist_S462_worker", T, v);
   return sturmseparate(myshallowconcat1(v), s, 6);
@@ -4448,7 +4448,7 @@ doC32C4(GEN N, GEN P4, GEN GAL)
 static GEN
 makeC32C4_i(GEN N, GEN field, long s)
 {
-  GEN GAL = mkvecsmall3(36, 1, 1), v, w, C;
+  GEN GAL = mkvecsmall3(36, 1, 10), v, w, C;
   long c, i, j, l;
   if (!Z_issquare(N) || s == 1 || s == 3) return NULL;
   if (field)
@@ -4549,7 +4549,7 @@ makeC32C4vec(GEN X, GEN Xinf, GEN field, long s)
   GEN v, L, GAL;
 
   if (s == 1 || s == 3) return NULL;
-  GAL = mkvecsmall3(36, 1, 1);
+  GAL = mkvecsmall3(36, 1, 10);
   if (field)
   {
     checkfield_i(field, 4);
