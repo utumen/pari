@@ -2870,17 +2870,17 @@ MgenF(long ell, GEN d, GEN Fn, long *vell)
 static int
 okgal(GEN P, GEN g)
 {
-  GEN G = polgalois(P, DEFAULTPREC);
+  GEN G = polgalois0(P, 0, DEFAULTPREC);
   return equaliu(gel(G,1), g[1]) && equalis(gel(G,2), g[2])
                                  && equaliu(gel(G,3), g[3]);
 }
 static int
 okgal1(GEN P, long d)
-{ GEN G = polgalois(P, DEFAULTPREC); return equaliu(gel(G,1), d); }
+{ GEN G = polgalois0(P, 0, DEFAULTPREC); return equaliu(gel(G,1), d); }
 static int
 okgal2(GEN P, long d, long p)
 {
-  GEN G = polgalois(P, DEFAULTPREC);
+  GEN G = polgalois0(P, 0, DEFAULTPREC);
   return equaliu(gel(G,1), d) && equalis(gel(G,2), p);
 }
 static int
@@ -5202,7 +5202,7 @@ nfresolvent_small(GEN pol, long flag)
   GEN G;
   if (deg == 1) return makeC1resolvent(flag);
   if (deg == 2) return makeC2resolvent(pol, flag);
-  G = polgalois(pol, DEFAULTPREC);
+  G = polgalois0(pol, 0, DEFAULTPREC);
   dP = itos(gel(G,1));
   if (deg == 3) return dP == 3? makeC3resolvent(pol, flag)
                               : makeS3resolvent(pol, flag);
