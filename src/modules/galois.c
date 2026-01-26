@@ -2518,7 +2518,7 @@ polgalois0(GEN x, long ngf, long prec)
           prec = precdbl(prec);
         }
         if (!ZX_is_squarefree(p5)) goto tchi;
-        p2 = gel(ZX_factor(p5),1);
+        p2 = ZX_DDF(p5);
         switch(lg(p2)-1)
         {
           case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
@@ -2560,7 +2560,7 @@ polgalois0(GEN x, long ngf, long prec)
             prec = precdbl(prec);
           }
           if (!ZX_is_squarefree(p5)) goto tchi;
-          p3=gel(ZX_factor(p5),1);
+          p3=ZX_DDF(p5);
           f=Z_issquare(ZX_disc(x));
           if (lg(p3)-1==1)
           {
@@ -2616,7 +2616,7 @@ polgalois0(GEN x, long ngf, long prec)
             prec = precdbl(prec);
           }
           if (!ZX_is_squarefree(p5)) goto tchi;
-          p2=gel(ZX_factor(p5),1);
+          p2 = ZX_DDF(p5);
           switch(lg(p2)-1)
           {
             case 1:
@@ -2636,7 +2636,7 @@ polgalois0(GEN x, long ngf, long prec)
               if (e <= -10)
               {
                 if (!ZX_is_squarefree(p5)) goto tchi;
-                p2 = gel(ZX_factor(p5),1);
+                p2 = ZX_DDF(p5);
                 f = Z_issquare(ZX_disc(x));
                 set_avma(av);
                 if (lg(p2)-1==1)
@@ -2696,7 +2696,7 @@ polgalois0(GEN x, long ngf, long prec)
           prec = precdbl(prec);
         }
         if (!ZX_is_squarefree(p5)) goto tchi;
-        p2=gel(ZX_factor(p5),1);
+        p2 = ZX_DDF(p5);
         switch(lg(p2)-1)
         {
           case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
