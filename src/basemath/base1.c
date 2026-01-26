@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define DEBUGLEVEL DEBUGLEVEL_nf
 
-int new_galois_format = 0;
+int new_galois_format = 1;
 
 /* v a t_VEC, lg(v) = 13, sanity check for true rnf */
 static int
