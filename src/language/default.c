@@ -1043,7 +1043,7 @@ default_gp_data(void)
 
   D->strictargs  = 0;
   D->strictmatch = 1;
-  D->simplify    = 1;
+  D->simplify    = 0;
   D->secure      = 0;
   D->use_readline= 0;
   D->T    = &__T;

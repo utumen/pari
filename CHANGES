@@ -159,6 +159,8 @@ BA  13- Rename FlxX_Flx_mul->FlxY_Flx_mul
     16- [libpari] new factorlimit argument to pari_init_primes and
         initprimetable
 BA  17-lfuncreate now allows non-integral conductors
+BA  18- default 'new_galois_format' now default to 1.
+BA  19- default 'simplify' now default to 0.
 
   Removed
      1- obsolete functions gerepileall, gerepilemany: use gc_all
