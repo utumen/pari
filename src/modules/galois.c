@@ -2473,7 +2473,7 @@ GEN
 polgalois0(GEN x, long ngf, long prec)
 {
   pari_sp av = avma, av1;
-  long i,j,k,n,f,l,e,e1,pr,ind;
+  long i,j,k,n,f,l,l2,e,e1,pr,ind;
   GEN x1,p1,p2,p3,p4,p5,w,z,ee;
   const int ind5[20]={2,5,3,4, 1,3,4,5, 1,5,2,4, 1,2,3,5, 1,4,2,3};
   const int ind6[60]={3,5,4,6, 2,6,4,5, 2,3,5,6, 2,4,3,6, 2,5,3,4,
@@ -2646,8 +2646,8 @@ polgalois0(GEN x, long ngf, long prec)
               }
               prec = precdbl(prec); break;
 
-            case 2:
-              switch(degpol(gel(p2,1)))
+            case 2: l2=degpol(gel(p2,1)); if (l2>3) l2=6-l2;
+              switch(l2)
               {
                 case 1: f = Z_issquare(ZX_disc(x));
                   set_avma(av);
@@ -2664,7 +2664,7 @@ polgalois0(GEN x, long ngf, long prec)
                   return f? galois_res(n,18,-1,5,ngf): galois_res(n,36,-1,9,ngf);
               }
             case 3:
-              p3 = gel(p2,lg(p2)-1);  /* highest degree factor */
+              p3 = gel(p2,3); /* highest degree factor */
               if (degpol(p3) == 3)
               {
                 f = Z_issquare(ZX_disc(p3)); set_avma(av);
