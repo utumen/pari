@@ -5202,7 +5202,7 @@ nfresolvent_small(GEN pol, long flag)
   GEN G;
   if (deg == 1) return makeC1resolvent(flag);
   if (deg == 2) return makeC2resolvent(pol, flag);
-  G = polgalois0(pol, 0, DEFAULTPREC);
+  G = polgalois0(pol, 1, DEFAULTPREC);
   dP = itos(gel(G,1));
   if (deg == 3) return dP == 3? makeC3resolvent(pol, flag)
                               : makeS3resolvent(pol, flag);
