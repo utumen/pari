@@ -2529,12 +2529,15 @@ polgalois0(GEN x, long ngf, long prec)
         p2 = ZX_DDF_sorted(p5);
         switch(lg(p2)-1)
         {
-          case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
+          case 1: /* degree 6 */
+            f = Z_issquare(ZX_disc(x)); set_avma(av);
             return f? galois_res(n,12,1,4,ngf): galois_res(n,24,-1,5,ngf);
 
-          case 2: set_avma(av); return galois_res(n,8,-1,3,ngf);
+          case 2: /* degrees 2,4 */
+            set_avma(av); return galois_res(n,8,-1,3,ngf);
 
-          case 3: set_avma(av);
+          case 3: /* degrees 1,1,4 or 2,2,2 */
+            set_avma(av);
             return (degpol(gel(p2,1))==2)? galois_res(n,4,1,2,ngf)
                                          : galois_res(n,4,-1,1,ngf);
 
@@ -2568,8 +2571,8 @@ polgalois0(GEN x, long ngf, long prec)
             prec = precdbl(prec);
           }
           if (!ZX_is_squarefree(p5)) goto tchi;
-          p3 = ZX_DDF_sorted(p5);
-          f=Z_issquare(ZX_disc(x));
+          p3 = ZX_DDF(p5); /* no need to sort, only check irreducibility */
+          f = Z_issquare(ZX_disc(x));
           if (lg(p3)-1==1)
           {
             set_avma(av);
@@ -2708,13 +2711,13 @@ polgalois0(GEN x, long ngf, long prec)
           prec = precdbl(prec);
         }
         if (!ZX_is_squarefree(p5)) goto tchi;
-        p2 = ZX_DDF_sorted(p5);
+        p2 = ZX_DDF_sorted(p5); /* degree 35 */
         switch(lg(p2)-1)
         {
           case 1: f = Z_issquare(ZX_disc(x)); set_avma(av);
             return f? galois_res(n,2520,1,6,ngf): galois_res(n,5040,-1,7,ngf);
           case 2: f = degpol(gel(p2,1)); set_avma(av);
-            return (f==7 || f==28)? galois_res(n,168,1,5,ngf): galois_res(n,42,-1,4,ngf);
+            return (f==7)? galois_res(n,168,1,5,ngf): galois_res(n,42,-1,4,ngf);
           case 3: set_avma(av); return galois_res(n,21,1,3,ngf);
           case 4: set_avma(av); return galois_res(n,14,-1,2,ngf);
           case 5: set_avma(av); return galois_res(n,7,1,1,ngf);
