@@ -2664,7 +2664,7 @@ polgalois0(GEN x, long ngf, long prec)
                   return f? galois_res(n,18,-1,5,ngf): galois_res(n,36,-1,9,ngf);
               }
             case 3:
-              p3 = gel(p2,3); /* highest degree factor */
+              p3 = gel(p2,lg(p2)-1);  /* highest degree factor */
               if (degpol(p3) == 3)
               {
                 f = Z_issquare(ZX_disc(p3)); set_avma(av);
