@@ -2472,10 +2472,15 @@ galois_res(long d, long n, long s, long k, long ngf)
 static int
 cmp_pol(void *E, GEN a, GEN b)
 { (void)E; return cmpss(degpol(a), degpol(b)); }
-/* ZX_DDF sorted by increasing degree */
+/* ZX_DDF sorted by increasing degree. Warning: ZX_DDF assumes x(0) != 0 */
 static GEN
 ZX_DDF_sorted(GEN x)
-{ return gen_sort_shallow(ZX_DDF(x), NULL, &cmp_pol); }
+{
+  long v = ZX_valrem(x, &x);
+  GEN y = gen_sort_shallow(ZX_DDF(x), NULL, &cmp_pol);
+  if (v) y = shallowconcat(pol_x(varn(x)), y);
+  return y;
+}
 
 GEN
 polgalois0(GEN x, long ngf, long prec)
