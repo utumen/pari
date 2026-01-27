@@ -13142,25 +13142,15 @@ eisennfinit(GEN P, long prec)
 {
   GEN nf = nfinit(P, prec), zk = gmodulo(gdiv(gel(nf, 7), gmael(nf, 7, 1)), P);
   GEN VTT = gmael(nf, 5, 1), bar = ginv(shallowtrans(VTT));
-  GEN M, cod, vlimmin, vlimmax;
+  GEN M = gmael(nf, 5, 4), cod = gmul(zk, ginv(M)), vlimmin, vlimmax;
   long d = lg(VTT) - 1, j;
-  M = cgetg(d + 1, t_MAT);
-  for (j = 1; j <= d; j++)
-  {
-    GEN C = cgetg(d + 1, t_COL);
-    long i;
-    for (i = 1; i <= d; i++)
-      gel(C, i) = gtrace(gmul(gel(zk, i), gel(zk, j)));
-    gel(M, j) = C;
-  }
-  cod = gmul(zk, ginv(M));
   vlimmin = cgetg(d, t_VEC); vlimmax = cgetg(d, t_VEC);
   for (j = 1; j < d; j++)
   {
     gel(vlimmin, j) = vecmin(gel(VTT, j + 1));
     gel(vlimmax, j) = vecmax(gel(VTT, j + 1));
   }
-  return mkvecn(6, nf, cod, VTT, vlimmin, vlimmax, bar);
+  return mkvec5(nf, cod, vlimmin, vlimmax, bar);
 }
 
 static GEN
@@ -13185,12 +13175,11 @@ sigsum(GEN ALL, long n, long k)
 {
   pari_sp av2;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
-  GEN cod = gel(ALL, 2), VTT = gel(ALL, 3);
-  GEN vlimmin = gel(ALL, 4), vlimmax = gel(ALL, 5);
-  GEN bar = gel(ALL, 6), gn = stoi(n);
+  GEN cod = gel(ALL, 2), vlimmin = gel(ALL, 3), vlimmax = gel(ALL, 4);
+  GEN bar = gel(ALL, 5), gn = stoi(n);
   GEN vfor, v, S = gen_0;
   forvec_t iter;
-  long d = itos(gel(matsize(VTT), 1)), j;
+  long d = lg(vlimmin), j;
   vfor = cgetg(d, t_COL);
   for (j = 1; j < d; j++)
   {
@@ -13217,7 +13206,7 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
   pari_sp av = avma;
   long d = lg(v), j, k = itos(gk), len, ix;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
-  GEN cod = gel(ALL, 2),  codd = gel(cod, d), bar = gel(ALL, 6);
+  GEN cod = gel(ALL, 2),  codd = gel(cod, d), bar = gel(ALL, 5);
   GEN nv = gconcat(gn, v), y = gmul(bar, nv), stemp = gen_0;
   GEN xdmin = gel(vford, 1), xdmax = gel(vford, 2);
   GEN last = gel(bar, d);
@@ -13240,15 +13229,15 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
   }
   return gc_upto(av, stemp);
 }
-      
+
 static GEN
 sigsumpar(GEN ALL, long n, long k)
 {
   pari_sp av2;
-  GEN VTT = gel(ALL, 3), vlimmin = gel(ALL, 4), vlimmax = gel(ALL, 5);
+  GEN vlimmin = gel(ALL, 3), vlimmax = gel(ALL, 4);
   GEN gn = stoi(n), gk = stoi(k), vfor, vforsh, v, S = gen_0;
   parforvec_t iter;
-  long d = itos(gel(matsize(VTT), 1)), j;
+  long d = lg(vlimmin), j;
   if (d <= 2) return sigsum(ALL, n, k);
   vfor = cgetg(d, t_COL);
   for (j = 1; j < d; j++)
@@ -13343,8 +13332,8 @@ GEN
 mfeisennfcheck(GEN P, long k, long check)
 {
   pari_sp av = avma;
-  GEN ALL = mfeisennf_i(P, k, check);
-  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  GEN ALR = mfeisennf_i(P, k, check);
+  GEN mf2 = gel(ALR, 1), FN = gel(ALR, 2), G = gel(ALR, 3), res = gel(ALR, 4);
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
@@ -13422,8 +13411,8 @@ GEN
 mfeisenquadcheck(GEN D, long k, long DP, long N, long check)
 {
   pari_sp av = avma;
-  GEN ALL = mfeisenquad_i(D, k, DP, N, check);
-  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  GEN ALR = mfeisenquad_i(D, k, DP, N, check);
+  GEN mf2 = gel(ALR, 1), FN = gel(ALR, 2), G = gel(ALR, 3), res = gel(ALR, 4);
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
@@ -13527,8 +13516,8 @@ GEN
 mfdoinaganumacheck(GEN mf, GEN F, long D, long ell, long check)
 {
   pari_sp av = avma;
-  GEN ALL = mfdoinaganuma_i(mf, F, D, ell, check);
-  GEN mf2 = gel(ALL, 1), FN = gel(ALL, 2), G = gel(ALL, 3), res = gel(ALL, 4);
+  GEN ALR = mfdoinaganuma_i(mf, F, D, ell, check);
+  GEN mf2 = gel(ALR, 1), FN = gel(ALR, 2), G = gel(ALR, 3), res = gel(ALR, 4);
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
