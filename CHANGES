@@ -56,6 +56,7 @@ BA  44- call(printsep, [" "]) -> SEGV
     47- forsubset: handle trivial case of negative cardinalities [#2652]
 BA  48- ellchangecurve(E).roots could be wrong [#2660]
 BA  49- default(new_galois_format,1) broke nflist([6,6]) [#2667]
+    50- charpoly(Mod(x+y,y^2+x+1),y) -> invalid t_POL [#2668]
 
   Added
      1- [libpari] prodprimes, prodprimeslim

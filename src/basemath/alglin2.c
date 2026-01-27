@@ -120,7 +120,7 @@ charpoly0(GEN x, long v, long flag)
 /* (v - x)^d */
 static GEN
 caract_const(pari_sp av, GEN x, long v, long d)
-{ return gc_upto(av, gpowgs(deg1pol_shallow(gen_1, gneg_i(x), v), d)); }
+{ return gc_upto(av, gpowgs(gsub(pol_x(v), x), d)); }
 
 /* characteristic pol. Easy cases. Return NULL in case it's not so easy. */
 static GEN
