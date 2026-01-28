@@ -3765,7 +3765,7 @@ ffcompomap(GEN m, GEN n)
         a = ffpartmapimage("ffcompomap",m2);
         A = FF_to_FpXQ_i(FF_neg(n2));
         setvarn(A, 1);
-        R = deg1pol(gen_1, A, 0);
+        R = deg1pol_shallow(gen_1, A, 0);
         setvarn(R, 0);
         M = gcopy(m2);
         setvarn(M, 1);

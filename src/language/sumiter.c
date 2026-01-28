@@ -1212,7 +1212,7 @@ polzag1(long n, long m)
     gel(g,i+2) = gc_INT(av2, s);
   }
   /* sum_{0 <= i < d} g_i x^i * (x+x^2)^r */
-  g = RgX_mulXn(gmul(g, gpowgs(deg1pol(gen_1,gen_1,0),r)), r);
+  g = RgX_mulXn(gmul(g, gpowgs(deg1pol_shallow(gen_1,gen_1,0),r)), r);
   if (!odd(m)) g = delt(g, n);
   for (i = 1; i <= r; i++)
   {
