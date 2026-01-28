@@ -5124,7 +5124,7 @@ static GEN
 ellnf2isog(GEN E, GEN z)
 {
   long v = fetch_var_higher();
-  GEN S = deg1pol(gen_1, gneg(z), v);
+  GEN S = deg1pol_shallow(gen_1, gneg(z), v);
   GEN E2 = ellisogeny(E, S, 1, -1, -1);
   delete_var();
   return ellinit_nf(E2, ellnf_get_nf(E));

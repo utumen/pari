@@ -416,7 +416,7 @@ contrib_full_tors(GEN E, GEN h, long only_image, long vx, long vy)
                       deg1pol_shallow(gen_2, gen_0, vy));
 
     /* f = -3 (3 x + b2/2 + s1) h + (3 x^2 + (b2/2) x + (b4/2)) h'*/
-    t1 = RgX_mul(h, gmulsg(-3, deg1pol(stoi(3), gadd(half_b2, s1), vx)));
+    t1 = RgX_mul(h, gmulsg(-3, deg1pol_shallow(stoi(3), gadd(half_b2,s1), vx)));
     t2 = mkpoln(3, stoi(3), half_b2, half_b4);
     setvarn(t2, vx);
     t2 = RgX_mul(dh, t2);
@@ -678,8 +678,9 @@ static GEN
 isogeny_a4a6(GEN E)
 {
   GEN a1 = ell_get_a1(E), a3 = ell_get_a3(E), b2 = ell_get_b2(E);
-  retmkvec3(deg1pol(gen_1, gdivgu(b2, 12), 0),
-            deg1pol(gdivgu(a1,2), deg1pol(gen_1, gdivgu(a3,2), 1), 0),
+  retmkvec3(deg1pol_shallow(gen_1, gdivgu(b2, 12), 0),
+            deg1pol_shallow(gdivgu(a1,2),
+            deg1pol_shallow(gen_1, gdivgu(a3,2), 1), 0),
             pol_1(0));
 }
 
@@ -687,9 +688,9 @@ static GEN
 invisogeny_a4a6(GEN E)
 {
   GEN a1 = ell_get_a1(E), a3 = ell_get_a3(E), b2 = ell_get_b2(E);
-  retmkvec3(deg1pol(gen_1, gdivgs(b2, -12), 0),
-            deg1pol(gdivgs(a1,-2),
-              deg1pol(gen_1, gadd(gdivgs(a3,-2), gdivgu(gmul(b2,a1), 24)), 1), 0),
+  GEN t = gadd(gdivgs(a3,-2), gdivgu(gmul(b2,a1), 24));
+  retmkvec3(deg1pol_shallow(gen_1, gdivgs(b2, -12), 0),
+            deg1pol_shallow(gdivgs(a1,-2), deg1pol_shallow(gen_1, t, 1), 0),
             pol_1(0));
 }
 
