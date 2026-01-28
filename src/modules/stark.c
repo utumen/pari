@@ -3190,30 +3190,23 @@ galoisapplypol(GEN nf, GEN s, GEN x)
 }
 /* x quadratic, write it as ua + v, u,v rational */
 static GEN
-findquad(GEN a, GEN x, GEN p)
+findquad(GEN a, GEN x, GEN T)
 {
-  long tu, tv;
   pari_sp av = avma;
-  GEN u,v;
+  GEN u, v;
   if (typ(x) == t_POLMOD) x = gel(x,2);
   if (typ(a) == t_POLMOD) a = gel(a,2);
   u = poldivrem(x, a, &v);
-  u = simplify_shallow(u); tu = typ(u);
-  v = simplify_shallow(v); tv = typ(v);
-  if (!is_scalar_t(tu)) pari_err_TYPE("findquad", u);
-  if (!is_scalar_t(tv)) pari_err_TYPE("findquad", v);
-  x = deg1pol(u, v, varn(a));
-  if (typ(x) == t_POL) x = gmodulo(x,p);
-  return gc_upto(av, x);
+  u = simplify_shallow(u);
+  v = simplify_shallow(v);
+  if (!is_scalar_t(typ(u))) pari_err_TYPE("findquad", u);
+  if (!is_scalar_t(typ(v))) pari_err_TYPE("findquad", v);
+  if (isintzero(u)) return gc_GEN(av, v);
+  return gc_upto(av, gmodulo(deg1pol_shallow(u, v, varn(a)), T));
 }
 static GEN
-findquad_pol(GEN p, GEN a, GEN x)
-{
-  long i, lx = lg(x);
-  GEN y = cgetg(lx,t_POL);
-  for (i=2; i<lx; i++) gel(y,i) = findquad(a, gel(x,i), p);
-  y[1] = x[1]; return y;
-}
+RgX_findquad(GEN x, GEN a, GEN T)
+{ pari_APPLY_pol_normalized(findquad(a, gel(x,i), T)); }
 /* m is 3, 4 or 12 */
 static GEN
 compocyclo(GEN D, long m)
@@ -3222,8 +3215,8 @@ compocyclo(GEN D, long m)
 static GEN
 compocyclop(GEN nf, long m)
 {
-  GEN sb,a,b,s,p1,p2,p3,res,polL,polLK,nfL, D = nf_get_disc(nf);
-  long ell,vx;
+  GEN sb, a, b, s, p1, p2, R, res, polL, polLK, nfL, D = nf_get_disc(nf);
+  long ell, vx;
 
   p1 = quadhilbertimag(D);
   p2 = polcyclo(m,0);
@@ -3244,12 +3237,12 @@ compocyclop(GEN nf, long m)
   nfL = nfinit(polL, DEFAULTPREC);
   p1 = gcoeff(nffactor(nfL,p1),1,1);
   p2 = gcoeff(nffactor(nfL,p2),1,1);
-  p3 = do_compo(p1,p2); /* relative equation over L */
+  R = do_compo(p1,p2); /* relative equation over L */
   /* compute non trivial s in Gal(L / K) */
   sb= gneg(gadd(b, RgX_coeff(polLK,1))); /* s(b) = Tr(b) - b */
   s = gadd(pol_x(vx), gsub(sb, b)); /* s(t) = t + s(b) - b */
-  p3 = gmul(p3, galoisapplypol(nfL, s, p3));
-  return findquad_pol(nf_get_pol(nf), a, p3);
+  R = gmul(R, galoisapplypol(nfL, s, R));
+  return RgX_findquad(R, a, nf_get_pol(nf));
 }
 
 /* I integral ideal in HNF. (x) = I, x small in Z ? */
