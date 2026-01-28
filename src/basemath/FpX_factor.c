@@ -971,7 +971,7 @@ FpX_edf_rec(GEN T, GEN hp, GEN t, long d, GEN p2, GEN p, GEN V, long idx)
   do
   {
     set_avma(av);
-    R = FpXQ_pow(deg1pol(gen_1, randomi(p), vT), p2, h, p);
+    R = FpXQ_pow(deg1pol_shallow(gen_1, randomi(p), vT), p2, h, p);
     u1 = FpX_gcd(FpX_Fp_sub(R, gen_1, p), hp, p);
     if (++ct == 10 && !BPSW_psp(p)) pari_err_PRIME("FpX_edf_rec",p);
   } while (degpol(u1)==0 || degpol(u1)==n);

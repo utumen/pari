@@ -1427,7 +1427,7 @@ FlxqX_roots_split(GEN Sp, GEN xp, GEN Xp, GEN S, GEN T, ulong p, long pi)
   if (DEBUGLEVEL >= 7) timer_start(&ti);
   while (1)
   {
-    GEN a = deg1pol(pol1_Flx(vT), random_Flx(dT, vT, p), varn(Sp));
+    GEN a = deg1pol_shallow(pol1_Flx(vT), random_Flx(dT, vT, p), varn(Sp));
     GEN R = FlxqXQ_halfFrobenius_i(a, xp, Xp, S, T, p, pi);
     if (DEBUGLEVEL >= 7) timer_printf(&ti, "FlxqXQ_halfFrobenius");
     f = FlxqX_gcd_pre(FlxY_Flx_sub(R, pol1_Flx(vT), p), Sp, T, p, pi);
@@ -1619,7 +1619,7 @@ FpXQX_roots_split(GEN Sp, GEN xp, GEN Xp, GEN S, GEN T, GEN p)
   if (DEBUGLEVEL >= 7) timer_start(&ti);
   while (1)
   {
-    GEN a = deg1pol(pol_1(vT), random_FpX(dT, vT, p), varn(Sp));
+    GEN a = deg1pol_shallow(pol_1(vT), random_FpX(dT, vT, p), varn(Sp));
     GEN R = FpXQXQ_halfFrobenius_i(a, xp, Xp, S, T, p);
     if (DEBUGLEVEL >= 7) timer_printf(&ti, "FpXQXQ_halfFrobenius");
     f = FpXQX_gcd(FqX_Fq_sub(R, pol_1(vT), T, p), Sp, T, p);
