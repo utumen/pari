@@ -853,8 +853,7 @@ find_kernel(GEN a4, GEN a6, long l, GEN b4, GEN b6, GEN pp1, GEN T, GEN p, GEN p
 {
   GEN Ge, S, Sd;
   long d = ((l+1)>>1)+1;
-  if(l==3)
-    return deg1pol(gen_1, Fq_neg(pp1, T, p), 0);
+  if (l == 3) return deg1pol_shallow(gen_1, Fq_neg(pp1, T, p), 0);
   S = Zq_Weierstrass(a4, a6, b4, b6, d + 1, T, p, pp, e);
   if (S==NULL) return NULL;
   S  = FqX_shift(S, -1);

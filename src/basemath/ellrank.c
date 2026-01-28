@@ -699,7 +699,7 @@ quartic_cubic(GEN g, long v)
 {
   GEN a = gel(g, 6), b = gel(g, 5), c = gel(g, 4);
   GEN a3 = gdivgu(a,3);
-  return deg1pol(gmul2n(a3,2), gsub(gsqr(b),gmul2n(gmul(a3,c),3)), v);
+  return deg1pol_shallow(gmul2n(a3,2), gsub(gsqr(b),gmul2n(gmul(a3,c),3)), v);
 }
 
 static GEN
