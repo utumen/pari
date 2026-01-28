@@ -2930,6 +2930,7 @@ ldata_newprec(GEN ldata, long prec)
   return ldata;
 }
 
+/* not gc clean */
 GEN
 ldata_eulerf(GEN van, GEN p, long prec)
 {
@@ -2941,7 +2942,7 @@ ldata_eulerf(GEN van, GEN p, long prec)
       f = eulerf_closure(an, p, prec); break;
     case t_LFUN_CLOSURE0:
       pari_err_BUG("ldata_vecan: please call ldata_newprec");/*LCOV_EXCL_LINE*/
-    case t_LFUN_ZETA: f = mkrfrac(gen_1,deg1pol(gen_m1, gen_1,0)); break;
+    case t_LFUN_ZETA: f = mkrfrac(gen_1,deg1pol_shallow(gen_m1, gen_1,0)); break;
     case t_LFUN_NF:  f = eulerf_zetak(an, p); break;
     case t_LFUN_ELL: f = elleulerf(an, p); break;
     case t_LFUN_KRONECKER:

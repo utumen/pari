@@ -2307,7 +2307,7 @@ static GEN
 get_eno(GEN R, GEN k, GEN t, GEN v, GEN vi, long vx, long bitprec, long force)
 {
   long prec = nbits2prec(bitprec);
-  GEN a0, a1, S = deg1pol(gmul(gpow(t,k,prec), gneg(v)), vi, vx);
+  GEN a0, a1, S = deg1pol_shallow(gmul(gpow(t,k,prec), gneg(v)), vi, vx);
 
   S = theta_add_polar_part(S, R, t, prec);
   if (typ(S) != t_POL || degpol(S) != 1) return NULL;
