@@ -4840,7 +4840,7 @@ GEN     mfDelta(void);
 GEN     mfEH(GEN gk);
 GEN     mfEk(long k);
 GEN     mfeisenquad(GEN D, long k, long DP, long N);
-GEN     mfeisennf(GEN P, long k, long flz);
+GEN     mfeisennf(GEN P, long k, long l, GEN uvec);
 GEN     mfdoinaganuma(GEN mf, GEN F, long D, long ell);
 GEN     mfTheta(GEN psi);
 GEN     mf_get_CHI(GEN F);

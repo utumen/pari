@@ -13171,7 +13171,26 @@ nfsigma(GEN nf, GEN id, long k)
 }
 
 static GEN
-sigsum(GEN ALL, long n, long k)
+calcco(GEN LCORO, GEN idinit, long d)
+{
+  GEN co = gen_0, lnu = lift(idinit);
+  GEN L = gel(LCORO, 1), CO = gel(LCORO, 2), RO = gel(LCORO, 3);
+  long j2, j3;
+  for (j2 = 1; j2 < lg(L); j2++)
+  {
+    GEN R = gel(L, j2), P = gel(CO, j2);
+    for (j3 = 1; j3 <= d; j3++)
+    {
+      long rj = R[j3];
+      if (rj) P = gmul(P, gpowgs(gsubst(lnu, 0, gel(RO, j3)), rj));
+    }
+    co = gadd(co, P);
+  }
+  return co;
+}
+
+static GEN
+sigsum(GEN ALL, long n, long k, GEN LCORO)
 {
   pari_sp av2;
   GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
@@ -13194,14 +13213,18 @@ sigsum(GEN ALL, long n, long k)
   {
     GEN nv = shallowconcat(gn, v), M = vecmin(gmul(bar, nv));
     if (gsigne(M) > 0)
-      S = gadd(S, nfsigma(nf, idealmul(nf, gmul(cod, nv), di), k - 1));
+    {
+      GEN id = gmul(cod, nv), T = nfsigma(nf, idealmul(nf, id, di), k - 1);
+      if (LCORO) T = gmul(calcco(LCORO, id, d), T);
+      S = gadd(S, T);
+    }
     if (gc_needed(av2, 1)) S = gc_GEN(av2, S);
   }
   return S;
 }
 
 GEN
-eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
+eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk, GEN LCORO)
 {
   pari_sp av = avma;
   long d = lg(v), j, k = itos(gk), len, ix;
@@ -13223,7 +13246,9 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
     gel(nv, d) = xdmin; idinit = gmul(cod, nv);
     for (ix = 0; ix <= len; ix++)
     {
-      stemp = gadd(stemp, nfsigma(nf, idealmul(nf, idinit, di), k - 1));
+      GEN T = nfsigma(nf, idealmul(nf, idinit, di), k - 1);
+      if (LCORO) T = gmul(calcco(LCORO, idinit, d), T);
+      stemp = gadd(stemp, T);
       if (ix < len) idinit = gadd(idinit, codd);
     }
   }
@@ -13231,14 +13256,14 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk)
 }
 
 static GEN
-sigsumpar(GEN ALL, long n, long k)
+sigsumpar(GEN ALL, long n, long k, GEN LCORO)
 {
   pari_sp av2;
   GEN vlimmin = gel(ALL, 3), vlimmax = gel(ALL, 4);
   GEN gn = stoi(n), gk = stoi(k), vfor, vforsh, v, S = gen_0;
   parforvec_t iter;
   long d = lg(vlimmin), j;
-  if (d <= 2) return sigsum(ALL, n, k);
+  if (d <= 2) return sigsum(ALL, n, k, LCORO);
   vfor = cgetg(d, t_COL);
   for (j = 1; j < d; j++)
   {
@@ -13248,7 +13273,7 @@ sigsumpar(GEN ALL, long n, long k)
     gel(vfor, j) = lims;
   }
   vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
-  parforvec_init(&iter, vforsh, strtoclosure("_eisennf_worker", 4, ALL, gel(vfor, d - 1), gn, gk), 0);
+  parforvec_init(&iter, vforsh, strtoclosure("_eisennf_worker", 5, ALL, gel(vfor, d - 1), gn, gk, LCORO), 0);
   av2 = avma;
   while ((v = parforvec_next(&iter)))
   {
@@ -13293,17 +13318,56 @@ zetak(GEN P, long k)
 }
 
 static GEN
-RgV_eisennf(GEN P, long k, long N, long noconst)
+cogen(long d, long k, long l, GEN uvec)
+{
+  long i, lim = upowuu(l + 1, d), ct = 0;
+  GEN gl = stoi(l), vfor = cgetg(d + 1, t_VEC);
+  GEN L = cgetg(lim + 1, t_VEC), CO = cgetg(lim + 1, t_VEC);
+  forvec_t iter;
+  for (i = 1; i < d; i++) gel(vfor, i) = mkvec2(gen_0, gl);
+  gel(vfor, d) = mkvec2(gl, gl);
+  uvec = shallowconcat(uvec, gneg(vecsum(uvec)));
+  forvec_init(&iter, vfor, 1);
+  {
+    GEN v;
+    while ((v = forvec_next(&iter)))
+    {
+      GEN co = gen_1, R = cgetg(d + 1, t_VECSMALL);
+      R[1] = itos(gel(v, 1));
+      for(i = 1; i < d; i++)
+        R[i + 1] = itos(subii(gel(v, i + 1), gel(v, i)));
+      ct++; gel(L, ct) = R;
+      for(i = 1; i <= d; i++)
+      {
+        long ri = R[i];
+        co = gmul(co, gdiv(gpowgs(gel(uvec, i), ri), gmul(mpfact(ri), mpfact(k -1 + ri))));
+      }
+      gel(CO, ct) = co;
+    }
+  }
+  L = vecslice0(L, 1, ct); CO = vecslice0(CO, 1, ct);
+  CO = gmul(CO, denominator(CO, NULL));
+  return mkvec2(L, CO);
+}
+
+static GEN
+RgV_eisennf(GEN P, long k, long l, GEN uvec, long N)
 {
   long prec = 128, d = poldegree(P, -1), n;
-  GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC);
-  gel(V, 1) = noconst ? gen_0 : gmul2n(zetak(P, k), -d);
-  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsumpar(ALL, n, k);
+  GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC), LCORO = NULL;
+  if (!uvec || gequal0(uvec) || lg(uvec) == 1) l = 0;
+  if (l)
+  {
+    if (lg(uvec) != d) pari_err(e_MISC, "incorrect uvec in mfeisennf");
+    LCORO = shallowconcat(cogen(d, k, l, uvec), mkvec(realroots(P, NULL, prec)));
+  }
+  gel(V, 1) = l ? gen_0 : gmul2n(zetak(P, k), -d);
+  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsumpar(ALL, n, k, LCORO);
   return V;
 }
 
 static GEN
-mfeisennf_i(GEN P, long k, long check)
+mfeisennf_i(GEN P, long k, long l, GEN uvec)
 {
   GEN mf, G, res, RES;
   if ((typ(P) != t_POL) || !polisirreducible(P)
@@ -13312,21 +13376,22 @@ mfeisennf_i(GEN P, long k, long check)
   if (!gequal1(pollead(P, -1))) P = poltomonic(P, NULL);
   if (k < 0 || odd(k)) pari_err_TYPE("mfeisennf [incorrect k]", stoi(k));
   if (!k) return mf1();
-  if (check < 0) return zetak(P, k);
-  mf = mfinit_Nkchi(1, k*poldegree(P, -1), mfchartrivial(), 4, 0);
-  G = RgV_eisennf(P, k, mfsturm(mf) + 1 + check, 0);
+  if (l < 0) return zetak(P, k);
+  mf = mfinit_Nkchi(1, k*poldegree(P, -1) + 2*l, mfchartrivial(), l ? 1 : 4, 0);
+  G = RgV_eisennf(P, k, l, uvec, mfsturm(mf) + 1);
   res = mftobasis_i(mf, G);
   RES = mflinear(MF_get_basis(mf), res);
-  return check ? mkvec4(mf, RES, G, res) : RES;
+  return RES;
 }
 
 GEN
-mfeisennf(GEN P, long k, long flz)
+mfeisennf(GEN P, long k, long l, GEN uvec)
 {
   pari_sp av = avma;
-  return gc_upto(av, mfeisennf_i(P, k, flz ? -1 : 0));
+  return gc_upto(av, mfeisennf_i(P, k, l, uvec));
 }
 
+#if 0
 /* For debugging */
 GEN
 mfeisennfcheck(GEN P, long k, long check)
@@ -13337,6 +13402,7 @@ mfeisennfcheck(GEN P, long k, long check)
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
+#endif
 
 static GEN
 RgV_eisenquad(GEN Dk, long n)

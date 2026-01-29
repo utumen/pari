@@ -806,7 +806,7 @@ GEN     sertocol(GEN S);
 GEN     mfrhopol(long n);
 GEN     mfrhopol_u_eval(GEN Q, ulong t2);
 GEN     mfrhopol_eval(GEN Q, GEN t2);
-GEN     eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk);
+GEN     eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk, GEN LCORO);
 
 /* mt.c */
 
