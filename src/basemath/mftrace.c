@@ -13247,7 +13247,7 @@ eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk, GEN LCORO)
     for (ix = 0; ix <= len; ix++)
     {
       GEN T = nfsigma(nf, idealmul(nf, idinit, di), k - 1);
-      if (LCORO) T = gmul(calcco(LCORO, idinit, d), T);
+      if (LCORO&&!gcmp0(LCORO)) T = gmul(calcco(LCORO, idinit, d), T);
       stemp = gadd(stemp, T);
       if (ix < len) idinit = gadd(idinit, codd);
     }
@@ -13273,6 +13273,7 @@ sigsumpar(GEN ALL, long n, long k, GEN LCORO)
     gel(vfor, j) = lims;
   }
   vforsh = gcopy(vfor); gel(vforsh, d - 1) = zerovec(2);
+  if(!LCORO) LCORO = gen_0;
   parforvec_init(&iter, vforsh, strtoclosure("_eisennf_worker", 5, ALL, gel(vfor, d - 1), gn, gk, LCORO), 0);
   av2 = avma;
   while ((v = parforvec_next(&iter)))
@@ -13355,9 +13356,10 @@ RgV_eisennf(GEN P, long k, long l, GEN uvec, long N)
 {
   long prec = 128, d = poldegree(P, -1), n;
   GEN ALL = eisennfinit(P, prec), V = cgetg(N + 2, t_VEC), LCORO = NULL;
-  if (!uvec || gequal0(uvec) || lg(uvec) == 1) l = 0;
   if (l)
   {
+    if (!uvec || gequal0(uvec) || lg(uvec) == 1)
+      uvec = vecslice(grootsof1(d, prec), 1, d - 1);
     if (lg(uvec) != d) pari_err(e_MISC, "incorrect uvec in mfeisennf");
     LCORO = shallowconcat(cogen(d, k, l, uvec), mkvec(realroots(P, NULL, prec)));
   }
