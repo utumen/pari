@@ -13,7 +13,7 @@ Doc:
 
  Given a sequence $a = (a_{n})_{n\geq 1}$ of complex numbers
  (such that $a_{1} = 1$),
- a positive \emph{conductor} $N \in \Z$, and a \emph{gamma factor}
+ a positive \emph{conductor} $N \in \R$, and a \emph{gamma factor}
  $\gamma_{A}$ as above, we consider the Dirichlet series
  $$ L(a,s) = \sum_{n\geq 1} a_{n} n^{-s} $$
  and the attached completed function

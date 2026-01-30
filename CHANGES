@@ -152,6 +152,7 @@ BA  13- Rename FlxX_Flx_mul->FlxY_Flx_mul
     15- [libpari] lfunthetacost now has an optional argument
     16- [libpari] new factorlimit argument to pari_init_primes and
         initprimetable
+BA  17-lfuncreate now allows non-integral conductors
 
   Removed
      1- obsolete functions gerepileall, gerepilemany: use gc_all
