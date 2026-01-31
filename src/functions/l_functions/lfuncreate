@@ -100,8 +100,8 @@ Doc: This low-level routine creates \tet{Ldata} structures, needed by
  $k$ argument by a vector $[k,k_{1}]$, where $k_{1}$ is the upper bound you can
  assume.
 
- \item \kbd{V[5]=N} is the conductor, an real number (usually an integer)
- $N > 0$,
+ \item \kbd{V[5]=N} is the conductor, a positive real number
+ (usually an integer) $N > 0$,
  such that $\Lambda(s)=N^{s/2}\gamma_{A}(s)L(s)$ with $\gamma_{A}(s)$ as above.
 
  \item \kbd{V[6]=eps} is the root number $\varepsilon$, i.e., the
