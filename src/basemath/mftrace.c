@@ -3738,8 +3738,32 @@ mfshimura_space_cusp(GEN mf)
   return 1;
 }
 
+/* Given an mfcharacter CHI modulo N with 4\mid N and eps = +-1, find
+   (if it exists) a character PSI modulo N/4 such that CHI=(4eps/.)PSI. */
+
+static GEN
+findpsi(GEN CHI, long N, long eps)
+{
+  GEN PSI, G;
+  long N4 = N >> 2, F;
+  if (eps == -1) CHI = mfcharmul(CHI, get_mfchar(gmodulss(3, 4)));
+  PSI = mfchartoprimitive(CHI, &F);
+  if (N4%F) return NULL;
+  G = znstar0(stoi(N4), 1);
+  return induce(G, PSI);
+}
+
+static void
+checkD(long r, long t)
+{
+  if ((odd(r) && t > 0) || ((!odd(r)) && t < 0))
+    pari_err_TYPE("mfshimura [D]", stoi(t));
+}
+
 /* If flD = 0, t is a positive squarefree integer, otherwise it is
-   a fundamental discriminant of sign (-1)^(k-1/2). */
+   a fundamental discriminant of sign (-1)^(k-1/2). If flD = 2, use third
+   definition if character or its twist by -4 can be defined modulo N/4. */
+
 GEN
 mfshimura(GEN mf, GEN F, long t, long flD)
 {
@@ -3751,22 +3775,26 @@ mfshimura(GEN mf, GEN F, long t, long flD)
   mf = checkMF(mf);
   r = MF_get_r(mf);
   if (r <= 0) pari_err_DOMAIN("mfshimura", "weight", "<=", ghalf, mf_get_gk(F));
-  if (flD)
-  {
-    if ((odd(r)&&t>0)||((!odd(r))&&t<0))
-      pari_err_TYPE("mfshimura [D]", stoi(t));
-  }
+  if (flD == 1) checkD(r, t);
   else
     if (t <= 0 || !uissquarefree(t)) pari_err_TYPE("mfshimura [t]", stoi(t));
   N = MF_get_N(mf); M = N >> 1;
-  if (mfiscuspidal(mf,F))
+  if (mfiscuspidal(mf, F))
   {
     if (mfshimura_space_cusp(mf)) space = mf_CUSP;
-    if (mfisinkohnen(mf,F)) M = N >> 2;
+    if (mfisinkohnen(mf, F)) M = N >> 2;
   }
   CHI = MF_get_CHI(mf);
   mf2 = mfinit_Nkchi(M, r << 1, mfcharpow(CHI, gen_2), space, 0);
   sb = mfsturm(mf2);
+  if (flD == 2)
+  {
+    GEN PSI;
+    long eps = t > 0 ? 1 : -1;
+    if(odd(r)) eps = -eps;
+    PSI = findpsi(CHI, N, eps);
+    if (!PSI) checkD(r, t); else { N >>= 2; CHI = PSI; }
+  }
   G = RgV_shimura(mfcoefs_i(F, sb*sb, labs(t)), sb, t, N, r, CHI, flD);
   res = mftobasis_i(mf2, G);
   /* not mflinear(mf2,): we want lowest possible level */
