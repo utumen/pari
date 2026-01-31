@@ -58,7 +58,7 @@ checkldata(GEN ldata)
     default: pari_err_TYPE("checkldata [weight]",w);
   }
   N = ldata_get_conductor(ldata);
-  if (gsigne(N) < 0) pari_err_TYPE("checkldata [conductor]",N);
+  if (gsigne(N) <= 0) pari_err_TYPE("checkldata [conductor]",N);
 }
 
 /* tag as t_LFUN_GENERIC */
