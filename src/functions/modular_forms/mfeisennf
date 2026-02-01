@@ -2,11 +2,11 @@ Function: mfeisennf
 Section: modular_forms
 C-Name: mfeisennf
 Prototype: GLD0,L,DG
-Help: mfeisennf(P,k,l,uvec): P being a totally real irreducible polynomial
- of degree d and k an even integer, create the modular form of level 1 and
- weight dk restriction to the diagonal of the Hecke-Eisenstein series G_k
- of weight k for the number field defined by P. If l < 0, return only
- its constant term multiplied by 2 power d, i.e., zeta_K(1-k). If l > 0,
+Help: mfeisennf(P,k,{l=0},{uvec}): P being a totally real irreducible
+ polynomial of degree d and k an even integer, create the modular form of
+ level 1 and weight dk restriction to the diagonal of the Hecke-Eisenstein
+ series G_k of weight k for the number field defined by P. If l < 0, return
+ only its constant term multiplied by 2 power d, i.e., zeta_K(1-k). If l > 0,
  create the weight dk + 2l modular form linear combination of partial
  derivatives of G_k determined by the vector uvec of length d-1.
 Doc: $P$ being a totally real irreducible polynomial
@@ -18,11 +18,13 @@ Doc: $P$ being a totally real irreducible polynomial
 
  If $l<0$, return only $2^d$ times its constant term, i.e.,
  $\zeta_K(1-k)$, so this function can be used to compute $\zeta_K(1-k)$
- exactly as a rational number.
+ exactly as a rational number, in which case \kbd{uvec} is ignored.
 
  If $l>0$, create the weight $dk + 2l$ modular form linear combination of
  partial derivatives of $G_{K,k}$ determined by the vector \kbd{uvec} of length
- $d-1$.
+ $d-1$. If \kbd{uvec} is omitted, set it equal to
+ $(1,\zeta_d,\dots,\zeta_d^{d-2})$, where $\zeta_d$ is a primitive $d$th
+ root of unity.
  \bprog
  ? P = nflist("S3",,0)[1]
  % = x^3 - x^2 - 5*x - 1
