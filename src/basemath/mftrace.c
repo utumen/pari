@@ -3793,7 +3793,8 @@ mfshimura(GEN mf, GEN F, long t, long flD)
     long eps = t > 0 ? 1 : -1;
     if(odd(r)) eps = -eps;
     PSI = findpsi(CHI, N, eps);
-    if (!PSI) checkD(r, t); else { N >>= 2; CHI = PSI; }
+    if (!PSI) checkD(r, t);
+    else { N >>= 2; CHI = PSI; }
   }
   G = RgV_shimura(mfcoefs_i(F, sb*sb, labs(t)), sb, t, N, r, CHI, flD);
   res = mftobasis_i(mf2, G);
