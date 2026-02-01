@@ -2558,6 +2558,41 @@ check_crv_fn(GEN C, GEN f)
   pari_err_TYPE("check_crv_fn",f);
 }
 
+void
+check_crv_P_d(GEN C, GEN p, ulong d)
+{
+  check_crv(C);
+  if(d==0)
+    pari_err_DOMAIN("charcharpoly","d","=",gen_0,gen_0);
+  switch(CrvK_GetType(CrvGetK(C),NULL))
+  {
+    case FIELD_Q:
+      if(p)
+      {
+        if(typ(p)==t_INT)
+          return;
+        pari_err_TYPE("crvcharpoly",p);
+      }
+      else
+        pari_err_DOMAIN("crvcharpoly","P","=",gen_0,gen_0);
+    case FIELD_NF:
+      if(p)
+      {
+        checkprid(p);
+        return;
+      }
+      else
+        pari_err_DOMAIN("crvcharpoly","P","=",gen_0,gen_0);
+    case FIELD_Fp:
+    case FIELD_Fq:
+      if(p)
+        pari_err_DOMAIN("crvcharpoly","P","!=",gen_0,p);
+      return;
+    default:
+      pari_err_DOMAIN("crvcharpoly","K","!=",strtoGENstr("finite field or a number field"),CrvGetK(C));
+  }
+}
+
 static GEN
 CrvGetBranchesAboveU(GEN C, GEN U)
 { /* Shallow, and not memory-clean */
@@ -4571,44 +4606,24 @@ CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong q, ulong p, GEN u1, GEN s, ulong
   return gc_ulong(av,n);
 }
 
-GEN
-CrvPtCount(GEN C, GEN deg)
+static GEN
+CrvPtCount(GEN C, ulong dmin, ulong dmax)
 {
   pari_sp av = avma, avd;
   GEN N,Z,Nd,f,Kdata,B,BadU,DB,f0,Fq,TK,T,gT,u,ad,fd,BadUd;
   long y;
-  ulong p,q,dy,nB,g,dmin,dmax,dK,nf0,nDB,lgf,db,qd,r,n;
+  ulong p,q,dy,nB,g,dK,nf0,nDB,lgf,db,qd,r,n;
   ulong d,i;
   GEN worker,done,args;
   long workid,pending;
   struct pari_mt pt;
   g = CrvGetg(C);
-  dmin = 1; dmax = g;
-  if(deg)
-  {
-    switch(typ(deg))
-    {
-      case t_INT:
-        dmax = itou(deg);
-        break;
-      case t_VEC:
-        dmin = itou(gel(deg,1));
-        dmax = itou(gel(deg,2));
-        break;
-      case t_VECSMALL:
-        dmin = deg[1];
-        dmax = deg[2];
-        break;
-      default:
-        pari_err_TYPE("PointCount",deg);
-    }
-  }
   if(dmin>dmax)
     return cgetg(1,t_VEC);
   N = cgetg(dmax-dmin+2,t_VEC);
   if(dmax>g)
   { /* Use Zeta function */
-    Z = CrvZeta(C,NULL,1);
+    Z = CrvZeta(C,NULL,1,1);
     Z = gtoser_prec(Z,0,dmax+1);
     Z = glog(Z,0);
     for(d=dmin;d<=dmax;d++)
@@ -4759,83 +4774,40 @@ CrvPtCount(GEN C, GEN deg)
 GEN
 crvptcount(GEN C, GEN deg)
 {
+  pari_sp av;
+  ulong dmin,dmax;
+  GEN N;
   check_crv(C);
-  if(deg)
+  if(deg==NULL) deg = gen_1;
+  switch(typ(deg))
   {
-    switch(typ(deg))
-    {
-      case t_INT:
-        break;
-      case t_VEC:
-        if(lg(deg)==3) break;
-      default:
-        pari_err_TYPE("crvptcount",deg);
-    }
-  }
-  return CrvPtCount(C,deg);
-}
-
-GEN
-CrvZeta(GEN C, GEN p, long frac)
-{ /* If frac=1, Lp^rev/(1-t)(1-qt). If frac=0, just Lp. */
-  pari_sp av = avma;
-  GEN N,Z,q,D;
-  ulong g;
-  if(p)
-  {
-    g = CrvGetg(C);
-    C = CrvRed(C,p);
-    if(gequal0(C) || CrvGetg(C)!=g)
-      return gc_const(av,gen_0);
-  }
-  q = CrvGetq(C);
-  N = CrvPtCount(C,NULL);
-  Z = ZetaFromPointCount(N,itou(q));
-  if(frac)
-  {
-    D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
-    Z = gdiv(polrecip(Z),D);
-  }
-  return gc_upto(av,Z);
-}
-
-GEN
-crvzeta(GEN C, GEN p, long frac)
-{
-  check_crv(C);
-  switch(CrvK_GetType(CrvGetK(C),NULL))
-  {
-    case FIELD_Q:
-      if(p)
-      {
-        if(typ(p)==t_INT)
-          break;
-        pari_err_TYPE("crvzeta",p);
-      }
-      else
-        pari_err_DOMAIN("crvzeta","P","=",gen_0,gen_0);
-    case FIELD_NF:
-      if(p)
-      {
-        checkprid(p);
-        break;
-      }
-      else
-        pari_err_DOMAIN("crvzeta","P","=",gen_0,gen_0);
-    case FIELD_Fp:
-    case FIELD_Fq:
-      if(p)
-        pari_err_DOMAIN("crvzeta","P","!=",gen_0,p);
+    case t_INT:
+      av = avma;
+      dmin = dmax = itou(deg);
+      N = CrvPtCount(C,dmin,dmax);
+      return gc_upto(av,gel(N,1));
+    case t_VEC:
+      if(lg(deg)!=3)
+        pari_err_TYPE("PointCount",deg);
+      dmin = itou(gel(deg,1));
+      dmax = itou(gel(deg,2));
+      break;
+    case t_VECSMALL:
+      if(lg(deg)!=3)
+        pari_err_TYPE("PointCount",deg);
+      dmin = deg[1];
+      dmax = deg[2];
       break;
     default:
-      pari_err_DOMAIN("crvzeta","K","!=",strtoGENstr("finite field or a number field"),CrvGetK(C));
+      pari_err_TYPE("crvptcount",deg);
+      return NULL;
   }
-  return CrvZeta(C,p,frac);
+  return CrvPtCount(C,dmin,dmax);
 }
 
 GEN
 CrvZeta_Basechange(GEN L, ulong d)
-{
+{ /* L/Fq -> L/Fq^d */
   pari_sp av = avma;
   long x,y;
   GEN M;
@@ -4851,13 +4823,68 @@ CrvZeta_Basechange(GEN L, ulong d)
 }
 
 GEN
-Crvh(GEN C, GEN p)
+CrvZeta(GEN C, GEN p, ulong d, long frac)
+{ /* If frac=1, Lp^rev/(1-t)(1-qt). If frac=0, just Lp. */
+  pari_sp av = avma;
+  GEN N,Z,q,D;
+  ulong g = CrvGetg(C);
+  if(p)
+  {
+    C = CrvRed(C,p);
+    if(gequal0(C) || CrvGetg(C)!=g)
+      return gc_const(av,gen_0);
+  }
+  q = CrvGetq(C);
+  N = CrvPtCount(C,1,g);
+  Z = ZetaFromPointCount(N,itou(q));
+  if(d>1)
+  {
+    q = powiu(q,d);
+    Z = CrvZeta_Basechange(Z,d);
+  }
+  if(frac)
+  {
+    D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
+    Z = gdiv(polrecip(Z),D);
+  }
+  return gc_upto(av,Z);
+}
+
+GEN
+Crvh(GEN C, GEN p, ulong d)
 {
   pari_sp av = avma;
   GEN L,h;
-  L = CrvZeta(C,p,0);
-  h = poleval(L,gen_1);
+  L = CrvZeta(C,p,1,0);
+  if(d==1)
+    h = poleval(L,gen_1);
+  else
+  {
+    long x = gvar(L);
+    h = polresultant0(L,gsub(pol_xn(d,x),gen_1),x,0);
+  }
   return gc_upto(av,h);
+}
+
+GEN
+crvcharpoly(GEN C, GEN p, ulong d)
+{
+  check_crv_P_d(C,p,d);
+  return CrvZeta(C,p,d,0);
+}
+
+GEN
+crvzeta(GEN C, GEN p, ulong d)
+{
+  check_crv_P_d(C,p,d);
+  return CrvZeta(C,p,d,1);
+}
+
+GEN
+crvh(GEN C, GEN p, ulong d)
+{
+  check_crv_P_d(C,p,d);
+  return Crvh(C,p,d);
 }
 
 /* Bound #Jtors over number fields */
@@ -4921,7 +4948,7 @@ CrvTorsBound_Q(GEN C, long effort)
   {
     p = gcopy(forprime_next(&iterp));
     if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
-    Bp = Crvh(C,p);
+    Bp = Crvh(C,p,1);
     if(gequal0(Bp))
     {
       if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",p);
@@ -4956,7 +4983,7 @@ CrvTorsBound_Q_Basechange(GEN C, GEN K, long effort)
   {
     p = gcopy(forprime_next(&iterp));
     if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
-    Lp = CrvZeta(C,p,0);
+    Lp = CrvZeta(C,p,1,0);
     if(gequal0(Lp))
     {
       if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",p);
@@ -5006,7 +5033,7 @@ CrvTorsBound_NF(GEN C, GEN K, long effort, long skipconjs)
         if(upowuu(p,fP)!=NP)
           continue;
         if(DEBUGLEVEL) pari_printf("CrvTorsBound_NF: trying prime P = %Ps\n",P);
-        N = Crvh(C,P);
+        N = Crvh(C,P,1);
         if(gequal0(N))
         {
           if(DEBUGLEVEL) pari_printf("Bad reduction mod %Ps\n",P);
@@ -5543,7 +5570,7 @@ CrvPicStruct(GEN C)
   printf("Estimating h requires degree %lu\n",dh);
   // TODO case dh>=g
   if(dh>dPts)
-    NC = gconcat(NC,CrvPtCount(C,mkvecsmall2(dPts+1,dh)));
+    NC = gconcat(NC,CrvPtCount(C,dPts+1,dh));
   for(d=1,uqd=uq,h1=gen_0;d<=dh;d++,uqd*=uq) /* Sum_{d=1..dh} (N[d]-q^d-1)/(d*q^d) */
     h1 = gadd(h1,divru(itor(subii(gel(NC,d),utoi(uqd+1)),DEFAULTPREC),d*uqd));
   h1 = gmul(powiu(q,g),gexp(h1,DEFAULTPREC));
@@ -6738,7 +6765,7 @@ CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
   if(CrvGetg(Cp)<g)
     pari_err(e_MISC,"Bad reduction at this prime");
   Lbad = Crv_get_Mak_L_bad(C,D0,E12);
-  Lp = CrvZeta(Cp,NULL,0);
+  Lp = CrvZeta(Cp,NULL,1,0);
   J = PicInit(CrvGetEqn(C),cgetg(1,t_VEC),g,d0,gel(Lbad,1),gel(Lbad,2),p,a,e,Lp);
   return gc_upto(av,J);
 }
@@ -7010,7 +7037,7 @@ DivIsTorsion_init_Q(GEN C, GEN MakMin)
   {
     p = forprime_next(&iterp);
     if(DEBUGLEVEL) pari_printf("DivIsTorsion_init_Q: trying p = %Ps\n",p);
-    Lp = CrvZeta(C,p,0);
+    Lp = CrvZeta(C,p,1,0);
     if(gequal0(Lp))
     {
       if(DEBUGLEVEL) pari_printf("Bad reduction at p=%Ps\n",p);
@@ -7054,7 +7081,7 @@ DivIsTorsion_init_Q_Basechange(GEN K, GEN C, GEN MakMin)
   {
     p = forprime_next(&iterp);
     if(DEBUGLEVEL) pari_printf("DivIsTorsion_init_Q: trying p = %Ps\n",p);
-    Lp = CrvZeta(C,p,0);
+    Lp = CrvZeta(C,p,1,0);
     if(gequal0(Lp))
     {
       if(DEBUGLEVEL) pari_printf("Bad reduction at p=%Ps\n",p);
@@ -7111,7 +7138,7 @@ DivIsTorsion_init_nf(GEN K, GEN C, GEN MakMin)
       fP = pr_get_f(P);
       if(upowuu(p,fP)!=NP)
         continue;
-      LP = CrvZeta(C,P,0);
+      LP = CrvZeta(C,P,1,0);
       if(!gequal0(LP))
       {
         n = poleval(LP,gen_1);

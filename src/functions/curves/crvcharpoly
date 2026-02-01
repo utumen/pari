@@ -1,0 +1,39 @@
+Function: crvcharpoly
+Section: curves
+C-Name: crvcharpoly
+Prototype: GDGD1,U,
+Help: crvcharpoly(C,{P},{d=1}): Characteristic polynomial of Frobenius
+ acting on the curve C.
+Doc: Let $C$ be a curve of genus $g$, and let $K$ be the ground field of $C$.
+
+ \item If $K$ is finite, the parameter \kbd{P} must not be provided.
+ Returns the L-factor of $C$ over $K$
+ (or over the extension of $K$ of degree $d$, if $d$ is provided).
+
+ \item If $K$ is $\Q$ or a number field, the parameter \kbd{P} must be a
+ prime of $K$, and we obtain the L-factor of the mod $P$ reduction of $C$
+ over the residue field of $P$ (or over the extension of degree $d$ of
+ this residue field, if $d$ is provided).
+ If $C$ has bad reduction at $P$, or if the reduction of $C$ mod $P$
+ cannot be computed, the sentinel value $0$ is returned.
+
+ Other ground fields $K$ are not supported.
+
+ The L-factor is defined as the polynomial
+ $L(x) = \det(x-{\rm Frob} \, \vert \, {\rm Jac}(C)) \in \Z[x]$
+ which has degree $2g$, leading coefficient $1$, and constant term $q^{2g}$,
+ where $q$ is the size of the residue field.
+ In other words, it is the reciprocal of the numerator of
+ the Zeta function of $C$.
+
+ If you are only interested in the full Zeta function,
+ use the function \kbd{crvzeta} instead.
+
+ \bprog
+ ? C=crvinit(x^4+y^4+x*y,t,a);
+ ? crvcharpoly(C,5)
+ % = x^4 + 10*x^2 + 25
+ ? C5=crvred(C,5);
+ ? crvzeta(C5)
+ % = x^4 + 10*x^2 + 25
+ @eprog

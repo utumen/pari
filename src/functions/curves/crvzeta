@@ -1,37 +1,41 @@
 Function: crvzeta
 Section: curves
 C-Name: crvzeta
-Prototype: GDGD0,L,
-Help: crvzeta(C,{P},{frac=0}): Zeta function of the curve C.
+Prototype: GDGD1,U,
+Help: crvzeta(C,{P},{d=1}): Zeta function of the curve C.
 Doc: Let $C$ be a curve of genus $g$, and let $K$ be the ground field of $C$.
 
- \item If $K$ is finite, returns the zeta function of $C/K$.
- In this case, the parameter \kbd{P} must not be provided.
+ \item If $K$ is finite, the parameter \kbd{P} must not be provided.
+ Returns the zeta function of $C$ over $K$
+ (or over the extension of $K$ of degree $d$, if $d$ is provided).
 
  \item If $K$ is $\Q$ or a number field, the parameter \kbd{P} must be a
- prime of $K$, and we obtain the zeta function of the mod $P$ reduction of $C$.
- If $C$ has bad reduction at $P$, or if this reduction cannot be computed,
- the sentinel value $0$ is returned.
+ prime of $K$, and we obtain the zeta function of the mod $P$ reduction of $C$
+ over the residue field of $P$ (or over the extension of degree $d$ of
+ this residue field, if $d$ is provided).
+ If $C$ has bad reduction at $P$, or if the reduction of $C$ mod $P$
+ cannot be computed, the sentinel value $0$ is returned.
 
  Other ground fields $K$ are not supported.
 
- If \kbd{frac}$!=0$, the output is the full Zeta function as a rational fraction
+ The output is the full Zeta function as a rational fraction
  $Z(C,x) = \dfrac{P(x)}{(1-x)(1-qx)}$ where
  $P(x) = \det(1-x{\rm Frob} \, \vert \, {\rm Jac}(C)) \in \Z[x]$
  has degree $2g$, leading coefficient $q^{2g}$, and constant term $1$,
  and $q$ is the size of the residue field.
 
- If \kbd{frac}$=0$, only returns the L-factor of $C$, that is to say the
- \emph{reverse} of the numerator $P(x)$, which is a monic polynomial in $\Z[x]$
- of degree $2g$ with constant term $q^{2g}$.
+ If you are only interested in the L-factor $P(x)$,
+ use the function \kbd{crvcharpoly} instead.
 
  \bprog
  ? C=crvinit(x^4+y^4+x*y,t,a);
  ? crvzeta(C,5)
- % = x^4 + 10*x^2 + 25
- ? crvzeta(C,5,1)
  % = (25*x^4 + 10*x^2 + 1)/(5*x^2 - 6*x + 1)
+ ? crvzeta(C,5,2)
+ % = (625*x^4 + 500*x^3 + 150*x^2 + 20*x + 1)/(25*x^2 - 26*x + 1)
  ? C5=crvred(C,5);
  ? crvzeta(C5)
- % = x^4 + 10*x^2 + 25
+ % = (25*x^4 + 10*x^2 + 1)/(5*x^2 - 6*x + 1)
+ ? crvzeta(C5,,2)
+ % = (625*x^4 + 500*x^3 + 150*x^2 + 20*x + 1)/(25*x^2 - 26*x + 1)
  @eprog
