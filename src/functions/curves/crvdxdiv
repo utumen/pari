@@ -1,7 +1,7 @@
 Function: crvdxdiv
 Section: curves
 C-Name: crvdxdiv
-Prototype: GD1,L,
+Prototype: GD0,L,
 Help: crvdxdiv(C,{prec=0}): Divisor of the meromorphic differential dx on
  the curve C.
 Doc: Divisor of the meromorphic differential $d x$ on the curve $C$,
