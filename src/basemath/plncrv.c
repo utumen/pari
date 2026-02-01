@@ -2773,7 +2773,7 @@ PointPrint(GEN P, long a)
   if(!gequal0(A))
     pari_printf("%Ps, where %Ps = 0",liftall(P),liftall(A));
   else
-    pari_printf("%Ps",P);
+    pari_printf("%Ps",liftall(P));
   set_avma(av);
 }
 
