@@ -730,6 +730,9 @@ mf=mfinit(F);
 [mf2,g]=mfshimura(mf,F);
 mfcuspval(mf2,g,0)
 
+mf=mfinit([60,5/2],1);F=mflinear(mf,mfkohnenbasis(mf)[,1]);
+G=mfshimura(mf,F,24)[2];mfcoefs(G,10)
+
 T3=mfpow(T,3);mf=mfinit(T3);
 [mf,TSHI,res]=mfshimura(mf,T3);
 mfcoefs(TSHI,10)
@@ -869,6 +872,9 @@ mf=mfinit([27,2],0);f=mfeigenbasis(mf)[1];
 symb=mfsymbol(mf,f);a=(-1+sqrt(-3))/2;
 F(s,t)=mfsymboleval(symb,[s,t]);
 exponent(F(oo,0)+F(0,a)-F(oo,a))<-128
+
+mf=mfinit([1,24]);[F1,F2]=mfbasis(mf);F=mflinear([F1,F2],[0,0]);
+H=mfhecke(mf,F,2);mfcoefs(H,10)
 
 p = mfpetersson(mfsymbol(D), mfsymbol(mflinear([D,mfEk(12)] ,[1,2])));
 real(p)
