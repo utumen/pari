@@ -3,12 +3,14 @@ Section: modular_forms
 C-Name: mfshimura
 Prototype: GGD1,L,
 Help: mfshimura(mf,F,{D=1}): F being a modular form of
- half-integral weight k >= 3/2 and D a positive squarefree integer,
+ half-integral weight k >= 3/2 and D either a positive squarefree integer
+ or a fundamental discriminant of sign (-1)^{k-1/2},
  computes the Shimura lift G of weight 2k-1 corresponding to D. This function
  returns [mf2,G,v], where mf2 is a modular form space containing G, and v the
  vector of coefficients of G on mf.
-Doc: $F$ being a modular form of half-integral weight $k\geq 3/2$ and $D$ a
- positive squarefree integer, returns the Shimura lift $G$ of weight $2k-1$
+Doc: $F$ being a modular form of half-integral weight $k\geq 3/2$ and $D$
+ being either a positive squarefree integer or a fundamental discriminant
+ of sign $(-1)^{k-1/2}$, returns the Shimura lift $G$ of weight $2k-1$
  corresponding to $D$. This function returns $[\var{mf2},G,v]$
  where \var{mf2} is a modular form space containing $G$ and $v$ expresses $G$
  in terms of \kbd{mfbasis}$(\var{mf2})$; so that $G$ is
@@ -39,6 +41,10 @@ Doc: $F$ being a modular form of half-integral weight $k\geq 3/2$ and $D$ a
  ? mf = mfinit([60,5/2],1); F = mflinear(mf,mfkohnenbasis(mf)[,1]);
  ? mfparams(mfshimura(mf,F)[2])
  %8 = [15, 4, 1, y, t - 1]
- ? mfparams(mfshimura(mf,F,6)[2])
+ ? G = mfshimura(mf,F,6)[2];mfparams(G)
  %9 = [15, 4, 1, y, t - 1]
+ ? mfcoefs(G,10)
+ %10 = [0, 0, -6, 0, 12, -6, 0, 12, 18, -36, 24]
+ ? G = mfshimura(mf,F,24)[2];mfcoefs(G,10)
+ %11 = [0, -6, 12, 0, -30, 24, 18, -36, 36, 90, -66]
  @eprog
