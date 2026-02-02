@@ -6977,6 +6977,7 @@ GEN ZetaFromPointCount(GEN N, ulong q);
 GEN CrvInit(GEN F, long a, long t, GEN K);
 void CrvPrint(GEN C, long prec);
 void crvdivprint(GEN C, GEN D, long prec);
+GEN crvparam(GEN C, GEN P);
 GEN crvfnord(GEN C, GEN f, GEN B);
 GEN crvdifford(GEN C, GEN w, GEN B);
 ulong crvfndeg(GEN C, GEN f);

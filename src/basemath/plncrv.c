@@ -3206,6 +3206,36 @@ crvbranchesabove(GEN C, GEN X)
   return NULL;
 }
 
+GEN
+crvparam(GEN C, GEN P)
+{ /* TODO branches should contain p, q, and minpoly of x, y */
+  pari_sp av = avma;
+  GEN B,Bx,tx,ty,y0;
+  long p,q,u,v,x,y,t,a;
+
+  check_crv(C);
+  check_crv_pt(P);
+  CrvGetVarsxyta(C,&x,&y,&t,&a);
+
+  B = Pt2Branch(C,P);
+  Bx = BranchExpand(gel(B,1),1);
+  p = poldegree(gel(Bx,1),t);
+  tx = p<0 ? pol_x(x) : BranchGetU(B); /* in K(x), valuation p */
+  Bx = gel(Bx,2);
+  q = gval(Bx,t);
+  if(q==0)
+  {
+      y0 = polcoef(Bx,0,t);
+      Bx = gsub(Bx,y0);
+      q = gval(Bx,t);
+      ty = IsAlgExt(y0,a) ? minpoly(y0,y) : deg1pol(gen_1,gneg(y0),y);
+  }
+  else
+    ty = pol_x(y);
+  cbezout(q,p,&v,&u);
+  return gc_upto(av,gmul(gpowgs(tx,u),gpowgs(ty,v)));
+}
+
 /* Elementary divisor arithmetic */
 
 static GEN

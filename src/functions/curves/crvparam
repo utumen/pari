@@ -1,0 +1,17 @@
+Function: crvparam
+Section: curves
+C-Name: crvparam
+Prototype: GG
+Help: crvparam(C,P): Uniformiser at point P on curve C.
+Doc: Let $P$ be a point on the curve $C$.
+ Returns a rational function on $C$ which is a uniformiser at $P$.
+ \bprog
+ C = crvinit(x^4-y^4+x*(x+2*y),t,a);
+ crvparam(C,[1,1,0])
+ % = 1/x
+ [P,Q] = crvbranchesabove(C,[0,0]);
+ crvparam(C,P)
+ % = x
+ crvparam(C,Q)
+ % = y
+ @eprog
