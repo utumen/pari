@@ -5,16 +5,16 @@ Prototype: GDGD1,U,
 Help: crvh(C,{p},{d=1}): Order of Pic^0(C).
 Doc: Let $C$ be a curve of genus $g$, and let $K$ be the ground field of $C$.
 
- \item If $K$ is finite, the parameter \kbd{P} must not be provided.
- Returns the order of the Picard group $Pic^0(C/K)$ of $C$ over $K$
+ \item If $K$ is finite, the parameter $p$ must not be provided.
+ Returns the order of the Picard group ${\rm Pic}^0(C/K)$ of $C$ over $K$
  (or over the extension of $K$ of degree $d$, if $d$ is provided).
 
- \item If $K$ is $\Q$ or a number field, the parameter \kbd{P} must be a
+ \item If $K$ is $\Q$ or a number field, the parameter $p$ must be a
  prime of $K$, and we obtain the order of the Picard group
- of the mod $P$ reduction of $C$ over the residue field of $P$
+ of the mod $p$ reduction of $C$ over the residue field of $p$
  (or over the extension of degree $d$ of this residue field,
  if $d$ is provided).
- If $C$ has bad reduction at $P$, or if the reduction of $C$ mod $P$
+ If $C$ has bad reduction at $p$, or if the reduction of $C$ mod $p$
  cannot be computed, the sentinel value $0$ is returned.
 
  Other ground fields $K$ are not supported.
