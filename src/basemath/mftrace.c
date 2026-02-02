@@ -3737,19 +3737,43 @@ mfshimura_space_cusp(GEN mf)
   return 1;
 }
 
-/* t is a positive squarefree integer. */
+static GEN
+mfshifin(GEN mf2, GEN G)
+{
+  GEN res = mftobasis_i(mf2, G);
+  /* not mflinear(mf2,): we want lowest possible level */
+  G = mflinear(MF_get_basis(mf2), res);
+  return mkvec3(mf2, G, res);
+}
+
+/* t is either a positive squarefree integer or a fundamental
+   discriminant of sign (-1)^r. */
 GEN
 mfshimura(GEN mf, GEN F, long t)
 {
   pari_sp av = avma;
-  GEN G, res, mf2, CHI;
+  GEN G, mf2, CHI;
   long sb, M, r, N, space = mf_FULL;
 
   if (!checkmf_i(F)) pari_err_TYPE("mfshimura",F);
   mf = checkMF(mf);
   r = MF_get_r(mf);
   if (r <= 0) pari_err_DOMAIN("mfshimura", "weight", "<=", ghalf, mf_get_gk(F));
-  if (t <= 0 || !uissquarefree(t)) pari_err_TYPE("mfshimura [t]", stoi(t));
+  if (t <= 0 || !uissquarefree(t))
+  {
+    GEN gD = stoi(t);
+    if (!t || !isfundamental(gD) || (t < 0 && !odd(r)) || (t > 0 && odd(r)))
+      pari_err_TYPE("mfshimura [t]", stoi(t));
+    if (odd(t)) t = -t;
+    else
+    {
+      GEN SH;
+      if (t < 0) t = -t;
+      SH = mfshimura(mf, F, t >> 2); mf2 = gel(SH, 1);
+      G = mfhecke(mf2, gel(SH, 2), 2);
+      return gc_GEN(av, mfshifin(mf2, G));
+    }
+  }
   N = MF_get_N(mf); M = N >> 1;
   if (mfiscuspidal(mf,F))
   {
@@ -3760,10 +3784,7 @@ mfshimura(GEN mf, GEN F, long t)
   mf2 = mfinit_Nkchi(M, r << 1, mfcharpow(CHI, gen_2), space, 0);
   sb = mfsturm(mf2);
   G = RgV_shimura(mfcoefs_i(F, sb*sb, t), sb, t, N, r, CHI);
-  res = mftobasis_i(mf2, G);
-  /* not mflinear(mf2,): we want lowest possible level */
-  G = mflinear(MF_get_basis(mf2), res);
-  return gc_GEN(av, mkvec3(mf2, G, res));
+  return gc_GEN(av, mfshifin(mf2, G));
 }
 
 /* W ZabM (ZM if n = 1), a t_INT or NULL, b t_INT, ZXQ mod P or NULL.
@@ -3960,7 +3981,7 @@ hecke_i(long m, long l, GEN V, GEN F, GEN DATA)
   for (a = 2; a < lD; a++)
   { /* d > 1, (d, NBIG) = 1 */
     long d = D[a], c = ugcd(l, d), dl = d/c, i, idl;
-    GEN C = gmul(mfchareval(CHI, d), powuu(d, k-1));
+    GEN C = gmul(mfchareval(CHI, d), powuu(d, maxss(0, k-1)));
     GEN w = anextract(V, m/dl, t/(d*c)); /* mfcoefs(F, m/dl, nl/(d*c)) */
     for (i = idl = 1; idl <= M; i++, idl += dl)
       gel(v,idl) = gadd(gel(v,idl), gmul(C, gel(w,i)));
@@ -7506,7 +7527,7 @@ mfiscuspidal(GEN mf, GEN F)
   if (typ(mf_get_gk(F)) == t_INT)
   {
     GEN v = mftobasis(mf,F,0), vE = vecslice(v, 1, lg(MF_get_E(mf))-1);
-    return gc_long(av, gequal0(vE));
+    return gc_long(av, lg(v) > 1 && gequal0(vE));
   }
   if (!gequal0(mfak_i(F, 0))) return 0;
   mf2 = obj_checkbuild(mf, MF_MF2INIT, &mf2init);
