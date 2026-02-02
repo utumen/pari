@@ -3776,7 +3776,7 @@ mfshimura(GEN mf, GEN F, long t, long flD)
   r = MF_get_r(mf);
   if (r <= 0) pari_err_DOMAIN("mfshimura", "weight", "<=", ghalf, mf_get_gk(F));
   if (flD == 1) checkD(r, t);
-  else
+  if (flD == 0)
     if (t <= 0 || !uissquarefree(t)) pari_err_TYPE("mfshimura [t]", stoi(t));
   N = MF_get_N(mf); M = N >> 1;
   if (mfiscuspidal(mf, F))
