@@ -4322,6 +4322,7 @@ GEN     hyperellcharpoly(GEN x);
 GEN     hyperellchangecurve(GEN C, GEN m);
 GEN     hyperelldisc(GEN x);
 int     hyperellisoncurve(GEN W, GEN P);
+GEN     hyperellextremalmodels(GEN F, GEN p);
 GEN     hyperellminimaldisc(GEN x, GEN pr);
 GEN     hyperellminimalmodel(GEN x, GEN *pM, GEN pr);
 GEN     hyperellordinate(GEN W, GEN x);

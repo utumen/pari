@@ -627,6 +627,8 @@ x^2 - 2
 x^2 - 4
 x^2 - 2
 x^2 - 686
+[5, [[-4096*x^5 - 14976*x^4 - 21865*x^3 - 15931*x^2 - 5792*x - 841, -x - 2],
+ [-4096*x^5 - 14976*x^4 - 21865*x^3 - 15931*x^2 - 5792*x - 841, -x - 2]]]
 
 [48107*a + 38874  9222*a + 54290  41941*a + 8931 39672*a + 28651]
 
@@ -642,4 +644,4 @@ x^2 - 686
   ***   at top-level: hyperellcharpoly((256*a^5+5)*ffgen(5^2))
   ***                 ^----------------------------------------
   *** hyperellcharpoly: domain error in hyperellpadicfrobenius: H is singular at 5
-Total time spent: 2568
+Total time spent: 1565

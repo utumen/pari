@@ -1184,38 +1184,96 @@ next_model(GEN G, long g, GEN p, long inf, long thr)
 }
 
 static GEN
-get_extremal(GEN F, GEN G, long g, GEN p)
+get_extremal_even(GEN F, GEN G, long g, GEN p, long *nb)
 {
   while (1)
   {
     GEN Wi;
     Wi = next_model(G, g, p, 0, g+2);
     if (lg(Wi)==1) return F;
+    ++*nb;
     F = gel(Wi,1);
+    if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
     Wi = next_model(F, g, p, 0, g+1);
     if (lg(Wi)==1) return F;
     G = gel(Wi,1);
   }
 }
 
-GEN
-hyperellextremalmodels(GEN F, long g, GEN p)
+static GEN
+get_extremal_odd(GEN F, long g, GEN p, long *nb)
+{
+  while (1)
+  {
+    GEN Wi;
+    Wi = next_model(F, g, p, 0, g+2);
+    if (lg(Wi)==1) return F;
+    ++*nb;
+    F = gel(Wi,1);
+    if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
+  }
+}
+
+static GEN
+hyperellextremalmodels_nb(GEN F, long g, GEN p, long *nb)
 {
   pari_sp av = avma;
   GEN R, W;
   long l;
+  *nb = 1;
   if (equaliu(p,2))
   {
-    if (get_ep(F)>0) return mkvec(F);
+    if (get_ep(F) > 0) retmkvec(gcopy(F));
   } else
-    if( ZX_pval(F,p) > 0) return mkvec(F);
-  W = next_model(F, g, p, 1, g+1); l = lg(W);
-  if (l==1) { set_avma(av); return mkvec(F); }
-  R = cgetg(3, t_VEC);
-  gel(R,1) = get_extremal(F, gel(W,1), g, p);
-  gel(R,2) = l==3 ? get_extremal(F, gel(W,2), g, p) : F;
-  if (gel(R,2) == gel(R,1)) setlg(R,2);
-  return gc_GEN(av, R);
+  {
+    F = check_hyperell(F);
+    if( ZX_pval(F, p) > 0) return gc_GEN(av, mkvec(F));
+  }
+  if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
+  if (odd(g))
+  {
+    W =  next_model(F, g, p, 1, g+2); l = lg(W);
+    if (l==1) return gc_GEN(av, F);
+    *nb = l-1;
+    R = cgetg(3, t_VEC);
+    gel(R,1) = get_extremal_odd(gel(W,1), g, p, nb);
+    gel(R,2) = l==3 ? get_extremal_odd(gel(W,2), g, p, nb) : F;
+    if (gel(R,2) == gel(R,1)) setlg(R,2);
+    return gc_GEN(av, R);
+  }
+  else
+  {
+    W =  next_model(F, g, p, 1, g+1); l = lg(W);
+    if (l==1) return gc_GEN(av, mkvec(F));
+    R = cgetg(3, t_VEC);
+    gel(R,1) = get_extremal_even(F, gel(W,1), g, p, nb);
+    gel(R,2) = l==3 ? get_extremal_even(F, gel(W,2), g, p, nb) : F;
+    if (gel(R,2) == gel(R,1)) setlg(R,2);
+    return gc_GEN(av, R);
+  }
+}
+
+static GEN
+hyperellextremalmodels_i(GEN F, long g, GEN p)
+{
+  long nb;
+  return hyperellextremalmodels_nb(F, g, p, &nb);
+}
+
+GEN
+hyperellextremalmodels(GEN PQ, GEN p)
+{
+  pari_sp av = avma;
+  GEN H = check_hyperell(PQ), W, v;
+  long g, nb;
+  if (!H || signe(H)==0) pari_err_TYPE("hyperellextremalmodels",PQ);
+  if (typ(p)!=t_INT || signe(p)<=0) pari_err_TYPE("hyperellextremalmodels",p);
+  g = hyperellgenus(H);
+  W = hyperellminimalmodel(H,NULL,mkvec(p));
+  v = cgetg(3, t_VEC);
+  gel(v, 2) = hyperellextremalmodels_nb(W, g, p, &nb);
+  gel(v, 1) = stoi(nb);
+  return gc_upto(av, v);
 }
 
 static GEN
@@ -1827,7 +1885,7 @@ genus2_eulerfact(GEN P, GEN p, long ra, long rt)
   if (d == 0) return pol_1(0);
   R = genus2_type5(P, p);
   if (R) return R;
-  W = hyperellextremalmodels(P, 2, p);
+  W = hyperellextremalmodels_i(P, 2, p);
   if (lg(W) < 3)
   {
     GEN F = genus2_eulerfact_semistable(P,p);
@@ -1977,7 +2035,7 @@ genus2_eulerfact2(GEN F, GEN PQ)
   pari_sp av = avma;
   GEN W, R = genus2_type5(F, gen_2), E;
   if (R) return R;
-  W = hyperellextremalmodels(PQ, 2, gen_2);
+  W = hyperellextremalmodels_i(PQ, 2, gen_2);
   if (lg(W) < 3) return genus2_eulerfact2_semistable(PQ);
   E = gmul(genus2_eulerfact2_semistable(gel(W,1)),
            genus2_eulerfact2_semistable(gel(W,2)));
