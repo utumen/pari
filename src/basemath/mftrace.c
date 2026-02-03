@@ -7505,7 +7505,9 @@ mfiscuspidal(GEN mf, GEN F)
   if (space_is_cusp(MF_get_space(mf))) return 1;
   if (typ(mf_get_gk(F)) == t_INT)
   {
-    GEN v = mftobasis(mf,F,0), vE = vecslice(v, 1, lg(MF_get_E(mf))-1);
+    GEN v = mftobasis(mf,F,0), vE;
+    if (lg(v)==1) return gc_long(av, 0);
+    vE = vecslice(v, 1, lg(MF_get_E(mf))-1);
     return gc_long(av, gequal0(vE));
   }
   if (!gequal0(mfak_i(F, 0))) return 0;
