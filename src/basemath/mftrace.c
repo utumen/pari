@@ -13369,7 +13369,7 @@ RgV_eisennf(GEN P, long k, long l, GEN uvec, long N)
 }
 
 static GEN
-mfeisennf_i(GEN P, long k, long l, GEN uvec)
+mfeisennf_i(GEN P, long k, long l, GEN uvec, long check)
 {
   GEN mf, G, res, RES;
   if ((typ(P) != t_POL) || !polisirreducible(P)
@@ -13380,7 +13380,7 @@ mfeisennf_i(GEN P, long k, long l, GEN uvec)
   if (!k) return mf1();
   if (l < 0) return zetak(P, k);
   mf = mfinit_Nkchi(1, k*poldegree(P, -1) + 2*l, mfchartrivial(), l ? 1 : 4, 0);
-  G = RgV_eisennf(P, k, l, uvec, mfsturm(mf) + 1);
+  G = RgV_eisennf(P, k, l, uvec, mfsturm(mf) + 1 + maxss(check, 0));
   res = mftobasis_i(mf, G);
   RES = mflinear(MF_get_basis(mf), res);
   return RES;
@@ -13390,16 +13390,15 @@ GEN
 mfeisennf(GEN P, long k, long l, GEN uvec)
 {
   pari_sp av = avma;
-  return gc_upto(av, mfeisennf_i(P, k, l, uvec));
+  return gc_upto(av, mfeisennf_i(P, k, l, uvec, 0));
 }
 
-#if 0
 /* For debugging */
 GEN
-mfeisennfcheck(GEN P, long k, long check)
+mfeisennfcheck(GEN P, long k, long l, GEN uvec, long check)
 {
   pari_sp av = avma;
-  GEN ALR = mfeisennf_i(P, k, check);
+  GEN ALR = mfeisennf_i(P, k, l, uvec, check);
   GEN mf2 = gel(ALR, 1), FN = gel(ALR, 2), G = gel(ALR, 3), res = gel(ALR, 4);
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
