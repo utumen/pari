@@ -3960,7 +3960,8 @@ hecke_i(long m, long l, GEN V, GEN F, GEN DATA)
   for (a = 2; a < lD; a++)
   { /* d > 1, (d, NBIG) = 1 */
     long d = D[a], c = ugcd(l, d), dl = d/c, i, idl;
-    GEN C = gmul(mfchareval(CHI, d), powuu(d, k-1));
+    GEN chi = mfchareval(CHI, d);
+    GEN C = k ? gmul(chi, powuu(d, k-1)): chi;
     GEN w = anextract(V, m/dl, t/(d*c)); /* mfcoefs(F, m/dl, nl/(d*c)) */
     for (i = idl = 1; idl <= M; i++, idl += dl)
       gel(v,idl) = gadd(gel(v,idl), gmul(C, gel(w,i)));
