@@ -88,6 +88,10 @@ s*3
 [2==O(x), 2==O(x^0), 2==O(x^-1), 2 == 0.+O(x), 2 == 0.+O(1)]
 
 a=Mod(3,9) + O(x^2); b=Mod(3,9) + O(x^2); a*b
+a=Mod(3,9) + O(x); b=Mod(3,9) + O(x); a*b
+a=Mod(3,9)*x^0; b=Mod(3,9) + O(x^2); a*b
+a=Mod(3,9)*x^0; b=Mod(3,9) + O(x); a*b
+a=Mod(0,9)*x^0; b=Mod(1,2) + O(x); a*b
 
 a=1./x+O(1);a-a
 a=1/x+O(1);a-a

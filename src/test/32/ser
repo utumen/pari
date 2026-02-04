@@ -110,6 +110,10 @@ O(3^3) + O(x)
 [0, 1, 1, 0, 1]
 [0, 1, 1, 0, 1]
 Mod(0, 9)*x + O(x^2)
+Mod(0, 9) + O(x)
+Mod(0, 9)*x + O(x^2)
+Mod(0, 9) + O(x)
+Mod(0, 1)
 0.E-38*x^-1 + O(x^0)
 O(x^0)
 Mod(0, 2)*x^-1 + O(x^0)
@@ -222,4 +226,4 @@ Mod(0, 2) + O(x)
   ***   at top-level: O(y)/O(x)
   ***                     ^-----
   *** _/_: impossible inverse in RgXn_inv: 0.
-Total time spent: 3
+Total time spent: 8

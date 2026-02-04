@@ -1813,8 +1813,6 @@ fill_ser(GEN z, GEN y)
     for (i = 2; i < ly; i++) gel(z,i) = gel(y,i);
     for (     ; i < lx; i++) gel(z,i) = gen_0;
   }
-  /* dangerous case (already normalized), don't use normalizeser */
-  if (ly == 3 && !signe(y)) { setsigne(z, 0); return z; }
   return normalizeser(z);
 }
 /* assume typ(x) = t_VEC */
@@ -1878,16 +1876,39 @@ gmul(GEN x, GEN y)
       }
       return RgX_mul(x, y);
 
-    case t_SER: {
+    case t_SER:
+    {
+      long e;
       vx = varn(x);
       vy = varn(y);
       if (vx != vy) {
         if (varncmp(vx, vy) < 0) return mul_ser_scal(x, y);
         return mul_ser_scal(y, x);
       }
+      e = valser(x) + valser(y);
       lx = minss(lg(x), lg(y));
-      if (lx == 2) return zeroser(vx, valser(x)+valser(y));
-      av = avma; z = init_ser(lx, vx, valser(x)+valser(y));
+      if (lx == 2) return zeroser(vx, e);
+      /* Must handle the case of exact zeros here. If x or y is t^e (z+O(t))
+       * where z is an exact zero giving type information, then its valser is
+       * v+1 and their product has the same shape but we mustn't call
+       * normalizeser() since the result is already normalized (see "dangerous
+       * case" there). It would add 1 to the valuation again.
+       *
+       * But x,y may be zero divisors, Mod(2,4) + O(t) say, and the
+       * product again has the above shape but this time we must normalize.
+       * There is no way to distinguish between the two situations in
+       * fill_ser() from the product of the polynomial parts only */
+      if (lx == 3)
+      {
+        long s;
+        GEN c;
+        z = cgetg(3, t_SER); c = gmul(gel(x,2), gel(y,2));
+        s = !gequal0(c);
+        if (!s && signe(x) && signe(y) && isexactzero(c)) e++;
+        z[1] = evalsigne(s) | evalvarn(vx) | evalvalser(e);
+        gel(z,2) = c; return z;
+      }
+      av = avma; z = init_ser(lx, vx, e);
       x = ser2pol_i(x, lx);
       y = ser2pol_i(y, lx);
       y = RgXn_mul(x, y, lx-2);
@@ -2068,18 +2089,29 @@ gmul(GEN x, GEN y)
         {
           long v;
           av = avma; v = RgX_valrem(x, &x);
-          if (v == LONG_MAX) return gc_upto(av, Rg_get_0(x));
-          v += valser(y); ly = lg(y);
-          if (ly == 2) { set_avma(av); return zeroser(vx, v); }
+          if (v == LONG_MAX)
+            return gc_upto(av, gmul(Rg_get_0(x), Rg_get_0(y)));
+          ly = lg(y);
+          if (ly == 2) { set_avma(av); return zeroser(vx, v + valser(y)); }
+          if (ly == 3)
+          {
+            long s;
+            GEN c;
+            z = cgetg(3, t_SER); c = gmul(gel(x,2), gel(y,2));
+            s = !gequal0(c); v += valser(y);
+            if (!s && signe(x) && signe(y) && isexactzero(c)) v++;
+            z[1] = evalsigne(s) | evalvarn(vx) | evalvalser(v);
+            gel(z,2) = c; return gc_upto(av, z);
+          }
           if (degpol(x))
           {
-            z = init_ser(ly, vx, v);
+            z = init_ser(ly, vx, v + valser(y));
             x = RgXn_mul(x, ser2pol_i(y, ly), ly-2);
             return gc_GEN(av, fill_ser(z, x));
           }
           /* take advantage of x = c*t^v */
           set_avma(av); y = mul_ser_scal(y, gel(x,2));
-          setvalser(y, v); return y;
+          setvalser(y, valser(y) + v); return y;
         }
 
         case t_RFRAC: return mul_rfrac_scal(gel(y,1),gel(y,2), x);
