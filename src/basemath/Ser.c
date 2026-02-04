@@ -19,24 +19,27 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                     Conversion --> t_SER                        */
 /*                                                                 */
 /*******************************************************************/
+/* x RgX in variable t, return x * (1 + O(t^(l-2))) assuming l >= 2 and
+ * e = v_t(x). Length and valuation changed by normalization, stripping
+ * leading zero terms. Shallow if copy = 0, else gc clean */
 static GEN
-RgX_to_ser_i(GEN x, long l, long v, int copy)
+RgX_to_ser_i(GEN x, long l, long e, int copy)
 {
   long i = 2, lx = lg(x), vx = varn(x);
   GEN y;
-  if (lx == 2) return zeroser(vx, minss(l - 2, v));
+  if (lx == 2) return zeroser(vx, minss(l - 2, e));
   if (l <= 2)
   {
-    if (l == 2 && v != LONG_MAX) return zeroser(vx, v);
+    if (l == 2 && e != LONG_MAX) return zeroser(vx, e);
     pari_err_BUG("RgX_to_ser (l < 2)");
   }
   y = cgetg(l,t_SER);
-  if (v == LONG_MAX) { v = 1; lx = 3; } /* e.g. Mod(0,3) * x^0 */
-  else if (v)
+  if (e == LONG_MAX) { e = 1; lx = 3; } /* e.g. Mod(0,3) * x^0 */
+  else if (e)
   {
-    long w = v;
+    long w = e;
     while (isrationalzero(gel(x,2))) { x++; w--; }
-    lx -= v;
+    lx -= e;
     if (w)
     { /* keep type information, e.g. Mod(0,3) + x */
       GEN z = gel(x,2); /* = 0 */
@@ -45,7 +48,7 @@ RgX_to_ser_i(GEN x, long l, long v, int copy)
       i++;
     }
   }
-  y[1] = evalvarn(vx) | evalvalser(v); /* must come here because of LONG_MAX */
+  y[1] = evalvarn(vx) | evalvalser(e); /* must come here because of LONG_MAX */
   if (lx > l) lx = l;
   /* 2 <= lx <= l */
   if (copy)
@@ -63,7 +66,7 @@ RgX_to_ser_inexact(GEN x, long l)
 {
   long i, lx = lg(x);
   int first = 1;
-  for (i = 2; i < lx && gequal0(gel(x,i)); i++) /* ~ RgX_valrem + normalizeser */
+  for (i = 2; i < lx && gequal0(gel(x,i)); i++) /* RgX_valrem + normalizeser */
     if (first && !isexactzero(gel(x,i)))
     {
       pari_warn(warner,"normalizing a series with 0 leading term");
