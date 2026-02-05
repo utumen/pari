@@ -3,8 +3,7 @@ Section: programming/specific
 C-Name: localprec
 Prototype: vG
 Help: localprec(p): set the real precision to p in the dynamic scope
- and return p.
-Doc: set the real precision to $p$ in the dynamic scope and return $p$.
+Doc: set the real precision to $p$ in the dynamic scope.
  All computations are performed as if \tet{realprecision} was $p$:
  transcendental constants (e.g.~\kbd{Pi}) and
  conversions from exact to floating point inexact data use $p$ decimal
