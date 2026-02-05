@@ -1794,24 +1794,21 @@ mulcxpowIs(GEN x, long k)
   return x;
 }
 
-/* caller will assume l > 2 later */
+/* Convert t_POL y to t_SER of length l and valuation e. Must not be called
+ * when y is an exact zero carrying type information, see comment in
+ * gmul(t_SER, t_SER): the valuation may incorrectly be altered by normalizeser
+ * in this case. Variant of RgX_to_ser_i with a different meaning for e. */
 static GEN
-init_ser(long l, long v, long e)
+pol2ser(GEN y, long l, long e)
 {
+  long i, ly = lg(y);
   GEN z = cgetg(l, t_SER);
-  z[1] = evalvalser(e) | evalvarn(v) | evalsigne(1); return z;
-}
-
-/* fill in coefficients of t_SER z from coeffs of t_POL y */
-static GEN
-fill_ser(GEN z, GEN y)
-{
-  long i, lx = lg(z), ly = lg(y); /* lx > 2 */
-  if (ly >= lx) {
-    for (i = 2; i < lx; i++) gel(z,i) = gel(y,i);
+  z[1] = evalvalser(e) | evalvarn(varn(y)) | evalsigne(1);
+  if (ly >= l) {
+    for (i = 2; i < l; i++) gel(z,i) = gel(y,i);
   } else {
     for (i = 2; i < ly; i++) gel(z,i) = gel(y,i);
-    for (     ; i < lx; i++) gel(z,i) = gen_0;
+    for (     ; i < l;  i++) gel(z,i) = gen_0;
   }
   return normalizeser(z);
 }
@@ -1897,7 +1894,7 @@ gmul(GEN x, GEN y)
        * But x,y may be zero divisors, Mod(2,4) + O(t) say, and the
        * product again has the above shape but this time we must normalize.
        * There is no way to distinguish between the two situations in
-       * fill_ser() from the product of the polynomial parts only */
+       * pol2ser() from the product of the polynomial parts only */
       if (lx == 3)
       {
         long s;
@@ -1908,11 +1905,11 @@ gmul(GEN x, GEN y)
         z[1] = evalsigne(s) | evalvarn(vx) | evalvalser(e);
         gel(z,2) = c; return z;
       }
-      av = avma; z = init_ser(lx, vx, e);
+      av = avma;
       x = ser2pol_i(x, lx);
       y = ser2pol_i(y, lx);
       y = RgXn_mul(x, y, lx-2);
-      return gc_GEN(av, fill_ser(z,y));
+      return gc_GEN(av, pol2ser(y, lx, e));
     }
     case t_VEC:
       if (!is_ext_qfr(x) || !is_ext_qfr(y)) pari_err_TYPE2("*",x,y);
@@ -2105,9 +2102,8 @@ gmul(GEN x, GEN y)
           }
           if (degpol(x))
           {
-            z = init_ser(ly, vx, v + valser(y));
             x = RgXn_mul(x, ser2pol_i(y, ly), ly-2);
-            return gc_GEN(av, fill_ser(z, x));
+            return gc_GEN(av, pol2ser(x, ly, v + valser(y)));
           }
           /* take advantage of x = c*t^v */
           set_avma(av); y = mul_ser_scal(y, gel(x,2));
@@ -2247,10 +2243,10 @@ gsqr(GEN x)
       else
       {
         pari_sp av = avma;
-        GEN z = init_ser(lx, varn(x), 2*valser(x));
+        long v = 2 * valser(x);
         x = ser2pol_i(x, lx);
         x = RgXn_sqr(x, lx-2);
-        return gc_GEN(av, fill_ser(z,x));
+        return gc_GEN(av, pol2ser(x, lx, v));
       }
 
     case t_RFRAC: z = cgetg(3,t_RFRAC);
@@ -2397,16 +2393,17 @@ div_ser(GEN x, GEN y, long vx)
     pari_warn(warner,"normalizing a series with 0 leading term");
     ly -= e; v -= e; if (ly <= 2) pari_err_INV("div_ser", y0);
   }
-  z = init_ser(ly, vx, v);
   if (ly == 3)
   {
+    z = cgetg(3, t_SER);
+    z[1] = evalsigne(1) | evalvalser(v) | evalvarn(vx);
     gel(z,2) = gdiv(gel(x,2), gel(y,2));
     if (gequal0(gel(z,2))) setsigne(z, 0); /* can happen: Mod(1,2)/Mod(1,3) */
     return gc_upto(av, z);
   }
   x = ser2pol_i(x, ly);
   y = RgXn_div_i(x, y, ly-2);
-  return gc_GEN(av, fill_ser(z,y));
+  return gc_GEN(av, pol2ser(y, ly, v));
 }
 /* x,y compatible PADIC */
 static GEN
@@ -2817,8 +2814,8 @@ gdiv(GEN x, GEN y)
             pari_warn(warner,"normalizing a series with 0 leading term");
             ly -= i; v -= i; if (ly <= 2) pari_err_INV("gdiv", y0);
           }
-          z = init_ser(ly, vx, v);
-          return gc_GEN(av, fill_ser(z, RgXn_div(x, y, ly-2)));
+          x = RgXn_div(x, y, ly-2);
+          return gc_GEN(av, pol2ser(x, ly, v));
         }
 
         case t_RFRAC:
@@ -2837,14 +2834,20 @@ gdiv(GEN x, GEN y)
       {
         case t_POL:
         {
-          long v = valser(x);
+          long e = valser(x);
           lx = lg(x);
-          if (lx == 2) return zeroser(vx, v - RgX_val(y));
-          av = avma;
-          x = ser2pol_i(x, lx); v -= RgX_valrem_inexact(y, &y);
-          z = init_ser(lx, vx, v);
-          if (!signe(x)) setsigne(z,0);
-          return gc_GEN(av, fill_ser(z, RgXn_div(x, y, lx - 2)));
+          if (lx == 2) return zeroser(vx, e - RgX_val(y));
+          av = avma; e -= RgX_valrem_inexact(y, &y);
+          if (lx == 3)
+          {
+            GEN c;
+            z = cgetg(3, t_SER); c = gdiv(gel(x,2), gel(y,2));
+            z[1] = evalsigne(!gequal0(c)) | evalvarn(vx) | evalvalser(e);
+            gel(z,2) = c; return z;
+          }
+          x = ser2pol_i(x, lx);
+          x = RgXn_div(x, y, lx - 2);
+          return gc_GEN(av, pol2ser(x, lx, e));
         }
         case t_RFRAC:
           av = avma;
