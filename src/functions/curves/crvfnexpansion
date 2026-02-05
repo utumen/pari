@@ -1,0 +1,29 @@
+Function: crvfnexpansion
+Section: curves
+C-Name: crvfnexpansion
+Prototype: GGGLDG
+Help: crvfnexpansion(C,f,P,n,{t}): Series expansion at precision n of f at P.
+Doc: Let $f$ be a rational function on the curve $C$, and $P$ be a point $C$.
+ If $t$ is provided, it must be a uinformiser at $P$, that is to say
+ a rational function on $C$ with a simple zero at $P$;
+ otherwise, let $t$ be the uniformiser returned by \kbd{crvparam}$(C,P)$.
+ Returns the series expansion of $f$ at $P$ in terms of $t$
+ with precision $O(t^n)$.
+ \bprog
+ ? C=crvinit(y^2-x^3-x+1,t,a); \\@com Elliptic curve $y^2=x^3+x-1$
+ ? P=[0,1,0]; \\@com Point at $\infty$
+ ? crvfnexpansion(C,x,P,10)
+ t^-2 - t^2 + t^4 - t^6 + 3*t^8 + O(t^10)
+ ? crvfnexpansion(C,y,P,10)
+ t^-3 - t + t^3 - t^5 + 3*t^7 - 4*t^9 + O(t^10)
+ ? crvparam(C,P)
+ 1/y*x
+ ? crvfnexpansion(C,y,P,10,x/y) \\@com Same result, since same uniformiser
+ t^-3 - t + t^3 - t^5 + 3*t^7 - 4*t^9 + O(t^10)
+ ? crvfnexpansion(C,y,P,10,y/x^2) \\@com Different uniformiser
+ t^-3 + 2*t - 2*t^3 - 3*t^5 + 8*t^7 + 5*t^9 + O(t^10)
+ ? crvfnexpansion(C,y,P,10,x)
+  ***   at top-level: crvfnexpansion(C,y,P,10,x)
+  ***                 ^----------------------------
+  *** crvfnexpansion: Not a uniformiser.
+ @eprog

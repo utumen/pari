@@ -4,7 +4,12 @@ C-Name: crvparam
 Prototype: GG
 Help: crvparam(C,P): Uniformiser at point P on curve C.
 Doc: Let $P$ be a point on the curve $C$.
- Returns a rational function on $C$ which is a uniformiser at $P$.
+ Returns a uniformiser at $P$, that is to say a rational function on $C$
+ which has a simple zero at $P$.
+
+ This uniformiser is guaranteed to be defined over the same field as $C$,
+ even if $P$ is defined over an extension of that field.
+
  \bprog
  C = crvinit(x^4-y^4+x*(x+2*y),t,a);
  crvparam(C,[1,1,0])

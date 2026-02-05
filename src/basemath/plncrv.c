@@ -2558,6 +2558,26 @@ check_crv_fn(GEN C, GEN f)
   pari_err_TYPE("check_crv_fn",f);
 }
 
+GEN
+FnNormalise(GEN C, GEN f)
+{
+  pari_sp av = avma;
+  GEN f1,eqn,T;
+  long x,y,t;
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
+  T = pol_x(t);
+  f1 = gsubst(f,x,T);
+  if(gvar(f1)!=y)
+  {
+    set_avma(av);
+    return f;
+  }
+  eqn = gsubst(CrvGetEqn(C),x,T);
+  f1 = gmodulo(f1,eqn);
+  f1 = gsubst(gel(f1,2),t,pol_x(x));
+  return gc_upto(av,f1);
+}
+
 void
 check_crv_P_d(GEN C, GEN p, ulong d)
 {
@@ -3206,21 +3226,20 @@ crvbranchesabove(GEN C, GEN X)
   return NULL;
 }
 
-GEN
-crvparam(GEN C, GEN P)
-{ /* TODO branches should contain p, q, and minpoly of x, y */
-  pari_sp av = avma;
-  GEN B,Bx,tx,ty,y0;
-  long p,q,u,v,x,y,t,a;
+static void
+CrvParam(GEN C, GEN B, GEN* pU, GEN* pV, long* pu, long* pv)
+{ /* Not stack-clean. Return U(x), V(y) such that U^u*V^v is a uniformiser. */
+  GEN Bx,y0;
+  long p,q,x,y,t,a;
 
-  check_crv(C);
-  check_crv_pt(P);
   CrvGetVarsxyta(C,&x,&y,&t,&a);
 
-  B = Pt2Branch(C,P);
+  B = Pt2Branch(C,B);
+
   Bx = BranchExpand(gel(B,1),1);
   p = poldegree(gel(Bx,1),t);
-  tx = p<0 ? pol_x(x) : BranchGetU(B); /* in K(x), valuation p */
+  *pU = p<0 ? pol_x(x) : BranchGetU(B); /* in K(x), valuation p */
+
   Bx = gel(Bx,2);
   q = gval(Bx,t);
   if(q==0)
@@ -3228,12 +3247,85 @@ crvparam(GEN C, GEN P)
       y0 = polcoef(Bx,0,t);
       Bx = gsub(Bx,y0);
       q = gval(Bx,t);
-      ty = IsAlgExt(y0,a) ? minpoly(y0,y) : deg1pol(gen_1,gneg(y0),y);
+      *pV = IsAlgExt(y0,a) ? minpoly(y0,y) : deg1pol(gen_1,gneg(y0),y);
   }
   else
-    ty = pol_x(y);
-  cbezout(q,p,&v,&u);
-  return gc_upto(av,gmul(gpowgs(tx,u),gpowgs(ty,v)));
+    *pV = pol_x(y);
+
+  cbezout(q,p,pv,pu);
+  return;
+}
+
+GEN
+crvparam(GEN C, GEN P)
+{ /* TODO branches should contain p, q, and minpoly of x, y */
+  pari_sp av = avma;
+  GEN U,V,W;
+  long u,v;
+  check_crv(C);
+  check_crv_pt(P);
+  CrvParam(C,P,&U,&V,&u,&v);
+  W = gmul(gpowgs(U,u),gpowgs(V,v));
+  return gc_upto(av,W);
+}
+
+GEN
+crvfnexpansion(GEN C, GEN f, GEN P, long n, GEN w)
+{ /* TODO use specialised expansion code when user supplies uniformiser? */
+  pari_sp av = avma;
+  GEN B,U,V,Bt,xt,yt,Vt,Ut,wt,ft,fw;
+  long u,v,p,e,x,y,t;
+  check_crv(C);
+  check_crv_pt(P);
+  check_crv_fn(C,f);
+  CrvGetVarsxyta(C,&x,&y,&t,NULL);
+  B = Pt2Branch(C,P);
+  f = FnNormalise(C,f);
+  if(w)
+  {
+    check_crv_fn(C,w);
+    w = FnNormalise(C,w);
+  }
+  else
+    CrvParam(C,P,&U,&V,&u,&v);
+  for(e=(n>2?n:2);;)
+  {
+    Bt = BranchExpand(gel(B,1),e);
+    xt = gel(Bt,1); yt = gel(Bt,2);
+    if(w)
+      wt = gsubst(gsubst(w,y,yt),x,xt);
+    else
+    {
+      Vt = gsubst(V,y,yt);
+      if(gequal0(Vt))
+      {
+        e <<= 1;
+        continue;
+      }
+      Ut = gsubst(U,x,xt);
+      wt = gmul(gpowgs(Ut,u),gpowgs(Vt,v));
+    }
+    p = serprec(wt,t);
+    if(p<2)
+    {
+      e <<= 1;
+      continue;
+    }
+    if(w && gval(wt,t)!=1)
+      pari_err(e_MISC,"Not a uniformiser");
+    if(typ(wt)!=t_SER)
+      wt = gtoser_prec(wt,t,e);
+    wt = serreverse(wt);
+    ft = gsubst(gsubst(f,y,yt),x,xt);
+    fw = gsubst(ft,t,wt);
+    p = serprec(fw,t);
+    if(p>=n)
+    {
+      fw = sertoser(fw,n-gval(fw,t));
+      return gerepilecopy(av,fw);
+    }
+    e += n-p;
+  }
 }
 
 /* Elementary divisor arithmetic */
@@ -3778,26 +3870,6 @@ crvRR(GEN C, GEN D)
 }
 
 /* Divisors of functions and of forms */
-
-GEN
-FnNormalise(GEN C, GEN f)
-{
-  pari_sp av = avma;
-  GEN f1,eqn,T;
-  long x,y,t;
-  CrvGetVarsxyta(C,&x,&y,&t,NULL);
-  T = pol_x(t);
-  f1 = gsubst(f,x,T);
-  if(gvar(f1)!=y)
-  {
-    set_avma(av);
-    return f;
-  }
-  eqn = gsubst(CrvGetEqn(C),x,T);
-  f1 = gmodulo(f1,eqn);
-  f1 = gsubst(gel(f1,2),t,pol_x(x));
-  return gc_upto(av,f1);
-}
 
 static GEN
 FnOnOC(GEN C, GEN f)
