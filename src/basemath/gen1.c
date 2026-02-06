@@ -2084,30 +2084,30 @@ gmul(GEN x, GEN y)
       {
         case t_SER:
         {
-          long v;
-          av = avma; v = RgX_valrem(x, &x);
-          if (v == LONG_MAX)
+          long e, E;
+          av = avma; e = RgX_valrem(x, &x);
+          if (e == LONG_MAX)
             return gc_upto(av, gmul(Rg_get_0(x), Rg_get_0(y)));
-          ly = lg(y);
-          if (ly == 2) { set_avma(av); return zeroser(vx, v + valser(y)); }
+          ly = lg(y); E = e + valser(y);
+          if (ly == 2) { set_avma(av); return zeroser(vx, E); }
           if (ly == 3)
           {
             long s;
             GEN c;
             z = cgetg(3, t_SER); c = gmul(gel(x,2), gel(y,2));
-            s = !gequal0(c); v += valser(y);
-            if (!s && signe(x) && signe(y) && isexactzero(c)) v++;
-            z[1] = evalsigne(s) | evalvarn(vx) | evalvalser(v);
+            s = !gequal0(c);
+            if (!s && signe(x) && signe(y) && isexactzero(c)) E++;
+            z[1] = evalsigne(s) | evalvarn(vx) | evalvalser(E);
             gel(z,2) = c; return gc_upto(av, z);
           }
           if (degpol(x))
           {
             x = RgXn_mul(x, ser2pol_i(y, ly), ly-2);
-            return gc_GEN(av, pol2ser(x, ly, v + valser(y)));
+            return gc_GEN(av, pol2ser(x, ly, E));
           }
-          /* take advantage of x = c*t^v */
+          /* take advantage of x = c*t^e */
           set_avma(av); y = mul_ser_scal(y, gel(x,2));
-          setvalser(y, valser(y) + v); return y;
+          setvalser(y, e + valser(y)); return y;
         }
 
         case t_RFRAC: return mul_rfrac_scal(gel(y,1),gel(y,2), x);
