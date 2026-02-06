@@ -1794,10 +1794,11 @@ mulcxpowIs(GEN x, long k)
   return x;
 }
 
-/* Convert t_POL y to t_SER of length l and valuation e. Must not be called
- * when y is an exact zero carrying type information, see comment in
- * gmul(t_SER, t_SER): the valuation may incorrectly be altered by normalizeser
- * in this case. Variant of RgX_to_ser_i with a different meaning for e. */
+/* Convert t_POL y to t_SER of length l and valuation e then normalize. Must
+ * not be called when y is an exact zero carrying type information, see comment
+ * in gmul(t_SER, t_SER): the valuation may incorrectly be altered by
+ * normalizeser in this case. Variant of RgX_to_ser_i with a different
+ * meaning for e. */
 static GEN
 pol2ser(GEN y, long l, long e)
 {
