@@ -34,7 +34,8 @@ Doc: computes the gcd of all the coefficients of $x$,
  denominator is a (positive) rational number
 
  \item a simple variable, say \kbd{'x}: all entries are considered as
- rational functions in $K(x)$ for some field $K$ and the content is an
+ rational functions in $K(x)$ where $K$ is the field of fraction of some
+ factorial ring (for instance $\Q$ or polynomial rings) and the content is an
  element of $K$.
 
  \bprog

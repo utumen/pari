@@ -28,8 +28,8 @@ Doc:
  \item $1$: we only consider the underlying $\Q$-structure and the
  denominator is a (positive) rational integer
 
- \item a simple variable, say \kbd{'x}: all entries as rational functions
- in $K(x)$ and the denominator is a polynomial in $x$.
+ \item a simple variable, say \kbd{'x}: entries are considered as rational
+ functions in $K(x)$ and the denominator is a polynomial in $x$.
 
  \bprog
  ? f = x + 1/y + 1/2;
