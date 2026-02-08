@@ -227,7 +227,9 @@ RgX_cmbf(GEN p, long i, GEN BLOC, GEN Lmod, GEN Lfac, GEN *F)
   q = RgV_to_RgX(RgX_digits(p, BLOC), varn(*F));
   if (degpol(q))
   {
-    GEN R, Q = RgX_divrem(*F, q, &R);
+    GEN R, Q;
+    q = simplify_shallow(q);
+    Q = RgX_divrem(*F, q, &R);
     if (signe(R)==0) { vectrunc_append(Lfac, q); *F = Q; return 1; }
   }
   set_avma(av);
@@ -316,7 +318,7 @@ RgXY_factor(GEN f, GEN dom)
   long i, j, l;
   if (dom) { GEN c = Rg_get_1(dom); if (typ(c) != t_INT) f = RgX_Rg_mul(f,c); }
   cf = content(f);
-  V = RgXY_squff(gdiv(f, cf)); l = lg(V);
+  V = RgXY_squff(gdiv(f, simplify_shallow(cf))); l = lg(V);
   C = factor_domain(cf, dom);
   F = cgetg(l+1, t_VEC); gel(F,1) = gel(C,1);
   E = cgetg(l+1, t_VEC); gel(E,1) = gel(C,2);
