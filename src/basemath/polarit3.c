@@ -2865,7 +2865,7 @@ static GEN
 ZXQ_minpoly_slice(GEN A, GEN B, long d, GEN P, GEN *mod)
 {
   pari_sp av = avma;
-  long i, n = lg(P)-1, v = evalvarn(varn(B));
+  long i, n = lg(P)-1, v = evalvarn(varn(B)), redo = 0;
   GEN H, T;
   if (n == 1)
   {
@@ -2885,9 +2885,10 @@ ZXQ_minpoly_slice(GEN A, GEN B, long d, GEN P, GEN *mod)
     ulong p = P[i];
     GEN a = gel(A,i), b = gel(B,i);
     GEN m = Flxq_minpoly(a, b, p);
-    if (degpol(m) != d) { P[i] = 1; m = pol0_Flx(v); }
+    if (degpol(m) != d) { P[i] = 1; redo = 1; m = pol0_Flx(v); }
     gel(H, i) = m;
   }
+  if (redo) T = ZV_producttree(P);
   H = nxV_chinese_center_tree(H, P, T, ZV_chinesetree(P, T));
   *mod = gmael(T, lg(T)-1, 1); return gc_all(av, 2, &H, mod);
 }
