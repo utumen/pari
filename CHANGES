@@ -123,6 +123,7 @@ BA  55- [libpari] retmkvec6, mkvec6, mkvec5s, mkvec6s
 BA  57- nextprime(a, q): nextprime in arithmetic progression q
 BA  58- new GP functions primeisregular
 BA  59- [libpari] polgalois0 (compat version for polgalois)
+BA  60- [libpari] ZXQXQ_minpoly
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

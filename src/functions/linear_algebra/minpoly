@@ -12,3 +12,9 @@ C-Name: ZXQ_minpoly_worker
 Prototype: GGGL
 Section: programming/internals
 Help: worker for ZXQ_minpoly
+
+Function: _ZXQXQ_minpoly_worker
+C-Name: ZXQXQ_minpoly_worker
+Prototype: GGGGL
+Section: programming/internals
+Help: worker for ZXQXQ_minpoly

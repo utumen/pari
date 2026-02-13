@@ -2917,6 +2917,70 @@ ZXQ_minpoly(GEN A, GEN B, long d, ulong bound)
 
 /************************************************************************
  *                                                                      *
+ *                           ZXQXQ_minpoly                              *
+ *                                                                      *
+ ************************************************************************/
+
+static GEN
+ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
+{
+  pari_sp av = avma;
+  long i, n = lg(P)-1, w = varn(C), dC = degpol(C), redo = 0;
+  GEN H, T;
+  if (n == 1)
+  {
+    ulong p = uel(P,1);
+    GEN a = ZXX_to_FlxX(A, p, w), b = ZXX_to_FlxX(B, p, w), c = ZX_to_Flx(C, p);
+    GEN Hp = FlxqXQ_minpoly(a, b, c, p);
+    if (degpol(Hp) != d)
+      { p = 1; H = gc_upto(av, zeromat(dC, d+1)); }
+    else
+      H = gc_upto(av, Flm_to_ZM(FlxX_to_Flm(Hp, dC))); output(H);
+    *mod = utoipos(p); return H;
+  }
+  T = ZV_producttree(P);
+  A = ZXX_nv_mod_tree(A, P, T, w);
+  B = ZXX_nv_mod_tree(B, P, T, w);
+  C = ZX_nv_mod_tree(C, P, T);
+  H = cgetg(n+1, t_VEC);
+  for (i = 1; i <= n; i++)
+  {
+    pari_sp av2 = avma;
+    ulong p = P[i];
+    GEN a = gel(A,i), b = gel(B,i), c = gel(C,i);
+    GEN m = FlxqXQ_minpoly(a, b, c, p);
+    if (degpol(m) != d) { P[i] = 1; redo = 1; gel(H, i) = zero_Flm(dC, d+1); }
+    else gel(H, i) = gc_upto(av2, FlxX_to_Flm(m, dC));
+  }
+  if (redo) T = ZV_producttree(P);
+  H = nmV_chinese_center_tree(H, P, T, ZV_chinesetree(P, T));
+  *mod = gmael(T, lg(T)-1, 1); return gc_all(av, 2, &H, mod);
+}
+
+GEN
+ZXQXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN C, long d)
+{
+  GEN V = cgetg(3, t_VEC);
+  gel(V,1) = ZXQXQ_minpoly_slice(A, B, C, d, P, &gel(V,2));
+  return V;
+}
+
+GEN
+ZXQXQ_minpoly(GEN A, GEN B, GEN T, long d, ulong bound)
+{
+  pari_sp av = avma;
+  GEN worker, H, dB;
+  forprime_t S;
+  B = Q_remove_denom(B, &dB);
+  worker = strtoclosure("_ZXQXQ_minpoly_worker", 4, A, B, T, stoi(d));
+  init_modular_big(&S);
+  H = gen_crt("ZXQXQ_minpoly", worker, &S, dB, bound, 0, NULL,
+               nmV_chinese_center, FpM_center);
+  return gc_GEN(av, RgM_to_RgXX(H, varn(A), varn(T)));
+}
+
+/************************************************************************
+ *                                                                      *
  *                   ZX_ZXY_resultant                                   *
  *                                                                      *
  ************************************************************************/
