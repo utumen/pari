@@ -1179,6 +1179,10 @@ GEN
 JgetL(GEN J) {return gel(J,4);}
 GEN
 JgetT(GEN J) {return gel(J,5);}
+long
+JgetvarT(GEN J) {return varn(gel(J,5));}
+GEN
+JgetFq1(GEN J) {return scalarpol(gen_1,varn(gel(J,5)));}
 GEN
 Jgetp(GEN J) {return gel(J,6);}
 long
@@ -6448,7 +6452,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
     for(j=1;j<=d;j++)
       gel(MW,j) = cgetg(d+1,t_COL);
     T = JgetT(J); p = Jgetp(J);
-    Fq1 = scalarpol(gen_1,gvar(T));
+    Fq1 = scalarpol(gen_1,varn(T));
     worker = strtofunction("picweil");
     args = cgetg(5,t_VEC);
     mt_queue_start_lim(&pt,worker,(d*(d-1))/2);
@@ -7059,17 +7063,45 @@ PoincareAlign_2(GEN J, GEN M0, GEN WE1, GEN WD2, GEN WE2, ulong maxattempts)
   return NULL;
 }
 
+GEN
+_PoincareAlign_worker(GEN xi, GEN J, GEN WE, GEN M0)
+{
+  pari_sp av = avma;
+  GEN WDi = gel(xi,1), WEi = gel(xi,2);
+  GEN f = PicEq_fn(J,WEi,WE,1); // [t1,t2] : Ei+(t1)=E+(t2)
+  if(f==NULL)
+    return gc_const(av,gen_0);
+  GEN t = PicNorm2(J,gel(f,1),gel(f,2),M0,WDi,2);
+  if(t==NULL)
+  {
+    set_avma(av);
+    return cgetg(1,t_VEC);
+  }
+  return gc_upto(av,t);
+}
+
 static GEN
 PoincareAlign_multi(GEN J, GEN X, GEN M0)
 { /* Let X = [x1,x2,...] where xi=[WDi,WEi].
-     If the Ei are not all ~, returns NULL.
+     If the Ei are not all ~, returns gen_0.
      Otherwise, returns [WE,[t1,t2,...]] such that xi=ti*[WDi,WE]. */
   pari_sp avf;
-  GEN res,T,xi,WDi,WEi,t,f,s1,s2,Y,WE;
+  GEN res,T,xi,WDi,WEi,t,s1,s2,Y,WE;
   ulong n,i;
+  struct pari_mt pt;
+  GEN vFixedParams=NULL,args=NULL,worker,done;
+  long workid,pending,status;
+
   n = lg(X);
   res = cgetg(3,t_VEC);
   gel(res,2) = T = cgetg(n,t_VEC);
+  if(n>3)
+  {
+    vFixedParams = cgetg(4,t_VEC);
+    gel(vFixedParams,1) = J;
+    gel(vFixedParams,3) = M0;
+    args = cgetg(2,t_VEC);
+  }
   avf = avma;
   for(;;)
   { /* E1+(s2)=E+(s1) -> [D1,E1] = (s1/s2)(D1-D0) [D1,E]
@@ -7092,20 +7124,49 @@ PoincareAlign_multi(GEN J, GEN X, GEN M0)
       if(DEBUGLEVEL) printf("PoincareAlign_multi: eval 1/%lu failed, retrying\n",n-1);
       continue;
     }
-    for(i=2;i<n;i++)
+    if(n==3)
     {
-      xi = gel(X,i); WDi = gel(xi,1); WEi = gel(xi,2);
-      f = PicEq_fn(J,WEi,WE,1); // [t1,t2] : Ei+(t1)=E+(t2)
-      if(f==NULL)
-        return gen_0;
-      gel(T,i) = t = PicNorm2(J,gel(f,1),gel(f,2),M0,WDi,2);
-      if(t==NULL)
+      t = _PoincareAlign_worker(gel(X,2),J,WE,M0);
+      if(gequal0(t)) return t;
+      if(typ(t)!=t_VEC)
       {
-        if(DEBUGLEVEL) printf("PoincareAlign_multi: eval %lu/%lu failed, retrying\n",i,n-1);
-        break;
+        gel(T,2) = t;
+        return res;
       }
+      if(DEBUGLEVEL) printf("PoincareAlign_multi: eval 2/2 failed, retrying\n");
     }
-    if(i==n) return res; // Success!
+    {
+      status = 1; pending = 0;
+      gel(vFixedParams,2) = WE;
+      worker = snm_closure(is_entry("_PoincareAlign_worker"),vFixedParams);
+      mt_queue_start_lim(&pt,worker,n-2);
+      for(i=2;(status==1 && i<n)||pending;i++)
+      {
+        if(status==1 && i<n)
+        {
+          gel(args,1) = gel(X,i);
+          mt_queue_submit(&pt,i,args);
+        }
+        else mt_queue_submit(&pt,i,NULL);
+        done = mt_queue_get(&pt,&workid,&pending);
+        if(done)
+        {
+          if(gequal0(done)) status = 0;
+          else
+          {
+            if(typ(done)==t_VEC)
+            {
+              status = -1;
+              if(DEBUGLEVEL) printf("PoincareAlign_multi: eval %ld/%lu failed, retrying\n",workid,n-1);
+            }
+            else gel(T,workid) = done;
+          }
+        }
+      }
+      mt_queue_end(&pt);
+      if(status==1) return res;
+      if(status==0) return gen_0;
+    }
   }
   return NULL;
 }
@@ -7165,6 +7226,83 @@ _Poincare_add(GEN J, GEN WD1, GEN WD2, GEN WE, GEN t, GEN m0, GEN N0)
   t = t ? Fq_mul(t,uv,T,pe) : uv;
   retmkvec2(WD4,t);
 }
+
+GEN
+_Poincare_mul_worker(GEN WD1, GEN WD2, GEN J, GEN WE, GEN m02, GEN m03, GEN N0)
+{
+  pari_sp av = avma;
+  GEN res = gequal0(WD2) ? _Poincare_neg(J,WD1,WE,m02,N0) : _Poincare_chord(J,WD1,WD2,WE,m03,N0);
+  return gc_GEN(av,res);
+}
+
+static GEN
+_Poincare_sum(GEN J, GEN VD, GEN WE, GEN t, GEN m0p, GEN N0, int s)
+{ /* ( t * prod_i [Di,E] )^s, where s=+-1 */
+  long l,l1,k,k2,e;
+  GEN T,pe,p,res,u;
+  struct pari_mt pt;
+  GEN vFixedParams,worker,args,done;
+  long workid,pending;
+  JgetTpe(J,&T,&pe,&p,&e);
+  l = lg(VD);
+  if(l==2)
+  {
+    if(s<0)
+    {
+      res =_Poincare_neg(J,gel(VD,1),WE,gel(m0p,2),N0);
+      if(t) gel(res,2) = ZpXQ_div(gel(res,2),t,T,pe,p,e);
+      return res;
+    }
+    retmkvec2(gel(VD,1),t?t:JgetFq1(J));
+  }
+  if(l==3)
+  {
+    if(s<0)
+    {
+      res = _Poincare_chord(J,gel(VD,1),gel(VD,2),WE,gel(m0p,3),N0);
+      if(t) gel(res,2) = ZpXQ_div(gel(res,2),t,T,pe,p,e);
+      return res;
+    }
+    return _Poincare_add(J,gel(VD,1),gel(VD,2),WE,t,gel(m0p,1),N0);
+  }
+  l1 = l>>1;
+  res = cgetg(l1+1,t_VEC);
+  vFixedParams = cgetg(6,t_VEC);
+  gel(vFixedParams,1) = J;
+  gel(vFixedParams,2) = WE;
+  gel(vFixedParams,3) = gel(m0p,2);
+  gel(vFixedParams,4) = gel(m0p,3);
+  gel(vFixedParams,5) = N0;
+  args = cgetg(3,t_VEC);
+  worker = snm_closure(is_entry("_Poincare_mul_worker"),vFixedParams);
+  pending = 0;
+  mt_queue_start_lim(&pt,worker,l1);
+  for(k=1;k<=l1||pending;k++)
+  {
+    if(k<=l1)
+    {
+      k2 = k<<1;
+      gel(args,1) = gel(VD,k2-1);
+      gel(args,2) = k2==l ? gen_0 : gel(VD,k2);
+      mt_queue_submit(&pt,k,args);
+    }
+    else mt_queue_submit(&pt,k,NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+    if(done) gel(res,workid) = done;
+  }
+  mt_queue_end(&pt);
+  u = gmael(res,1,2);
+  gel(res,1) = gmael(res,1,1);
+  for(k=2;k<=l1;k++)
+  {
+    u = Fq_mul(u,gmael(res,k,2),T,pe);
+    gel(res,k) = gmael(res,k,1);
+  }
+  if(t) u = ZpXQ_div(u,t,T,pe,p,e);
+  return _Poincare_sum(J,res,WE,u,m0p,N0,-s);
+}
+
+/* TODO sanitize fn that enforces that D cannot meet E */
 
 GEN
 PoincareLNeg(GEN PJ, GEN X)
@@ -7232,7 +7370,7 @@ PoincareLAdd(GEN PJ, GEN X1, GEN X2)
   WE = gel(X,1); X = gel(X,2);
   t = Fq_mul(t,gel(X,1),T,pe);
   t = Fq_mul(t,gel(X,2),T,pe);
-  X = _Poincare_add(J,WD1,WD2,WE1,t,m0,N0);
+  X = _Poincare_add(J,WD1,WD2,WE,t,m0,N0);
   return gc_GEN(av,mkvec3(gel(X,1),WE1,gel(X,2)));
 }
 
@@ -7278,6 +7416,65 @@ PoincareRAdd(GEN PJ, GEN X1, GEN X2)
   t = Fq_mul(t,gel(X,2),T,pe);
   X = _Poincare_add(J,WE1,WE2,WD,t,n0,M0);
   return gc_GEN(av,mkvec3(WD,gel(X,1),gel(X,2)));
+}
+
+GEN
+PoincareLSum(GEN PJ, GEN X)
+{
+  pari_sp av = avma;
+  GEN J,T,pe,Y,WE,t,VD,xi,res;
+  ulong n,i;
+  n = lg(X);
+  if(n==1) return gen_0;
+  if(n==2) return gcopy(gel(X,1));
+  if(n==3) return PoincareLAdd(PJ,gel(X,1),gel(X,2));
+  J = PJgetJ(PJ);
+  T = JgetT(J); pe = Jgetpe(J);
+  Y = PoincareAlign_multi(J,X,PJgetM0(PJ)); /* [WE,[t1,t2,...]] such that xi=ti*[WDi,WE]. */
+  if(gequal0(Y)) return gc_const(av,gen_0);
+  WE = gel(Y,1); Y = gel(Y,2); t = gel(Y,1);
+  for(i=2;i<n;i++) t = Fq_mul(t,gel(Y,i),T,pe);
+  VD = cgetg(n,t_VEC);
+  for(i=1;i<n;i++)
+  {
+    xi = gel(X,i);
+    gel(VD,i) = gel(xi,1);
+    if(lg(xi)==4) t = Fq_mul(t,gel(xi,3),T,pe);
+  }
+  res = _Poincare_sum(J,VD,WE,t,PJgetm0all(PJ),PJgetN0(PJ),1);
+  return gc_GEN(av,mkvec3(gel(res,1),WE,gel(res,2)));
+}
+
+GEN
+PoincareRSum(GEN PJ, GEN X)
+{
+  pari_sp av = avma;
+  GEN J,T,pe,X1,Y,WE,t,VD,xi,res;
+  ulong n,i;
+  n = lg(X);
+  if(n==1) return gen_0;
+  if(n==2) return gcopy(gel(X,1));
+  if(n==3) return PoincareRAdd(PJ,gel(X,1),gel(X,2));
+  J = PJgetJ(PJ);
+  T = JgetT(J); pe = Jgetpe(J);
+  X1 = cgetg(n,t_VEC);
+  for(i=1;i<n;i++) gel(X1,i) = Poincare_swap(gel(X,i));
+  printf("Alignment\n");
+  Y = PoincareAlign_multi(J,X1,PJgetN0(PJ));
+  if(gequal0(Y)) return gc_const(av,gen_0);
+  printf("Proc t\n");
+  WE = gel(Y,1); Y = gel(Y,2); t = gel(Y,1);
+  for(i=2;i<n;i++) t = Fq_mul(t,gel(Y,i),T,pe);
+  VD = cgetg(n,t_VEC);
+  for(i=1;i<n;i++)
+  {
+    xi = gel(X1,i);
+    gel(VD,i) = gel(xi,1);
+    if(lg(xi)==4) t = Fq_mul(t,gel(xi,3),T,pe);
+  }
+  printf("_prod\n");
+  res = _Poincare_sum(J,VD,WE,t,PJgetn0all(PJ),PJgetM0(PJ),1);
+  return gc_GEN(av,mkvec3(WE,gel(res,1),gel(res,2)));
 }
 
 static GEN
@@ -7404,7 +7601,7 @@ _Poincare_LC(GEN J, GEN C, GEN X, GEN m0p, GEN M0, GEN N0)
     gel(Ts,i) = lg(Xi)==4 ? gel(Xi,3) : Fq1;
   }
   /* Align */
-  for(i=2;i<n;i++) /* Check if already aligned */
+  for(i=2;i<n;i++) /* Check if already aligned TODO move this to align_multi */
   {
     if(!gequal(gmael(X,i,2),WE))
     {

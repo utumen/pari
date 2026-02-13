@@ -960,6 +960,8 @@ GEN PJgetm0(GEN PJ, ulong n);
 GEN PJgetn0(GEN PJ, ulong n);
 GEN PJgetM0(GEN PJ);
 GEN PJgetN0(GEN PJ);
+GEN _PoincareAlign_worker(GEN xi, GEN J, GEN WE, GEN M0);
+GEN _Poincare_mul_worker(GEN WD1, GEN WD2, GEN J, GEN WE, GEN m02, GEN m03, GEN N0);
 GEN rand_subset(ulong n, ulong k);
 GEN SubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
 GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);

@@ -2635,16 +2635,19 @@ Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
   a = liftint(a); b = liftint(b); /* In case a,b are p-adic */
   if(typ(a)==t_INT) a = scalarpol(a,varn(T));
   if(typ(b)==t_INT) b = scalarpol(b,varn(T));
+  minj = RgX_to_FpX(minj,pe); /* In case some coefs are rational */
   for(;;)
   {
     j = Zq_ellj(a,b,T,pe,p,e);
     z = FqX_eval(minj,j,T,pe);
     if(gequal0(z))
     {
+      printf("Deform minj: success\n");
       z = mkvec3(a,b,j);
       return gc_GEN(av,z);
     }
     v = gvaluation(z,p);
+    printf("Deform minj: got prec %ld\n",v);
     pv = powis(p,v);
     ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
     za = FqX_eval(minj,ja,T,pe);
@@ -2674,6 +2677,19 @@ Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
   return NULL;
 }
 
+static int
+IsPadicPoly(GEN f)
+{
+  long i,n = lg(f);
+  for(i=2;i<n;i++)
+  {
+    //pari_printf("Coef %ld : %Ps\n",i,gel(f,i));
+    if(typ(gel(f,i))==t_PADIC)
+      return 1;
+  }
+  return 0;
+}
+
 static GEN
 ModCrvPtEval1(GEN J, GEN P)
 {
@@ -2699,7 +2715,13 @@ ModCrvPtEval1(GEN J, GEN P)
     if(DEBUGLEVEL>=3) printf("PtX1: defaulting to m=1\n");
   }
   minj = gel(P,1);
-  if(minj && !gequal0(minj) && typ(gel(minj,2))!=t_PADIC)
+  /*if(minj)
+  {
+    pari_printf("minj = %Ps\n",minj);
+    printf("padic=%d\n",IsPadicPoly(minj));
+  }
+  else printf("minj=NULL\n");*/
+  if(minj && !gequal0(minj) && !IsPadicPoly(minj))
   {
     printf("Deform minj\n");
     E = Fqell_deform_minj(minj,gel(P,2),gel(P,3),T,pe,p,e); /* Deform a,b so that minj */
@@ -2904,6 +2926,33 @@ ModCrvParam(GEN J, GEN f, GEN P, long centre)
   return gc_upto(av,n);
 }
 
+long
+ModCrvParam_def_param(GEN J, GEN f, GEN P)
+{
+  pari_sp av = avma;
+  GEN T,pe,p,MP,d,fP,Q,MQ,fQ;
+  long e,i,j;
+  JgetTpe(J,&T,&pe,&p,&e);
+  i = gel(f,1)[1]; j = gel(f,1)[2];
+  MP = ModCrvPtEval1(J,P);
+  d = gel(MP,j);
+  if(ZX_is0mod(d,p))
+    return gc_long(av,0);
+  fP = ZpXQ_div(gel(MP,i),d,T,pe,p,e);
+  //fP = FpX_sub(fP,gel(f,2),pe);
+  Q = cgetg(6,t_VEC);
+  gel(Q,1) = NULL;
+  gel(Q,2) = gadd(gel(P,2),ZX_Z_mul(random_Fq(T,p),p));
+  gel(Q,3) = gadd(gel(P,3),ZX_Z_mul(random_Fq(T,p),p));
+  gel(Q,4) = gel(P,4); gel(Q,5) = gel(P,5);
+  MQ = ModCrvPtEval1(J,Q);
+  fQ = ZpXQ_div(gel(MQ,i),gel(MQ,j),T,pe,p,e);
+  d = ZX_sub(fQ,fP);
+  if(gequal0(FpX_red(d,sqri(p))))
+    return gc_long(av,-1);
+  return gc_long(av,1);
+}
+
 GEN
 gpModCrvParam(GEN J, GEN f, GEN P)
 { return ModCrvParam(J,f,P,1); }
@@ -3054,12 +3103,12 @@ ModPoincarePush_u0(GEN J, GEN MP1, GEN MP2)
 }
 
 GEN
-ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
-{
+ModPoincarePush4M(GEN PJ, GEN MP1, GEN MP2, GEN MQ1, GEN MQ2, GEN t)
+{ /* Norm_{P1-P2}((t-tQ1)/(t-tQ2)) */
   pari_sp av = avma, av1;
-  GEN J,V,V1,V2,V3,V4,m0,n0,M0,T,pe,p,MallP1,MallP2,MallQ1,MallQ2,ID,X,s1,s2,WD,u1,u2,WE,u0,u0P,f,f1,f2,tQ1,tQ2,v,phi,psi;
+  GEN J,V,V1,V2,V3,V4,m0,n0,M0,T,pe,p,ID,X,s1,s2,WD,u1,u2,WE,u0,u0P,f,f1,f2,tQ1,tQ2,v,phi,psi;
   long e,ti,tj;
-  ulong d0,nZ;
+  ulong d0,nZ,nattempts;
 
   J = PJgetJ(PJ);
   m0 = PJgetm0(PJ,1); n0 = PJgetn0(PJ,1); M0 = PJgetM0(PJ);
@@ -3067,18 +3116,14 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
   d0 = Jgetd0(J); nZ = JgetnZ(J);
   V = JgetV_all(J); V1 = gel(V,1); V2 = gel(V,2); V3 = gel(V,3); V4 = gel(V,4);
 
-  MallP1 = ModCrvPtEvalUpTo(J,P1,4);
-  MallP2 = ModCrvPtEvalUpTo(J,P2,4);
-  MallQ1 = ModCrvPtEvalUpTo(J,Q1,2);
-  MallQ2 = ModCrvPtEvalUpTo(J,Q2,3);
   av1 = avma;
-  for(;;)
+  for(nattempts=1;;nattempts++)
   {
-    //printf("New attempt\n");
+    if(nattempts>1) printf("PoincarePush4: attempt %lu\n",nattempts);
     set_avma(av1);
     ID = rand_subset(nZ,d0-1);
 
-    X = ModPoincarePush_1(J,MallP1,MallP2,ID);
+    X = ModPoincarePush_1(J,MP1,MP2,ID); // TODO WD must not meet N0
     if(X==NULL)
     {
       printf("WD failed\n");
@@ -3086,7 +3131,7 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
     }
     s1 = gel(X,1); s2 = gel(X,2); WD = gel(X,3);
 
-    X = ModPoincarePush_1(J,MallQ1,MallQ2,ID);
+    X = ModPoincarePush_1(J,MQ1,MQ2,ID);// TODO WD must not meet M0
     if(X==NULL)
     {
       printf("WE failed\n");
@@ -3094,7 +3139,7 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
     }
     u1 = gel(X,1); u2 = gel(X,2); WE = gel(X,3);
 
-    u0 = ModPoincarePush_u0(J,gel(MallP1,1),gel(MallP2,1));
+    u0 = ModPoincarePush_u0(J,gel(MP1,1),gel(MP2,1));
     if(u0==NULL)
     {
       printf("Unable to find u0\n");
@@ -3118,12 +3163,12 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
 
     ti = gel(t,1)[1]; tj = gel(t,1)[2];
     f1 = gel(V1,ti); f2 = gel(V1,tj);
-    tQ1 = ZpXQ_div(gmael(MallQ1,1,ti),gmael(MallQ1,1,tj),T,pe,p,e);
-    tQ2 = ZpXQ_div(gmael(MallQ2,1,ti),gmael(MallQ2,1,tj),T,pe,p,e);
+    tQ1 = ZpXQ_div(gmael(MQ1,1,ti),gmael(MQ1,1,tj),T,pe,p,e);
+    tQ2 = ZpXQ_div(gmael(MQ2,1,ti),gmael(MQ2,1,tj),T,pe,p,e);
 
     v = FqC_Fq_mul(f2,tQ1,T,pe);
     v = FpXC_sub(f1,v,pe); /* f1 - t(Q1)*f2 */
-    phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MallP1,MallP2,10);
+    phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MP1,MP2,10);
     if(phi==NULL)
     {
       printf("phi failed\n");
@@ -3132,7 +3177,7 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
 
     v = FqC_Fq_mul(f2,tQ2,T,pe);
     v = FpXC_sub(f1,v,pe); /* f1 - t(Q2)*f2 */
-    psi = ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MallP2,MallP1,10);
+    psi = ModPoincarePush_LinSys(J,V2,V4,2,4,u2,v,MP2,MP1,10);
     if(psi==NULL)
     {
       printf("psi failed\n");
@@ -3146,6 +3191,18 @@ ModPoincarePush4(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
     return gc_GEN(av,X);
   }
   return NULL;
+}
+
+GEN
+ModPoincarePush4Pts(GEN PJ, GEN P1, GEN P2, GEN Q1, GEN Q2, GEN t)
+{
+  pari_sp av = avma;
+  GEN J = PJgetJ(PJ);
+  GEN MP1 = ModCrvPtEvalUpTo(J,P1,4);
+  GEN MP2 = ModCrvPtEvalUpTo(J,P2,4);
+  GEN MQ1 = ModCrvPtEvalUpTo(J,Q1,2);
+  GEN MQ2 = ModCrvPtEvalUpTo(J,Q2,3);
+  return gc_upto(av,ModPoincarePush4M(PJ,MP1,MP2,MQ1,MQ2,t));
 }
 
 static GEN

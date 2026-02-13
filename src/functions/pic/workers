@@ -93,3 +93,15 @@ Section: programming/internals
 C-Name: M4qexp_worker
 Prototype: GGGGG
 Help:
+
+Function: _PoincareAlign_worker
+Section: programming/internals
+C-Name: _PoincareAlign_worker
+Prototype: GGGG
+Help:
+
+Function: _Poincare_mul_worker
+Section: programming/internals
+C-Name: _Poincare_mul_worker
+Prototype: GGGGGGG
+Help:
