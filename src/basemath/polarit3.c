@@ -2907,7 +2907,7 @@ ZXQ_minpoly(GEN A, GEN B, long d, ulong bound)
   pari_sp av = avma;
   GEN worker, H, dB;
   forprime_t S;
-  B = Q_remove_denom(B, &dB);
+  A = Q_remove_denom(A, &dB);
   worker = strtoclosure("_ZXQ_minpoly_worker", 3, A, B, stoi(d));
   init_modular_big(&S);
   H = gen_crt("ZXQ_minpoly", worker, &S, dB, bound, 0, NULL,
@@ -2935,7 +2935,7 @@ ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
     if (degpol(Hp) != d)
       { p = 1; H = gc_upto(av, zeromat(dC, d+1)); }
     else
-      H = gc_upto(av, Flm_to_ZM(FlxX_to_Flm(Hp, dC))); output(H);
+      H = gc_upto(av, Flm_to_ZM(FlxX_to_Flm(Hp, dC)));
     *mod = utoipos(p); return H;
   }
   T = ZV_producttree(P);

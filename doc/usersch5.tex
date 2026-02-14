@@ -10502,7 +10502,7 @@ More generally, \kbd{A} is allowed to be a \kbd{QX}, hence possibly has
 rational coefficients, \emph{assuming} the result is a \kbd{ZX}, i.e.~the
 algebraic number \kbd{Mod(A,T)} is integral over \kbd{Z}.
 
-\fun{GEN}{ZXQ_minpoly}{GEN A, GEN B, long d, ulong bound}
+\fun{GEN}{ZXQ_minpoly}{GEN A, GEN T, long d, ulong bound}
 let \kbd{T} and \kbd{A} be
 \kbd{ZX}s, returns the minimal polynomial of \kbd{Mod(A, T)} assuming it has
 degree $d$ and its coefficients are less than $2^{\text{bound}}$.
