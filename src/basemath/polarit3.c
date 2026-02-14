@@ -2971,7 +2971,7 @@ ZXQXQ_minpoly(GEN A, GEN B, GEN T, long d, ulong bound)
   pari_sp av = avma;
   GEN worker, H, dB;
   forprime_t S;
-  B = Q_remove_denom(B, &dB);
+  A = Q_remove_denom(A, &dB);
   worker = strtoclosure("_ZXQXQ_minpoly_worker", 4, A, B, T, stoi(d));
   init_modular_big(&S);
   H = gen_crt("ZXQXQ_minpoly", worker, &S, dB, bound, 0, NULL,

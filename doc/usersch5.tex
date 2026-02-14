@@ -10548,6 +10548,13 @@ that all inputs are \kbd{ZXQX}s and that $T$ is monic.
 \fun{GEN}{ZXQX_gcd}{GEN x,GEN y,GEN T} returns the gcd of $x$ and $y$,
 assuming that all inputs are \kbd{ZXQX}s and that $T$ is monic.
 
+\fun{GEN}{ZXQXQ_minpoly}{GEN A, GEN B, GEN T, long d, ulong bound}
+let \kbd{B} and \kbd{A} be \kbd{ZXQX}s mod $T$, returns the minimal polynomial
+of \kbd{Mod(A, B)} assuming it has degree $d$ and its coefficients are less
+than $2^{\text{bound}}$.  More generally, \kbd{A} is allowed to be a \kbd{QXQX},
+hence possibly has rational coefficients, \emph{assuming} the result is a
+\kbd{ZXQX}, i.e.~the algebraic number \kbd{Mod(A,B)} is integral mod $T$.
+
 \subsec{\kbd{ZXX}}
 
 \fun{void}{RgX_check_ZXX}{GEN x, const char *s} Assuming \kbd{x} is a \typ{POL}
