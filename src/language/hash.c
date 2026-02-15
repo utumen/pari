@@ -405,6 +405,15 @@ hash_GEN32(GEN x)
       l = lg(x);
       for (i = 1; i < l; i++) h = glue32(h, hashs32(x[i]));
       return h;
+    case t_FFELT:
+    {
+      pari_sp av = avma;
+      h = glue32(h, hashs32(FF_var(x)));
+      h = glue32(h, hashi32(FF_p(x)));
+      h = glue32(h, hash_GEN32(FF_to_FpXQ(x)));
+      h = glue32(h, hash_GEN32(FF_mod(x)));
+      return gc_ulong(av, h);
+    }
     case t_PADIC:
       h = glue32(h, precp(x));
       h = glue32(h, hashs32(valp(x))); break;
@@ -413,6 +422,8 @@ hash_GEN32(GEN x)
     case t_POL:
       h = glue32(h, signe(x)); /* non-negative, no need for hashs32 */
       h = glue32(h, varn(x)); break;
+    case t_CLOSURE: return 0; /* what to do ? */
+    case t_ERROR: return 0; /* FIXME ? */
     case t_LIST:
       x = list_data(x);
       if (!x) return h;

@@ -18,6 +18,12 @@ hash32(ffgen(8,'t))
 hash32(1 + ffgen(8,'t))
 hash32(ffgen(16,'t))
 hash32(ffgen(16,'u))
+p = 2^64+13;
+hash32(ffgen(p,'t))
+hash32(ffgen(p,'u))
+g = ffgen(p^2,'t);
+hash32(g)
+hash32(g+2)
 print("QUAD");
 hash32(quadgen(5,'w))
 hash32(1 + quadgen(5,'w))
