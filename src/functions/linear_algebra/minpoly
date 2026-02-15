@@ -9,7 +9,7 @@ Doc: \idx{minimal polynomial}
 
 Function: _ZXQ_minpoly_worker
 C-Name: ZXQ_minpoly_worker
-Prototype: GGGL
+Prototype: GGGGL
 Section: programming/internals
 Help: worker for ZXQ_minpoly
 
