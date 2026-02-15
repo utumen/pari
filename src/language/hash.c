@@ -338,18 +338,24 @@ hash_dbg(hashtable *h)
 
 INLINE ulong
 glue(ulong h, ulong a) { return 404936533*h + a; }
+static ulong
+hashi(GEN x)
+{
+  ulong h = glue(evaltyp(t_INT), x[1]);
+  long i, lx = lgefint(x);
+  GEN xp = int_MSW(x);
+  for (i = 2; i < lx; i++, xp = int_precW(xp)) h = glue(h, *xp);
+  return h;
+}
 ulong
 hash_GEN(GEN x)
 {
-  ulong h = x[0] & ~CLONEBIT;
   long tx = typ(x), lx, i;
+  ulong h;
+  if (tx == t_INT) return hashi(x);
+  h = x[0] & ~CLONEBIT;
   switch(tx)
-  { /* non recursive types */
-    case t_INT:
-      lx = lgefint(x);
-      h &= TYPBITS;
-      for (i = 1; i < lx; i++) h = glue(h, uel(x,i));
-      return h;
+  { /* other non recursive types */
     case t_REAL:
     case t_STR:
     case t_VECSMALL:
