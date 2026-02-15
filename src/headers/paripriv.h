@@ -122,7 +122,7 @@ GEN  ZX_composedsum_worker(GEN P, GEN A, GEN B);
 GEN  ZXQX_composedsum_worker(GEN P, GEN A, GEN B, GEN C);
 GEN  ZX_gcd_worker(GEN P, GEN A, GEN B, GEN g);
 GEN  ZXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN dA, long d);
-GEN  ZXQXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN C, long d);
+GEN  ZXQXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN C, GEN dA, long d);
 GEN  ZM_det_worker(GEN P, GEN A);
 GEN  ZM_inv_worker(GEN P, GEN A);
 GEN  ZM_ker_worker(GEN P, GEN A);

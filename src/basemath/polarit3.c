@@ -2924,7 +2924,7 @@ ZXQ_minpoly(GEN A, GEN B, long d, ulong bound)
  ************************************************************************/
 
 static GEN
-ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
+ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, GEN dA, long d, GEN P, GEN *mod)
 {
   pari_sp av = avma;
   long i, n = lg(P)-1, w = varn(C), dC = degpol(C), redo = 0;
@@ -2932,8 +2932,10 @@ ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
   if (n == 1)
   {
     ulong p = uel(P,1);
-    GEN a = ZXX_to_FlxX(A, p, w), b = ZXX_to_FlxX(B, p, w), c = ZX_to_Flx(C, p);
-    GEN Hp = FlxqXQ_minpoly(a, b, c, p);
+    GEN a = ZXX_to_FlxX(A, p, w), b = ZXX_to_FlxX(B, p, w);
+    GEN c = ZX_to_Flx(C, p), Hp;
+    if (dA) a = FlxX_Fl_mul(a, Fl_inv(umodiu(dA, p), p), p);
+    Hp = FlxqXQ_minpoly(a, b, c, p);
     if (degpol(Hp) != d)
       { p = 1; H = gc_upto(av, zeromat(dC, d+1)); }
     else
@@ -2949,10 +2951,11 @@ ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
   {
     pari_sp av2 = avma;
     ulong p = P[i];
-    GEN a = gel(A,i), b = gel(B,i), c = gel(C,i);
-    GEN m = FlxqXQ_minpoly(a, b, c, p);
-    if (degpol(m) != d) { P[i] = 1; redo = 1; gel(H, i) = zero_Flm(dC, d+1); }
-    else gel(H, i) = gc_upto(av2, FlxX_to_Flm(m, dC));
+    GEN a = gel(A,i), b = gel(B,i), c = gel(C,i), Hp;
+    if (dA) a = FlxX_Fl_mul(a, Fl_inv(umodiu(dA, p), p), p);
+    Hp = FlxqXQ_minpoly(a, b, c, p);
+    if (degpol(Hp) != d) { P[i] = 1; redo = 1; gel(H, i) = zero_Flm(dC, d+1); }
+    else gel(H, i) = gc_upto(av2, FlxX_to_Flm(Hp, dC));
   }
   if (redo) T = ZV_producttree(P);
   H = nmV_chinese_center_tree(H, P, T, ZV_chinesetree(P, T));
@@ -2960,10 +2963,10 @@ ZXQXQ_minpoly_slice(GEN A, GEN B, GEN C, long d, GEN P, GEN *mod)
 }
 
 GEN
-ZXQXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN C, long d)
+ZXQXQ_minpoly_worker(GEN P, GEN A, GEN B, GEN C, GEN dA, long d)
 {
   GEN V = cgetg(3, t_VEC);
-  gel(V,1) = ZXQXQ_minpoly_slice(A, B, C, d, P, &gel(V,2));
+  gel(V,1) = ZXQXQ_minpoly_slice(A, B, C, isintzero(dA) ? NULL: dA, d, P, &gel(V,2));
   return V;
 }
 
@@ -2971,12 +2974,14 @@ GEN
 ZXQXQ_minpoly(GEN A, GEN B, GEN T, long d, ulong bound)
 {
   pari_sp av = avma;
-  GEN worker, H, dB;
+  GEN worker, H, dA, dB, dAB;
   forprime_t S;
-  A = Q_remove_denom(A, &dB);
-  worker = strtoclosure("_ZXQXQ_minpoly_worker", 4, A, B, T, stoi(d));
+  A = Q_remove_denom(A, &dA);
+  B = Q_remove_denom(B, &dB);
+  dAB = dA ? (dB ? mulii(dA, dB): dA) : dB;
+  worker = strtoclosure("_ZXQXQ_minpoly_worker", 4, A, B, T, dA ? dA : gen_0, stoi(d));
   init_modular_big(&S);
-  H = gen_crt("ZXQXQ_minpoly", worker, &S, dB, bound, 0, NULL,
+  H = gen_crt("ZXQXQ_minpoly", worker, &S, dAB, bound, 0, NULL,
                nmV_chinese_center, FpM_center);
   return gc_GEN(av, RgM_to_RgXX(H, varn(A), varn(T)));
 }
