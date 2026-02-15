@@ -338,15 +338,11 @@ hash_dbg(hashtable *h)
 
 INLINE ulong
 glue(ulong h, ulong a) { return 404936533*h + a; }
-INLINE ulong
-glue32(ulong h, ulong a)
-{
-  h = glue(h, a);
-#ifdef LONG_IS_64BIT
-  h = LOWWORD(h);
-#endif
-  return h;
-}
+
+static GEN
+glueb(GEN h, GEN a, long b)
+{ return remi2n(addmuliu(a, h, 404936533), b); }
+
 
 static ulong
 hashi(GEN x)
@@ -359,84 +355,75 @@ hashi(GEN x)
 }
 
 /* Signed long integer. Make sure values existing on 32bit/64bit architecture
- * are hashed to the same 32bit value */
-static ulong
-hashs32(long s)
-{
-#ifdef LONG_IS_64BIT
-  ulong h;
-  if (s < 0) s += 1L << 32; /* 2-complement for 32bit arch */
-  h = (ulong)s;
-  if (h & HIGHMASK) h = glue32(HIGHWORD(h), LOWWORD(h));
-#endif
-  return (ulong)s;
-}
+ * are hashed to the same b-bit value */
+static GEN
+hashsb(long s, long b)
+{ return remi2n(stoi(s), b); }
 /* t_INT */
-static ulong
-hashi32(GEN x)
+static GEN
+hashib(GEN x, long b)
 {
   pari_sp av = avma;
-  ulong h = glue32(t_INT, hashs32(signe(x)));
-  GEN v = binary_2k_nv(x, 31);
+  GEN h = glueb(utoi(t_INT), hashsb(signe(x), b), b);
+  GEN v = binary_2k(x, b);
   long i, l = lg(v);
-  for (i = 1; i < l; i++) h = glue32(h, v[i]);
-  return gc_ulong(av, h);
+  for (i = 1; i < l; i++) h = glueb(h, gel(v,i), b);
+  return gc_INT(av, h);
 }
 
 /* slow but kernel/architecture independent */
-ulong
-hash_GEN32(GEN x)
+GEN
+fingerprint(GEN x, long b)
 {
   long i, l, tx = typ(x);
-  ulong h = tx;
+  pari_sp av = avma;
+  GEN h;
+  if (b <= 0) pari_err_DOMAIN("fingerprint", "b", "<=", gen_0, stoi(b));
+  if (tx == t_INT) return hashib(x, b);
+  h = utoi(tx);
   switch(tx)
   {
-    case t_INT: return hashi32(x);
     case t_REAL:
     {
-      pari_sp av = avma;
       long e;
       x = mantissa_real(x, &e);
-      h = glue32(h, hashs32(signe(x)));
-      h = glue32(h, hashs32(e));
-      h = glue32(h, hashi32(x)); return gc_ulong(av, h);
+      h = glueb(h, hashsb(signe(x), b), b);
+      h = glueb(h, hashsb(e, b), b);
+      h = glueb(h, hashib(x, b), b); return gc_INT(av, h);
     }
     case t_VECSMALL:
       l = lg(x);
-      for (i = 1; i < l; i++) h = glue32(h, hashs32(x[i]));
-      return h;
+      for (i = 1; i < l; i++) h = glueb(h, hashsb(x[i], b), b);
+      return gc_INT(av, h);
     case t_STR:
-    {
-      pari_sp av = avma;
-      return gc_ulong(av, hash_GEN32(gtovecsmall(x)));
-    }
+      return gc_INT(av, fingerprint(gtovecsmall(x), b));
     case t_FFELT:
     {
       pari_sp av = avma;
-      h = glue32(h, hashs32(FF_var(x)));
-      h = glue32(h, hashi32(FF_p(x)));
-      h = glue32(h, hash_GEN32(FF_to_FpXQ(x)));
-      h = glue32(h, hash_GEN32(FF_mod(x)));
-      return gc_ulong(av, h);
+      h = glueb(h, hashsb(FF_var(x), b), b);
+      h = glueb(h, hashib(FF_p(x), b), b);
+      h = glueb(h, fingerprint(FF_to_FpXQ(x), b), b);
+      h = glueb(h, fingerprint(FF_mod(x), b), b);
+      return gc_INT(av, h);
     }
     case t_PADIC:
-      h = glue32(h, precp(x));
-      h = glue32(h, hashs32(valp(x))); break;
+      h = glueb(h, hashsb(precp(x), b), b);
+      h = glueb(h, hashsb(valp(x), b), b); break;
     case t_SER:
-      h = glue32(h, hashs32(valser(x))); /* fall through */
+      h = glueb(h, hashsb(valser(x), b), b); /* fall through */
     case t_POL:
-      h = glue32(h, signe(x)); /* non-negative, no need for hashs32 */
-      h = glue32(h, varn(x)); break;
-    case t_CLOSURE: return 0; /* what to do ? */
+      h = glueb(h, hashsb(signe(x), b), b);
+      h = glueb(h, hashsb(varn(x), b), b); break;
+    case t_CLOSURE: return gen_0; /* what to do ? */
     case t_LIST:
       x = list_data(x);
       if (!x) return h;
       /* fall through */
   }
   /* recursive type with GEN entries */
-  l = lg(x); h = glue32(h, l);
-  for (i = lontyp[tx]; i < l; i++) h = glue32(h, hash_GEN32(gel(x,i)));
-  return h;
+  l = lg(x); h = glueb(h, hashsb(l, b), b);
+  for (i = lontyp[tx]; i < l; i++) h = glueb(h, fingerprint(gel(x,i), b), b);
+  return gc_INT(av, h);
 }
 
 ulong

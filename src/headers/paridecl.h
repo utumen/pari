@@ -4285,6 +4285,7 @@ long    group_ident_trans(GEN G, GEN S);
 
 /* hash.c */
 
+GEN     fingerprint(GEN x, long b);
 hashtable *hash_create(ulong minsize, ulong (*hash)(void*), int (*eq)(void*,void*), int use_stack);
 hashtable *hash_create_GEN(ulong s, long stack);
 hashtable *hash_create_INT(ulong s, long stack);
@@ -4311,7 +4312,6 @@ hashentry *hash_remove(hashtable *h, void *k);
 hashentry *hash_remove_select(hashtable *h, void *k, void *E, int (*select)(void*,hashentry*));
 void    hash_destroy(hashtable *h);
 ulong   hash_GEN(GEN x);
-ulong   hash_GEN32(GEN x);
 ulong   hash_zv(GEN x);
 
 /* hyperell.c */
