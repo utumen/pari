@@ -338,6 +338,16 @@ hash_dbg(hashtable *h)
 
 INLINE ulong
 glue(ulong h, ulong a) { return 404936533*h + a; }
+INLINE ulong
+glue32(ulong h, ulong a)
+{
+  h = glue(h, a);
+#ifdef LONG_IS_64BIT
+  h = LOWWORD(h);
+#endif
+  return h;
+}
+
 static ulong
 hashi(GEN x)
 {
@@ -347,6 +357,73 @@ hashi(GEN x)
   for (i = 2; i < lx; i++, xp = int_precW(xp)) h = glue(h, *xp);
   return h;
 }
+
+/* Signed long integer. Make sure values existing on 32bit/64bit architecture
+ * are hashed to the same 32bit value */
+static ulong
+hashs32(long s)
+{
+#ifdef LONG_IS_64BIT
+  ulong h;
+  if (s < 0) s += 1L << 32; /* 2-complement for 32bit arch */
+  h = (ulong)s;
+  if (h & HIGHMASK) h = glue32(HIGHWORD(h), LOWWORD(h));
+#endif
+  return (ulong)s;
+}
+/* t_INT */
+static ulong
+hashi32(GEN x)
+{
+  pari_sp av = avma;
+  ulong h = glue32(t_INT, hashs32(signe(x)));
+  GEN v = binary_2k_nv(x, 31);
+  long i, l = lg(v);
+  for (i = 1; i < l; i++) h = glue32(h, v[i]);
+  return gc_ulong(av, h);
+}
+
+/* slow but kernel/architecture independent */
+ulong
+hash_GEN32(GEN x)
+{
+  long i, l, tx = typ(x);
+  ulong h = tx;
+  switch(tx)
+  {
+    case t_INT: return hashi32(x);
+    case t_REAL:
+    {
+      pari_sp av = avma;
+      long e;
+      x = mantissa_real(x, &e);
+      h = glue32(h, hashs32(signe(x)));
+      h = glue32(h, hashs32(e));
+      h = glue32(h, hashi32(x)); return gc_ulong(av, h);
+    }
+    case t_VECSMALL:case t_STR:
+      l = lg(x);
+      for (i = 1; i < l; i++) h = glue32(h, hashs32(x[i]));
+      return h;
+    case t_PADIC:
+      h = glue32(h, precp(x));
+      h = glue32(h, hashs32(valp(x))); break;
+    case t_SER:
+      h = glue32(h, hashs32(valser(x))); /* fall through */
+    case t_POL:
+      h = glue32(h, signe(x)); /* non-negative, no need for hashs32 */
+      h = glue32(h, varn(x)); break;
+    case t_LIST:
+      x = list_data(x);
+      if (!x) return h;
+      /* fall through */
+  }
+  /* recursive type with GEN entries */
+  l = lg(x); h = glue32(h, l);
+  for (i = lontyp[tx]; i < l; i++) h = glue32(h, hash_GEN32(gel(x,i)));
+  return h;
+}
+
 ulong
 hash_GEN(GEN x)
 {

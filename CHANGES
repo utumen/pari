@@ -124,6 +124,8 @@ BA  57- nextprime(a, q): nextprime in arithmetic progression q
 BA  58- new GP functions primeisregular
 BA  59- [libpari] polgalois0 (compat version for polgalois)
 BA  60- [libpari] ZXQXQ_minpoly
+    61- [libpari] hash_GEN32
+    62- new GP function hash32
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

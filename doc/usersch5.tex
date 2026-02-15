@@ -15552,7 +15552,16 @@ Some interesting hash functions are available:
 containing the first \kbd{len} characters (assume $\kbd{strlen}(s) \geq
 \kbd{len}$).
 
-\fun{ulong}{hash_GEN}{GEN x} generic hash function.
+\fun{ulong}{hash_GEN}{GEN x} generic hash function. Not suitable for
+cryptographic use. The value returned is different on 32 and 64 bit
+architectures but it does not depend on the multiprecision kernel (whether
+GMP is used or not).
+
+\fun{ulong}{hash_GEN32}{GEN x} generic 32-bit hash function. Not suitable for
+cryptographic use. For objects definable on both 32 and 64 bit architectures,
+the returned value is the same. Useful to implement unit tests and check
+results against fingerprints for the expected outputs, not so much for
+hashtables.
 
 \fun{ulong}{hash_zv}{GEN x} hash a \typ{VECSMALL}.
 

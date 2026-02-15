@@ -1,0 +1,13 @@
+Function: hash32
+Section: programming/specific
+C-Name: hash_GEN32
+Prototype: uG
+Help: hash32(x): return a 32-bit fingerprint of x.
+Doc: return a 32-bit fingerprint of x. Not suitable for cryptographic use
+ or in an adversarial context: collisions are easily generated.
+ For objects definable on both 32 and 64 bit architectures, the returned
+ value is the same. The main use is to implement unit tests and check results
+ against fingerprints for the expected outputs, not so much for hashtables.
+Variant: Also available is \fun{ulong}{hash_GEN}{GEN x}, which is faster
+ and returns a full-size \kbd{ulong}, i.e., 64-bit on 64-bit architectures,
+ but whose values are architecture dependent.
