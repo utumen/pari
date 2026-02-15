@@ -401,10 +401,15 @@ hash_GEN32(GEN x)
       h = glue32(h, hashs32(e));
       h = glue32(h, hashi32(x)); return gc_ulong(av, h);
     }
-    case t_VECSMALL:case t_STR:
+    case t_VECSMALL:
       l = lg(x);
       for (i = 1; i < l; i++) h = glue32(h, hashs32(x[i]));
       return h;
+    case t_STR:
+    {
+      pari_sp av = avma;
+      return gc_ulong(av, hash_GEN32(gtovecsmall(x)));
+    }
     case t_FFELT:
     {
       pari_sp av = avma;
@@ -423,7 +428,6 @@ hash_GEN32(GEN x)
       h = glue32(h, signe(x)); /* non-negative, no need for hashs32 */
       h = glue32(h, varn(x)); break;
     case t_CLOSURE: return 0; /* what to do ? */
-    case t_ERROR: return 0; /* FIXME ? */
     case t_LIST:
       x = list_data(x);
       if (!x) return h;
