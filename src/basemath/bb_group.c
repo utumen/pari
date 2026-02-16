@@ -276,8 +276,8 @@ gen_pow_init(GEN x, GEN n, long k, void *E, GEN (*sqr)(void*,GEN), GEN (*mul)(vo
 {
   long i, j, l = expi(n);
   long m = 1UL<<(k-1);
-  GEN x2 = sqr(E, x), y = gcopy(x);
   GEN R = cgetg(m+1, t_VEC);
+  GEN x2 = sqr(E, x), y = gcopy(x);
   for(i = 1; i <= m; i++)
   {
     GEN C = cgetg(l+1, t_VEC);
