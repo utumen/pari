@@ -339,10 +339,18 @@ hash_dbg(hashtable *h)
 INLINE ulong
 glue(ulong h, ulong a) { return 404936533*h + a; }
 
+/* asume h, a >= 0 */
 static GEN
 glueb(GEN h, GEN a, long b)
 { return remi2n(addmuliu(a, h, 404936533), b); }
 
+/* asume h >= 0 */
+static GEN
+glueisb(GEN h, long a, long b)
+{
+  GEN A = a >= 0? utoi(a): modsi(a, int2n(b));
+  return remi2n(addmuliu(A, h, 404936533), b);
+}
 
 static ulong
 hashi(GEN x)
@@ -354,17 +362,12 @@ hashi(GEN x)
   return h;
 }
 
-/* Signed long integer. Make sure values existing on 32bit/64bit architecture
- * are hashed to the same b-bit value */
-static GEN
-hashsb(long s, long b)
-{ return remi2n(stoi(s), b); }
 /* t_INT */
 static GEN
 hashib(GEN x, long b)
 {
   pari_sp av = avma;
-  GEN h = glueb(utoi(t_INT), hashsb(signe(x), b), b);
+  GEN h = glueisb(utoi(t_INT), signe(x), b);
   GEN v = binary_2k(x, b);
   long i, l = lg(v);
   for (i = 1; i < l; i++) h = glueb(h, gel(v,i), b);
@@ -387,33 +390,33 @@ fingerprint(GEN x, long b)
     {
       long e;
       x = mantissa_real(x, &e);
-      h = glueb(h, hashsb(signe(x), b), b);
-      h = glueb(h, hashsb(e, b), b);
+      h = glueisb(h, signe(x), b);
+      h = glueisb(h, e, b);
       h = glueb(h, hashib(x, b), b); return gc_INT(av, h);
     }
     case t_VECSMALL:
       l = lg(x);
-      for (i = 1; i < l; i++) h = glueb(h, hashsb(x[i], b), b);
+      for (i = 1; i < l; i++) h = glueisb(h, x[i], b);
       return gc_INT(av, h);
     case t_STR:
       return gc_INT(av, fingerprint(gtovecsmall(x), b));
     case t_FFELT:
     {
       pari_sp av = avma;
-      h = glueb(h, hashsb(FF_var(x), b), b);
+      h = glueisb(h, FF_var(x), b);
       h = glueb(h, hashib(FF_p(x), b), b);
       h = glueb(h, fingerprint(FF_to_FpXQ(x), b), b);
       h = glueb(h, fingerprint(FF_mod(x), b), b);
       return gc_INT(av, h);
     }
     case t_PADIC:
-      h = glueb(h, hashsb(precp(x), b), b);
-      h = glueb(h, hashsb(valp(x), b), b); break;
+      h = glueisb(h, precp(x), b);
+      h = glueisb(h, valp(x), b); break;
     case t_SER:
-      h = glueb(h, hashsb(valser(x), b), b); /* fall through */
+      h = glueisb(h, valser(x), b); /* fall through */
     case t_POL:
-      h = glueb(h, hashsb(signe(x), b), b);
-      h = glueb(h, hashsb(varn(x), b), b); break;
+      h = glueisb(h, signe(x), b);
+      h = glueisb(h, varn(x), b); break;
     case t_CLOSURE: return gen_0; /* what to do ? */
     case t_LIST:
       x = list_data(x);
@@ -421,7 +424,7 @@ fingerprint(GEN x, long b)
       /* fall through */
   }
   /* recursive type with GEN entries */
-  l = lg(x); h = glueb(h, hashsb(l, b), b);
+  l = lg(x); h = glueisb(h, l, b);
   for (i = lontyp[tx]; i < l; i++) h = glueb(h, fingerprint(gel(x,i), b), b);
   return gc_INT(av, h);
 }
