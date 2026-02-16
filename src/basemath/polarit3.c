@@ -2979,7 +2979,7 @@ ZXQXQ_minpoly(GEN A, GEN B, GEN T, long d, ulong bound)
   A = Q_remove_denom(A, &dA);
   B = Q_remove_denom(B, &dB);
   dAB = dA ? (dB ? mulii(dA, dB): dA) : dB;
-  worker = strtoclosure("_ZXQXQ_minpoly_worker", 4, A, B, T, dA ? dA : gen_0, stoi(d));
+  worker = strtoclosure("_ZXQXQ_minpoly_worker", 5, A, B, T, dA ? dA : gen_0, stoi(d));
   init_modular_big(&S);
   H = gen_crt("ZXQXQ_minpoly", worker, &S, dAB, bound, 0, NULL,
                nmV_chinese_center, FpM_center);
