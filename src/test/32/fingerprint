@@ -101,7 +101,9 @@ VECSMALL
 941257527022401348
 1269204718538521524
 CLOSURE
-0
+231653792918052492
+14448650593173868253
+4384879675624652946
 ERROR
 117098794159017913
 INFINITY
@@ -110,4 +112,4 @@ INFINITY
   ***   at top-level: fingerprint(0,0)
   ***                 ^----------------
   *** fingerprint: domain error in fingerprint: b <= 0
-Total time spent: 0
+Total time spent: 1

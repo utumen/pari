@@ -417,7 +417,13 @@ fingerprint(GEN x, long b)
     case t_POL:
       h = glueisb(h, signe(x), b);
       h = glueisb(h, varn(x), b); break;
-    case t_CLOSURE: return gen_0; /* what to do ? */
+    case t_CLOSURE:
+      h = glueisb(h, closure_arity(x), b);
+      h = glueb(h, fingerprint(closure_get_code(x), b), b);
+      h = glueb(h, fingerprint(closure_get_data(x), b), b);
+      if (lg(x) > 6)
+        h = glueb(h, fingerprint(closure_get_text(x), b), b);
+      return gc_INT(av, h);
     case t_LIST:
       x = list_data(x);
       if (!x) return h;
