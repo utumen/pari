@@ -154,7 +154,7 @@ possible(GEN F, GEN Ftr, GEN V, GEN W, GEN per, long I, long J)
 }
 
 static void
-fingerprint(struct fingerprint *fp, struct qfauto *qf)
+qffingerprint(struct fingerprint *fp, struct qfauto *qf)
 {
   pari_sp av;
   GEN V=qf->V, W=qf->W, F=qf->F, Mf, Ftr;
@@ -1251,7 +1251,7 @@ init_qfisom(GEN F, struct fingerprint *fp, struct qfcand *cand,
         pari_err_TYPE("qfisominit",minvec);
     }
     norm = init_qfauto(F, U, *max, qf, NULL, minvec);
-    fingerprint(fp, qf);
+    qffingerprint(fp, qf);
     if (DEBUGLEVEL) err_printf("QFIsom: fp=%Ps\n",fp->diag);
     init_flags(cand, A, fp, qf, flags);
   }
