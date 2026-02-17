@@ -37,8 +37,8 @@ Doc: evaluates \var{seq}, where
  ? forfactored (N = B, B+10^6, [n,fan] = N)
  time = 4,584 ms.
  @eprog\noindent In the last two timings, \kbd{primelimit} is respectively
- less then much less than $\sqrt{B}}$. Starting gp with a \kbd{primelimit}
- larger than $\sqrt{10^18 + 10^6}}$, $2.10^9$ say we obtain
+ less then much less than $\sqrt{B}$. Starting gp with a \kbd{primelimit}
+ larger than $\sqrt{10^{18} + 10^6}$, say $2.10^9$ we obtain
  \bprog
  ? B = 10^15; forfactored (N = B, B+10^6, [n,fan] = N)
  time = 1,591 ms. \\ little change
