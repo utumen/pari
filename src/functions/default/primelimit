@@ -15,10 +15,12 @@ Doc: \kbd{gp} precomputes a list of
  above \kbd{factorlimit}. If \kbd{primelimit} is set to a lower value than
  \kbd{factorlimit}, it is silently increased to match \kbd{factorlimit}.
 
- The default value is $2^{20}$. Since almost all arithmetic functions
+ The default value is $2^{20} = 1048576$. Since almost all arithmetic functions
  eventually require some table of prime numbers, PARI guarantees that the
  first 6547 primes, up to and including $65557 = 2^{16} + 21$, are precomputed,
- even if \kbd{primelimit} is $1$.
+ even if \kbd{primelimit} is $1$. The value of \kbd{primelimit} cannot exceed
+ $2^{32}$ since the prime table is stored as \kbd{unsigned int} values; if the
+ user provides a larger value, it will be silently capped at $2^{32}$.
 
  A value of $2^{32}$ allows to quickly iterate over consecutive primes up
  to $2^{64}$, and is
@@ -54,5 +56,3 @@ Doc: \kbd{gp} precomputes a list of
  factor integers by removing all prime factors $\leq$ \kbd{factorlimit}.
  Don't use this, supply an explicit bound: \kbd{factor(N, bound)},
  which avoids relying on an unpredictable global variable.
-
- The default value is $2^{20} = 1048576$.
