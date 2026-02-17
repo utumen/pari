@@ -1,0 +1,31 @@
+Function: sumsimplex
+Section: sums
+C-Name: sumsimplex
+Prototype: GGD1,L,
+Help: sumsimplex(V,f,{m=1}): V being a closed simplex in Rn given as an (n+1)xn
+ matrix whose rows are the coordinates and f is any function, computes the
+ sum of f(p) over all points p in V such that m.p has
+ integral coordinates.
+Doc: $V$ being a closed simplex in ${\Bbb R}^n$ given as an $(n+1)\times n$
+ matrix whose rows are the coordinates and $f$ is any function, computes the
+ sum of $f(p)$ over all points $p$ in $V$ such that $m\cdot p$
+ has integral coordinates.
+ \bprog
+ ? V = [0,0,0;4.2,0,0;0,3.1,0;0,0,2.7];
+ ? sumsimplex(V, p->[p,1], 3)
+ % = [[655/3, 122, 395/3], 208]
+ @eprog
+ There are 208 points with coordinates $k/3$ in $V$, and their sum is
+ equal to $(655/3,122,395/3)$.
+ \bprog
+ ? V = Mat([0,2]~);
+ ? sumsimplex(V, p->print(p), 3)
+ [0]
+ [1/3]
+ [2/3]
+ [1]
+ [4/3]
+ [5/3]
+ [2]
+ % = 0
+ @eprog
