@@ -4740,6 +4740,7 @@ GEN     mapapply(GEN T, GEN a, GEN f, GEN u);
 GEN     matpermanent(GEN M);
 GEN     zm_permanent(GEN M);
 GEN     ZM_permanent(GEN M);
+GEN     sumsimplex(GEN V, GEN fun, long m);
 
 /* mellininv.c */
 
