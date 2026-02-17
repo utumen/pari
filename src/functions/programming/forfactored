@@ -13,7 +13,7 @@ Doc: evaluates \var{seq}, where
  be at least 3 times faster than regular factorization as long as the interval
  length $b-a$ is much larger than $\sqrt{|b|}$ and get relatively faster as
  the bounds increase. The function slows down somewhat
- if $\kbd{primelimit} < \sqrt{b}$. With a \kbd{primelimit} of $10^6$ (the
+ if $\kbd{primelimit} < \sqrt{|b|}$. With a \kbd{primelimit} of $10^6$ (the
  default), we have
 
  \bprog
