@@ -670,17 +670,18 @@ rec_order(GEN a, GEN o, GEN m,
           void *E, const struct bb_group *grp, long x, long y)
 {
   pari_sp av = avma;
-  if(grp->equal1(a)) return gen_1;
-  if(x == y)
+  if (grp->equal1(a)) return gen_1;
+  if (x == y)
   {
-    GEN b = a, p = gcoeff(m, x, 1);
-    long i, e = itos(gcoeff(m,x,2));
-    for (i = 0; i < e; i++)
+    GEN p = gcoeff(m, x, 1);
+    long i, e = itos(gcoeff(m, x, 2));
+    if (e == 1) return icopy(p); /* a != 1 */
+    for (i = 1; i < e; i++)
     {
-      if (grp->equal1(b)) return gc_GEN(av, powiu(p, i));
-      b = grp->pow(E, b, p);
+      a = grp->pow(E, a, p);
+      if (grp->equal1(a)) break;
     }
-    return gc_GEN(av, powiu(p, e));
+    return gc_INT(av, powiu(p, i));
   }
   else
   {
@@ -692,7 +693,7 @@ rec_order(GEN a, GEN o, GEN m,
     o1 = rec_order(b, diviiexact(o, cof), m, E, grp, z+1, y);
     b = grp->pow(E, a, o1);
     o2 = rec_order(b, diviiexact(o, o1), m, E, grp, x, z);
-    return gc_GEN(av, mulii(o1, o2));
+    return gc_INT(av, mulii(o1, o2));
   }
 }
 
@@ -709,7 +710,7 @@ gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
   o = gel(m,1);
   if (is_pm1(o)) return gc_const(av, gen_1);
   m = gel(m,2); l = lgcols(m);
-  return gc_GEN(av, rec_order(a, o, m, E, grp, 1, l-1));
+  return gc_INT(av, rec_order(a, o, m, E, grp, 1, l-1));
 }
 
 /*Find the exact order of a assuming a^o==1, return [order,factor(order)] */
