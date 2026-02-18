@@ -823,5 +823,7 @@ x - 80, 0], [3, [5, [Mod(0, 3), Mod(0, 3)]], ["[III*-III*-0] pages 162-177",
 [2187, Mat([3, 7]), [-27*x^6 - 162*x^5 - 297*x^4 - 146*x^3 - 3*x^2 + 12*x + 
 2, 0], [3, [5, [Mod(0, 3), Mod(0, 3)]], ["[IV*-IV*-0] pages 160-175", [3, 3]
 ], Vecsmall([0, 0, 2])]]
+? genus2charpoly([48*x^5+56*x^4+41*x^3+14*x^2+3*x,8*x^3-1],2)
+x^4 + 4*x^3 + 8*x^2 + 8*x + 4
 ? print("Total time spent: ",gettime);
-Total time spent: 99
+Total time spent: 130

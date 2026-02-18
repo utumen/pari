@@ -1046,7 +1046,7 @@ algo56bis(GEN W, long g, long inf, long thr)
   {
     GEN Woo = hyperell_reverse(W, g);
     long ep = get_ep(Woo);
-    if (test55(ZX2_unscale(W, 0), ep, g))
+    if (test55(ZX2_unscale(Woo, 0), ep, g))
     {
       long lambda;
       Woo = algo52(Woo, gen_0, &lambda);
