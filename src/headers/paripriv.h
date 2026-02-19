@@ -931,6 +931,7 @@ GEN ZqM_retract(GEN emb, GEN X, long check);
 GEN FpXC_sub(GEN C1, GEN C2, GEN p);
 int ZX_is0mod(GEN F, GEN p);
 int ZXV_is0mod(GEN V, GEN p);
+GEN ZpXQ_pow(GEN a, GEN n, GEN T, GEN pe, GEN p, long e);
 GEN RgM1_to_RgV_shallow(GEN M);
 GEN FqV_FqC_mul(GEN V, GEN C, GEN T, GEN p);
 GEN FqV_FqM_mul(GEN V, GEN M, GEN T, GEN p);

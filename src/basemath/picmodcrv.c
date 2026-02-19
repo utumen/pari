@@ -2647,7 +2647,7 @@ Fqell_deform_minj(GEN minj, GEN a, GEN b, GEN T, GEN pe, GEN p, long e)
       return gc_GEN(av,z);
     }
     v = gvaluation(z,p);
-    printf("Deform minj: got prec %ld\n",v);
+    pari_printf("Deform minj [%Ps,%Ps] %Ps: got prec %ld\n",a,b,minj,v);
     pv = powis(p,v);
     ja = Zq_ellj(gadd(a,p),b,T,pe,p,e);
     za = FqX_eval(minj,ja,T,pe);
@@ -2926,6 +2926,10 @@ ModCrvParam(GEN J, GEN f, GEN P, long centre)
   return gc_upto(av,n);
 }
 
+GEN
+gpModCrvParam(GEN J, GEN f, GEN P)
+{ return ModCrvParam(J,f,P,1); }
+
 long
 ModCrvParam_def_param(GEN J, GEN f, GEN P)
 {
@@ -2954,8 +2958,52 @@ ModCrvParam_def_param(GEN J, GEN f, GEN P)
 }
 
 GEN
-gpModCrvParam(GEN J, GEN f, GEN P)
-{ return ModCrvParam(J,f,P,1); }
+ModPic_tDx(GEN J, GEN t, GEN MD, GEN Mx, long reqprec)
+{ /* Prod_{P=x mod p}(t(x)-t(P)). Returns [Prod,prec,val]. */
+  pari_sp av = avma;
+  GEN T,p,pe,pprec,tx,res,M,m,tM;
+  long e,prec,v,vM;
+  ulong n,k;
+  JgetTpe(J,&T,&pe,&p,&e);
+  t = gel(t,1); /* Discard constant */
+  Mx = gel(Mx,1); /* Only keep weight 1 */
+  long i = t[1], j = t[2];
+  if(ZX_is0mod(gel(Mx,j),p))
+    pari_err(e_MISC,"Param t not def on this point");
+  tx = ZpXQ_div(gel(Mx,i),gel(Mx,j),T,pe,p,e);
+  pari_printf("tx=%Ps\n",tx);
+  n = lg(gel(MD,1));
+  v = 0; prec = e;
+  res = NULL; pprec = pe;
+  for(k=1;k<n;k++)
+  {
+    printf("Point %lu/%lu\n",k,n-1);
+    M = gel(gcoeff(MD,k,1),1);
+    if(ZX_is0mod(gel(M,j),p))
+      pari_err(e_MISC,"Param t not def on this divisor");
+    tM = ZpXQ_div(gel(M,i),gel(M,j),T,pe,p,e); /* t(P) */
+    pari_printf("tM=%Ps\n",tM);
+    tM = FpX_sub(tx,tM,pe);
+    pari_printf("diff=%Ps\n",tM);
+    vM = gvaluation(tM,p);
+    printf("val %ld\n",vM);
+    if(vM > e-reqprec)
+      pari_err(e_MISC,"Not enough p-adic accuracy in tDx");
+    if(prec > e-vM)
+    {
+      prec = e-vM;
+      printf("Prec drops to %ld\n",prec);
+      pprec = powis(p,prec);
+    }
+    m = gcoeff(MD,k,2);
+    v += itos(m)*vM;
+    tM = ZX_Z_divexact(tM,powis(p,vM)); /* Unit part, known up to O(p^prec) */
+    tM = ZpXQ_pow(tM,m,T,pprec,p,prec);
+    res = res ? Fq_mul(res,tM,T,pprec) : tM;
+  }
+  if(res) return gerepilecopy(av,mkvec3(res,stoi(prec),stoi(v)));
+  retmkvec3(pol_1(varn(T)),stoi(e),stoi(0));
+}
 
 static GEN
 ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
@@ -3010,7 +3058,7 @@ ModPoincarePush_1(GEN J, GEN MallP1, GEN MallP2, GEN ID)
 static GEN
 ModPoincarePush_LinSys(GEN J, GEN Vl, GEN Vr, ulong l, ulong r, GEN u, GEN v, GEN MallP1, GEN MallP2, ulong nattempts)
 { /* Finds (x,y) in Ker (Vl*Vr -> V5, (x,y) |-> x*u+y*v) such that x,y do not vanish at P1,P2.
-  Returns (y/x)(P1-P2). */
+  Returns (y/x)(P1-P2) = (-u/v)(P1-P2). */
   pari_sp av = avma;
   ulong nl,nr,n,i,j;
   long e;
@@ -3129,7 +3177,7 @@ ModPoincarePush4M(GEN PJ, GEN MP1, GEN MP2, GEN MQ1, GEN MQ2, GEN t)
       printf("WD failed\n");
       continue;
     }
-    s1 = gel(X,1); s2 = gel(X,2); WD = gel(X,3);
+    s1 = gel(X,1); s2 = gel(X,2); WD = gel(X,3); /* s1 in V2, s2 in V3, (s2/s1) = P2-P1+D */
 
     X = ModPoincarePush_1(J,MQ1,MQ2,ID);// TODO WD must not meet M0
     if(X==NULL)
@@ -3137,7 +3185,7 @@ ModPoincarePush4M(GEN PJ, GEN MP1, GEN MP2, GEN MQ1, GEN MQ2, GEN t)
       printf("WE failed\n");
       continue;
     }
-    u1 = gel(X,1); u2 = gel(X,2); WE = gel(X,3);
+    u1 = gel(X,1); u2 = gel(X,2); WE = gel(X,3); /* u1 in V2, u2 in V3, (u2/u1) = Q2-Q1+E */
 
     u0 = ModPoincarePush_u0(J,gel(MP1,1),gel(MP2,1));
     if(u0==NULL)
@@ -3145,7 +3193,7 @@ ModPoincarePush4M(GEN PJ, GEN MP1, GEN MP2, GEN MQ1, GEN MQ2, GEN t)
       printf("Unable to find u0\n");
       continue;
     }
-    u0P = gel(u0,2); u0 = gel(u0,1);
+    u0P = gel(u0,2); u0 = gel(u0,1); /* u0 random in V1, u0P = u0(P1-P2). */
     s1 = PicFnMul(s1,m0,T,pe);
     f = PicNorm2(J,s1,s2,WE,DivMul(u0,V1,T,pe),3); /* (s1*m0/s2)(E-(u0)) */
     if(f==NULL)
@@ -3168,7 +3216,7 @@ ModPoincarePush4M(GEN PJ, GEN MP1, GEN MP2, GEN MQ1, GEN MQ2, GEN t)
 
     v = FqC_Fq_mul(f2,tQ1,T,pe);
     v = FpXC_sub(f1,v,pe); /* f1 - t(Q1)*f2 */
-    phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MP1,MP2,10);
+    phi = ModPoincarePush_LinSys(J,V3,V4,3,4,u1,v,MP1,MP2,10); /* (-u1/(f1-tQ1*f2))(P1-P2) */
     if(phi==NULL)
     {
       printf("phi failed\n");

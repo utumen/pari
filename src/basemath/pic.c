@@ -155,7 +155,7 @@ ZqT_embed(GEN emb, GEN A)
 }
 
 GEN
-ZqM_retract(GEN emb, GEN A, long check)
+ZqM_retract(GEN emb, GEN A, long check) // TODO use ZqT_retract?
 {
   GEN B;
   long m,n,i,j;
@@ -167,6 +167,30 @@ ZqM_retract(GEN emb, GEN A, long check)
     for(i=1;i<=m;i++)
       gcoeff(B,i,j) = Zq_retract(emb,gcoeff(A,i,j),check);
   }
+  return B;
+}
+
+GEN
+ZqT_retract(GEN emb, GEN A, long check)
+{
+  GEN B;
+  long t,n,i;
+  switch(t=typ(A))
+  {
+    case t_INT:
+    case t_VECSMALL:
+      return gcopy(A);
+    case t_VEC:
+    case t_COL:
+    case t_MAT:
+      n = lg(A);
+      B = cgetg(n,t);
+      for(i=1;i<n;i++)
+        gel(B,i) = ZqT_retract(emb,gel(A,i),check);
+    break;
+    default:
+      B = Zq_retract(emb,A,check);
+  };
   return B;
 }
 

@@ -1,7 +1,7 @@
 install("JacEmbed","GG");
 install("ZqT_embed","GG");
 install("PicRetract","GGGGDGD0,L,");
-install("Zq_retract","GGL");
+install("ZqT_retract","GGL");
 install("Zq_embed_init","GGGL");
 install("ZpXQ_inv","GGGL");
 install("ZpX_ZpXQ_liftroot","GGGGL");
@@ -13,6 +13,8 @@ install("gpModCrvParam","GGG","modcrvparam");
 install("ModCrvParamInit","GG","modcrvparaminit");
 install("ModCrvParam_def_param","lGGG");
 install("ModCrvPtEqVal","lGGG");
+
+install("ModPic_tDx","GGGGL");
 
 setdebug("pic",1);
 
@@ -26,16 +28,17 @@ read("jbtildedata_T3diagonal_0206v2.out");
 read("jbtildedata_udeformations_0206v2.out");
 
 rJ=3;
-e=3;
+e=7;
 pe = p^e;
 
 T=liftall(ffinit(p,12,'t));
 emb=Zq_embed_init(T,genpoly,p,e);
-zN=Zq_retract(emb,mu,0);
+zN=ZqT_retract(emb,mu,0);
 Je=modpicinit(N,-2,p,[T,zN],e);
 JeBig=JacEmbed(Je,emb)[1];
 
-J = JeBig;
+\\J = JeBig;
+J = Je;
 
 install("ModPoincarePush4M","GGGGGG");
 install("ModCrvPtEvalUpTo","GGL");
@@ -49,7 +52,8 @@ ModCrvDivEvalUpTo(J,D,n)=
 }
 
 PJ = poincareinit(J);
-tb = modcrvparaminit(J,b); \\ TODO check magic
+tbBig = modcrvparaminit(JeBig,b); \\ TODO check magic
+tb = ZqT_retract(emb,tbBig,1);
 
 jb_pick(V,s)=
 { \\ Pick random i: sgn(V[i])=s
@@ -79,16 +83,16 @@ jb_pick(V,s)=
 	poincarerlc(PJ,vector(#L,i,1),L);
 }*/
 
-Mb = ModCrvPtEvalUpTo(J,b,4);
-MT2b = ModCrvDivEvalUpTo(J,T2b,4);
-MT3b = ModCrvDivEvalUpTo(J,T3b,4);
+Mb = ZqT_retract(emb,ModCrvPtEvalUpTo(JeBig,b,4),1);
+MT2b = ZqT_retract(emb,ModCrvDivEvalUpTo(JeBig,T2b,4),1);
+MT3b = ZqT_retract(emb,ModCrvDivEvalUpTo(JeBig,T3b,4),1);
 
-MT2diag = ModCrvDivEvalUpTo(J,T2diag,4);
-MT3diag = ModCrvDivEvalUpTo(J,T3diag,4);
+MT2diag = ZqT_retract(emb,ModCrvDivEvalUpTo(JeBig,T2diag,4),1);
+MT3diag = ZqT_retract(emb,ModCrvDivEvalUpTo(JeBig,T3diag,4),1);
 
-Mui = apply(u->ModCrvPtEvalUpTo(J,u,4),ui);
-MT2ui = apply(u->ModCrvDivEvalUpTo(J,u,4),T2ui);
-MT3ui = apply(u->ModCrvDivEvalUpTo(J,u,4),T3ui);
+Mui = ZqT_retract(emb,apply(u->ModCrvPtEvalUpTo(JeBig,u,4),ui),1);
+MT2ui = ZqT_retract(emb,apply(u->ModCrvDivEvalUpTo(JeBig,u,4),T2ui),1);
+MT3ui = ZqT_retract(emb,apply(u->ModCrvDivEvalUpTo(JeBig,u,4),T3ui),1);
 
 \\ h =T3-T2
 jb_Di(i)=
