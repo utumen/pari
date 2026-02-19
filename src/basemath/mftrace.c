@@ -13403,7 +13403,6 @@ mfeisennfcheck(GEN P, long k, long l, GEN uvec, long check)
   long nbco = lg(G) - 1;
   return gc_upto(av, gsub(gmul(mfcoefs(mf2, nbco, 1), res), shallowtrans(mfcoefs(FN, nbco, 1))));
 }
-#endif
 
 static GEN
 RgV_eisenquad(GEN Dk, long n)
