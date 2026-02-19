@@ -261,7 +261,8 @@ rec_enum_cb_start(long k0, GEN x, GEN A, GEN b, GEN perm, long n,
     /* ---------- leaf ---------- */
     if (k == n)
     {
-      cb(x, data);
+      for (v = low[n]; v <= up[n]; v++) { x[n] = v; cb(x, data); }
+      /*      cb(x, data); */
       if (gc_needed(av,1))
       {
         FunData *D = (FunData*)data;
@@ -281,13 +282,6 @@ rec_enum_cb(GEN x, GEN A, GEN b, GEN perm, long n,
             void (*cb)(GEN, void*), void *data)
 { return rec_enum_cb_start(1, x, A, b, perm, n, cb, data); }
 
-#if 0
-static void
-rec_enum_cb2(GEN x, GEN A, GEN b, GEN perm, long n,
-            void (*cb)(GEN, void*), void *data)
-{ return rec_enum_cb_start(2, x, A, b, perm, n, cb, data); }
-#endif
-
 static void
 enumerate_simplex_points_cb(GEN V, void (*cb)(GEN, void*), void *data)
 {
@@ -304,10 +298,11 @@ static void
 fun_cb(GEN p, void *data)
 {
   FunData *S = (FunData*)data;
-  GEN val;
+  GEN val, gx = S->gx, perm = S->perm;
+  long m = S->m, n = S->n;
   /* copy coordinates into reusable gx (no allocation) */
-  for (long i = 1; i <= S->n; i++) S->gx[S->perm[i]] = p[i];
-  val = closure_callgen1(S->fun, gdivgs(vecsmall_to_vec(S->gx), S->m));
+  for (long i = 1; i <= n; i++) gel(gx, perm[i]) = stoi(p[i]);
+  val = closure_callgen1(S->fun, m == 1 ? gx : gdivgs(gx, S->m));
   S->sum = gadd(S->sum, val);
 }
 
@@ -319,7 +314,7 @@ sumsimplex(GEN V, GEN fun, long m)
   FunData S;
   if (m < 0) m = -m; if (!m) m = 1;
   S.n = n;
-  S.gx = cgetg(n+1, t_VECSMALL);
+  S.gx = cgetg(n+1, t_VEC);
   S.sum = gen_0;
   S.perm = compute_perm(V);
   S.fun = fun;
