@@ -121,7 +121,6 @@ jb_Di(i)=
 	D;
 }
 
-install("PoincareRSum","GG");
 Push4aux(X)=ModPoincarePush4M(X[1],X[2],X[3],X[4],X[5],X[6]);
 
 jb_tens(PJ,i,t)=
@@ -143,6 +142,6 @@ jb_tens(PJ,i,t)=
   L = Vec(L);
 	M = parapply(Push4aux,L);
 	print("Prod");
-  PoincareRSum(PJ,M);
+  poincarerprod(PJ,M);
 }
 

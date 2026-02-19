@@ -1,0 +1,6 @@
+Function: poincarelinv
+Section: modular_forms
+C-Name: PoincareLinv
+Prototype: GG
+Help: poincarelinv(PJ,X): Inverse of X with respect to the left partial group law on PJ.
+Doc: TODO

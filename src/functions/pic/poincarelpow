@@ -1,0 +1,6 @@
+Function: poincarelpow
+Section: modular_forms
+C-Name: PoincareLpow
+Prototype: GGG
+Help: poincarelpow(PJ,X,n): Raise X to the n with respect to the left partial group law on PJ.
+Doc: TODO

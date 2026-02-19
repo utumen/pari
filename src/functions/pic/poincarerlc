@@ -2,5 +2,5 @@ Function: poincarerlc
 Section: modular_forms
 C-Name: PoincareRLC
 Prototype: GGG
-Help: poincarerlc(PJ,coefs,pts): sum_i coefs[i]*pts[i] with respect to the right partial group law on PJ.
+Help: poincarerlc(PJ,coefs,pts): prod_i pts[i]^coefs[i] with respect to the right partial group law on PJ.
 Doc: TODO

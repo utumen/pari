@@ -1,6 +1,6 @@
 Function: poincarermul
 Section: modular_forms
-C-Name: PoincareRMul
+C-Name: PoincareRmul
 Prototype: GGG
-Help: poincarermul(PJ,X,n): Multiplication by n of X with respect to the right partial group law on PJ.
+Help: poincarermul(PJ,X1,X2): Let X1=[x1,y1,t1] and X2=[x2,y2,t2] where x1,y1,x2,y2 are points on J and t1,t2 are scalars. If x1=x2 in J, returns right partial group law (x1,y1,t1)*(x2,y2,t2) in the Poincare torsor PJ; otherwise, returns 0.
 Doc: TODO

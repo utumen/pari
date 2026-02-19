@@ -1,0 +1,6 @@
+Function: poincarelprod
+Section: modular_forms
+C-Name: PoincareLprod
+Prototype: GG
+Help: poincarelprod(PJ,pts): Product of the points in pts with respect to the left partial group law on PJ.
+Doc: TODO

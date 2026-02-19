@@ -1,6 +1,0 @@
-Function: poincareladd
-Section: modular_forms
-C-Name: PoincareLAdd
-Prototype: GGG
-Help: poincareladd(PJ,X1,X2): Let X1=[x1,y1,t1] and X2=[x2,y2,t2] where x1,y1,x2,y2 are points on J and t1,t2 are scalars. If y1=y2 in J, returns left partial group law (x1,y1,t1)*(x2,y2,t2) in the Poincare torsor PJ; otherwise, returns 0.
-Doc: TODO
