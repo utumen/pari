@@ -3302,21 +3302,13 @@ algcharpoly(al1, -1+i+j+2*k)
 
 PARI supports high and low-level graphing functions, on a variety of output
 devices: a special purpose window under standard graphical environments (the
-\kbd{X Windows} system, Mac OS X, Microsoft Windows), or a \kbd{PostScript}
-file ready for the printer. These functions use a multitude of flags, which
-are mostly power-of-2. To simplify understanding we first give these flags
-symbolic names.
-\bprog
-  /* Relative positioning of graphic objects: */
-  nw       = 0;  se       = 4;  relative = 1;
-  sw       = 2;  ne       = 6;
+\kbd{X Windows} system, Microsoft Windows, macOS), or a \kbd{PostScript}
+file ready for the printer, or a Scalable Vector Graphics (SVG) image
+ready for the web.
 
-  /* String positioning: */
-  /* V */ bottom  =  0;   /* H */  left   = 0;   /* Fine tuning */ hgap = 16;
-          vcenter =  4;            center = 1;                     vgap = 32;
-          top     =  8;            right  = 2;
-@eprog\noindent
-We also decrease drastically the default precision.
+\subsec{Function graphs}
+
+We first decrease drastically the default precision.
 \bprog
   \p 9
 @eprog\noindent
@@ -3327,25 +3319,27 @@ $10^{38} \times 10^{38}$ pixels!
 
 Start with a simple plot:
 \bprog
-  ploth(X = -2, 2, sin(X^7))
+  ploth(x = -2*Pi, 2*Pi, sin(x))
+@eprog\noindent Straightforward. Let's complicate things:
+\bprog
+  ploth(x = -2, 2, sin(x^7))
 @eprog\noindent
 You can see the limitations of the ``straightforward'' mode of plotting:
-while the first several cycles of \kbd{sin} reach $-1$ and $1$, the cycles
-which are closer to the left and right border do not. This is understandable,
-since PARI is calculating $\sin(X^7)$ at many (evenly spaced) points, but
-these points have no direct relationship to the ``interesting'' points on
-the graph of this function.  No value close enough to the maxima and minima
-are calculated, which leads to wrong turning points in the graph. To fix
-this, one may use variable steps which are smaller where the function varies
-rapidly:
+while the first several cycles of \kbd{sin} around $x = 0$ reach $-1$ and
+$1$, the cycles which are closer to the left and right border do not. This is
+understandable: PARI is calculating $\sin(X^7)$ at many evenly spaced
+points, but these points have no direct relationship to the ``interesting''
+points on the graph of this function.  No value close enough to the extrema
+are calculated, which leads to wrong turning points in the graph.
+To fix this, one may use adaptive steps which are made smaller where the
+function varies rapidly:
 \bprog
-  ploth(X = -2, 2, sin(X^7), "Recursive")
+  ploth(x = -2, 2, sin(x^7), "Recursive")
 @eprog\noindent
-The precision near the edges of the graph is much better now.
 However, the recursive plotting (named so since PARI subdivides intervals
 until the graph becomes almost straight) has its own pitfalls.  Try
 \bprog
-  ploth(X = -2, 2, sin(X*7), "Recursive")
+  ploth(x = -2, 2, sin(7*x), "Recursive")
 @eprog\noindent The graph looks correct far away, but it has a straight
 interval near the origin, and some sharp corners as well.  This happens
 because the graph is symmetric with respect to the origin, thus the middle 3
@@ -3354,38 +3348,39 @@ the same line.  To PARI this indicates that no further subdivision is needed,
 and it plots the graph on this subinterval as a straight line.
 
 There are many ways to circumvent this.  Say, one can make the right limit
-2.1.  Or one can ask PARI for an initial subdivision into 16 points instead
-of default 15:
+$2.1$.  Or one can ask PARI for an initial subdivision into 16 points instead
+of the default 15:
 \bprog
-  ploth(X = -2, 2, sin(X*7), "Recursive", 16)
+  ploth(x = -2, 2, sin(x*7), "Recursive", 16)
 @eprog\noindent
-All these arrangements break the symmetry of the initial subdivision, thus
+These arrangements break the symmetry of the initial subdivision and
 make the problem go away.  Eventually PARI will be able to better detect such
 pathological cases, but currently some manual intervention may be required.
 
 The function \kbd{ploth} has some additional enhancements which allow
-graphing in situations when the calculation of the function takes a lot of
-time.  Let us plot $\zeta({1\over 2} + it)$:
+graphing in situations when evaluation the function is expensive.
+As a moderatly complicated example, let us plot the real part or
+$\zeta({1\over 2} + it)$:
 \bprog
   ploth(t = 100, 110, real(zeta(0.5+I*t)), /*empty*/, 1000)
 @eprog\noindent
-This can take quite some time.  (1000 is close to the default for many
-plotting devices, we want to specify it explicitly so that the result does
-not depend on the output device.)  Try the recursive plot:
+(1000 is close to the default for many plotting devices, we specify it
+explicitly so that the result does not depend on the output device.)  Try the
+recursive plot:
 \bprog
   ploth(t = 100, 110, real(zeta(0.5+I*t)), "Recursive")
 @eprog\noindent
-It takes approximately the same time.  Now try specifying fewer points,
+It takes approximately twice the time.  Now try specifying fewer points,
 but make PARI approximate the data by a smooth curve:
 \bprog
   ploth(t = 100, 110, real(zeta(0.5+I*t)), "Splines", 100)
 @eprog\noindent
-This takes much less time, and the output is practically the same.  How to
-compare these two outputs?  We will see it shortly.  Right now let us plot
-both real and complex parts of $\zeta$ on the same graph:
+This is more than 10 times faster, and the output is practically the same.
+How to compare these two outputs?  We will see it shortly.
+Right now let us plot both real and complex parts of $\zeta$ on the same graph:
 \bprog
   f(t) = my(z = zeta(0.5+I*t)); [real(z),imag(z)];
-  ploth(t = 100, 110, f(t), , 1000)
+  ploth(t = 100, 110, f(t), /*empty*/, 1000)
 @eprog\noindent (Note the use of the temporary variable \kbd{z}; \kbd{my}
 declares it local to the function's body.)
 
@@ -3399,6 +3394,8 @@ plot parametric graphs:
 of a complex function), we can also use directly
 \bprog
   ploth(t = 100, 110, zeta(0.5+I*t), "Complex", 1000)
+@eprog\noindent or even combine:
+\bprog
   ploth(t = 100, 110, zeta(0.5+I*t), "Complex|Splines", 100)
 @eprog
 
@@ -3412,20 +3409,34 @@ As you can see, the points are very dense on the graph.  To see some crude
 graph, one can even decrease the number of points to 30.  However, if you
 decrease the number of points to 20, you can see that the approximation to
 the graph now misses zero.  Using splines, one can create reasonable graphs
-for larger values of t, say with
+for larger values of $t$, say with
 \bprog
-  ploth(t = 10000, 10004, f(t), "Parametric|Splines|Points_too", 50)
+  ploth(t = 100000, 100004, f(t), "Parametric|Splines|Points_too", 50)
 @eprog
+
+\subsec{Low-level plotting}
 
 How can we compare two graphs of the same function plotted by different
 methods?  Documentation shows that \kbd{ploth} does not provide any direct
 method to do so.  However, it is possible, and even not very complicated.
 
-The solution comes from the other direction.  PARI has a power mix of high
-level plotting function with low level plotting functions, and these functions
-can be combined together to obtain many different effects.  Return back
-to the graph of $\sin(X^7)$.  Suppose we want to create an additional
-rectangular frame around our graph.  No problem!
+PARI has a power mix of high level plotting function with low level plotting
+functions, and these functions can be combined together to obtain many
+different effects. We will use a multitude of numeric flags. To simplify
+understanding we first give these flags symbolic names:
+\bprog
+  \\ Relative positioning of graphic objects:
+  nw = 0;  se = 4;  relative = 1;
+  sw = 2;  ne = 6;
+
+  \\ String positioning:
+  /* V */ bottom  =  0;  /* H */  left   = 0;  /* Fine tuning */ hgap = 16;
+          vcenter =  4;           center = 1;                    vgap = 32;
+          top     =  8;           right  = 2;
+@eprog
+
+ Return back to the graph of $\sin(x^7)$.  Suppose we want to create an
+additional rectangular frame around our graph.  No problem!
 
 First, all low-level graphing work takes place in some virtual drawing
 boards (numbered from 0 to 15), called ``rectangles'' (or ``rectwindows'').
@@ -3441,8 +3452,10 @@ $x$ and $y$). Create a rectangular frame along the boundary of this rectangle:
 \bprog
   plotmove(2, 0,0)
   plotbox(2, 1,1)
-@eprog
-Suppose we want to draw the graph inside a subrectangle of this with upper
+@eprog\noindent (nothing is output yet, these commands only fills the virtual
+drawing boards with PARI graphic objects).
+
+We now draw the graph inside a subrectangle of this with upper
 and left margins of $0.10$ (so 10\% of the full rectwindow width), and
 lower and top margins of $0.02$, just to make it more interesting. That
 makes it an $0.88 \times 0.88$ subrectangle; so we create another rectangle
@@ -3450,19 +3463,16 @@ makes it an $0.88 \times 0.88$ subrectangle; so we create another rectangle
 graph the function in there:
 \bprog
   plotinit(3, 0.88, 0.88, relative)
-  plotrecth(3, X = -2, 2, sin(X^7), "Recursive")
-@eprog
-(nothing is output yet, these commands only fills the virtual drawing
-boards with PARI graphic objects). Finally, output rectangles 2 and 3 on
-the same plot, with the required offsets (counted from upper-left corner):
+  plotrecth(3, x = -2, 2, sin(x^7), "Recursive")
+@eprog\noindent Finally, output rectangles 2 and 3 on the same plot, with the
+required offsets (counted from upper-left corner):
+
 \bprog
   plotdraw([2, 0,0,  3, 0.1,0.02], relative)
 @eprog
 \noindent The output misses something comparing to the output of
 \kbd{ploth}: there are no coordinates of the corners of the internal
-rectangle.  If your output device supports mouse operations (only
-\kbd{gnuplot} does), you can find coordinates of particular points of the
-graph, but it is nice to have something printed on a hard copy too.
+rectangle.
 
 However, it is easy to put $x$- and $y$-limits on the graph.  In the
 coordinate system of the rectangle 2 the corners are $(0.1,0.1)$,
@@ -3473,14 +3483,14 @@ doing
   plotstring(2, "-2.000", left+top+vgap)
 @eprog\noindent
 Computing the minimal and maximal $y$-coordinates might be trickier, since
-in principle we do not know the range in advance (though for $\sin(X^7)$ it
+in principle we do not know the range in advance (though for $\sin(x^7)$ it
 is easy to guess!). Fortunately, \kbd{plotrecth} returns the $x$- and
 $y$-limits.
 
 Here is the complete program:
 \bprog
   plotinit(3, 0.88, 0.88, relative)
-  lims = plotrecth(3, X = -2, 2, sin(X^7), "Recursive")
+  lims = plotrecth(3, x = -2, 2, sin(x^7), "Recursive")
   \p 3          \\ @com $3$ significant digits for the bounding box are enough
   plotinit(2);      plotscale(2, 0,1, 0,1)
   plotmove(2, 0,0); plotbox(2, 1,1)
@@ -3505,8 +3515,7 @@ However, a problem arises: note how we
 introduced a coordinate system in rectangle 2 of the above example, but we
 did not introduce a coordinate system in rectangle 3.  Plotting a
 graph into rectangle 3 automatically created a coordinate system
-inside this rectangle (you could see this coordinate system in action
-if your output device supports mouse operations).  If we use two different
+inside this rectangle.  If we use two different
 methods of graphing, the bounding boxes of the graphs will not be exactly
 the same, thus outputting the rectangles may be tricky.  Thus during
 the second plotting we ask \kbd{plotrecth} to use the coordinate system of
@@ -3521,10 +3530,10 @@ plotdraw([0, 0.05,0.05], relative)
 @eprog
 
 This achieves what we wanted: we may compare different ways to plot a graph,
-but the picture is confusing: which graph is what, and why there are multiple
+but the picture is confusing: which graph is what, and why are there multiple
 boxes around the graph?  At least with some output devices one can control
 how the output curves look like, so we can use this to distinguish different
-graphs.  And the mystery of multiple boxes is also not that hard to solve:
+graphs.  And the mystery of multiple boxes is also not hard to solve:
 they are bounding boxes for calculated points on each graph.  We can disable
 output of bounding boxes with appropriate options for \kbd{plotrect}.
 With these frills the script becomes:
@@ -3539,8 +3548,8 @@ plotdraw([0, 0.05,0.05], relative)
 \noindent Plotting axes on the second graph would not hurt, but
 is not needed either, so we omit them.  One can see that the discrepancies
 between the exact graph and one based on 30 points exist, but are pretty
-small.  On the other hand, decreasing the number of points to 20 would make
-quite a noticeable difference.
+small.  On the other hand, decreasing the number of points to 20 makes
+a noticeable difference.
 
 Additionally, one can ask PARI to convert a plot to PS (PostScript)
 or SVG (Scalable Vector Graphics) format: just use the command
