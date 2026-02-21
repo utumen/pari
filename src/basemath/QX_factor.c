@@ -519,7 +519,7 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
   Tra  = cgetg(n0+1, t_MAT);
   for (i=1; i<=n0; i++)
   {
-    TT[i]  = 0;
+    gel(TT,i)  = NULL;
     gel(Tra,i) = cgetg(N0+1, t_COL);
   }
   CM_L = scalarmat_s(C, n0);
@@ -544,7 +544,7 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
 
       pa = powiu(p,a);
       famod = ZpX_liftfact(P, famod, pa, p, a);
-      for (i=1; i<=n0; i++) TT[i] = 0;
+      for (i=1; i<=n0; i++) gel(TT,i) = NULL;
     }
     for (i=1; i<=n0; i++)
     {
