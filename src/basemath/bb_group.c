@@ -993,7 +993,7 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
              GEN pairorder(void *E, GEN P, GEN Q, GEN m, GEN F))
 {
   pari_sp av = avma;
-  GEN N0, N1, F, fa0, L0, E0, g1 = gen_1, g2 = gen_1;
+  GEN N0, N1, F, fa0, L0, E0, g1 = gen_1, g2 = gen_1, mm = gen_1;
   long n = 0, n0, j;
 
   if (pm) *pm = gen_1;
@@ -1030,8 +1030,12 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
       if ((ulong)Z_pval(mo, l) == e)
       {
         long vm = Z_pval(m, l);
-        g1 = mulii(g1, powiu(l, vm));
-        g2 = mulii(g2, powiu(l, e - vm));
+        GEN l1 = powiu(l, vm);
+        GEN l2 = powiu(l, e - vm);
+        g1 = mulii(g1, l1);
+        g2 = mulii(g2, l2);
+        if (pm)
+          mm = mulii(mm, cmpii(l1, l2) > 0 ? l1: l2);
         if (++n == n0)
         { /* done with all primes l */
           GEN g;
@@ -1039,12 +1043,12 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
           if (pm) *pm = g1;
           g = mkvec2(mulii(g1, N1), g2);
           if (!pm) return gc_GEN(av, g);
-          *pm = m; return gc_all(av, 2, &g, pm);
+          *pm = mm; return gc_all(av, 2, &g, pm);
         }
         uel(E0, j) = 0; /* done with this prime l */
       }
     }
-    (void)gc_all(av2, 2, &g1, &g2);
+    (void)gc_all(av2, pm ? 3: 2, &g1, &g2, &mm);
   }
 }
 
