@@ -966,24 +966,21 @@ gen_Shanks_sqrtn(GEN a, GEN n, GEN q, GEN *zetan, void *E, const struct bb_group
 /*               structure of groups with pairing                  */
 /*                                                                 */
 /*******************************************************************/
-/* return c = \prod_{p^2 | (N,d^2)} p^{v_p(N)} and factor(c); multiple of d2 */
+/* return \prod_{p^2 | (N,d^2)} p^{v_p(N)} as a factorization; multiple of d2 */
 static GEN
 d2_multiple(GEN N, GEN d)
 {
-  GEN P, E, Q = gel(Z_factor(gcdii(N,d)), 1);
-  long i, j, l = lg(Q);
-  P = cgetg(l, t_COL);
-  E = cgetg(l, t_COL);
+  GEN P = gel(Z_factor(gcdii(N,d)), 1);
+  long i, j, l = lg(P);
+  GEN E = cgetg(l, t_VECSMALL);
   for (i = 1, j = 1; i < l; i++)
   {
-    long v = Z_pval(N, gel(Q,i));
-    if (v <= 1) continue;
-    gel(P, j) = gel(Q,i);
-    gel(E, j) = utoipos(v); j++;
+    GEN p = gel(P, i);
+    long v = Z_pval(N, p);
+    if (v > 1) { gel(P, j) = p; E[j] = v; j++; }
   }
   if (j == 1) return NULL;
-  setlg(P,j); setlg(E,j);
-  return mkvec2(factorback2(P, E), mkmat2(P, E));
+  setlg(P,j); setlg(E,j); return mkvec2(P, E);
 }
 
 /* Return elementary divisors [d1, d2], d2 | d1, for group of order N.
@@ -998,11 +995,12 @@ gen_ellgroup(GEN N, GEN D, GEN *pm, void *E, const struct bb_group *grp,
 
   if (pm) *pm = gen_1;
   if (is_pm1(N)) return cgetg(1,t_VEC);
-  F = d2_multiple(N, D); if (!F) { set_avma(av); return mkveccopy(N); }
-  N0 = gel(F,1); fa0 = gel(F,2); /* N0 a multiple of d2, fa0 = factor(N0) */
+  fa0 = d2_multiple(N, D); if (!fa0) { set_avma(av); return mkveccopy(N); }
+  L0 = gel(fa0, 1); n0 = lg(L0)-1;
+  E0 = gel(fa0, 2);
+  N0 = factorback2(L0, E0); /* d2 | N0 */
   N1 = diviiexact(N, N0); /* N1 | d1 */
-  L0 = gel(fa0, 1); n0 = lg(L0)-1; /* primes dividing N0 */
-  E0 = ZV_to_nv(gel(fa0, 2)); /* ... and their exponents */
+  F = mkvec2(N0, mkmat2(L0, zv_to_ZV(E0)));
   while (1)
   { /* g1 | (d1/N1), g2 | d2 */
     pari_sp av2 = avma;
