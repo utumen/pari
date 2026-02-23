@@ -1004,7 +1004,7 @@ gen_ellgroup(GEN N, GEN D, GEN *pm, void *E, const struct bb_group *grp,
   while (1)
   { /* g1 | (d1/N1), g2 | d2 */
     pari_sp av2 = avma;
-    GEN P, Q, s, t, mi, mo;
+    GEN P, Q, s, t, mi, o;
 
     P = grp->pow(E,grp->rand(E), N1);
     s = gen_order(P, F, E, grp); /* s | N0 */
@@ -1015,31 +1015,27 @@ gen_ellgroup(GEN N, GEN D, GEN *pm, void *E, const struct bb_group *grp,
     if (equalii(t, N0)) { set_avma(av); return mkveccopy(N); }
 
     mi = lcmii(s, t); /* mi | N0 */
-    mo = mulii(mi, pairorder(E, P, Q, mi, F));
+    o = pairorder(E, P, Q, mi, F);
 
-    /* For each prime l dividing N0, check whether P and Q
-     * generate all rational points of order a power of l */
+    /* For each prime p | N0, check whether P and Q generate the p-Sylow */
     for (j = 1; j <= n0; j++)
     {
-      GEN l;
-      ulong e = uel(E0, j);
+      long vm, vo, e = uel(E0, j);
+      GEN p = gel(L0, j);
       if (e == 0) continue;
-      l = gel(L0, j);
-      if ((ulong)Z_pval(mo, l) == e)
-      {
-        long vm = Z_pval(mi, l);
-        m = mulii(m, powiu(l, vm));
-        d = mulii(d, powiu(l, e - vm));
-        if (++n == n0)
-        { /* done with all primes l */
-          GEN g;
-          if (equali1(d)) { set_avma(av); return mkveccopy(N); }
-          g = mkvec2(mulii(m, N1), d);
-          if (!pm) return gc_GEN(av, g);
-          *pm = m; return gc_all(av, 2, &g, pm);
-        }
-        uel(E0, j) = 0; /* done with this prime l */
+      vm = Z_pval(mi, p); vo = e - vm;
+      if (Z_pval(o, p) != vo) continue;
+      m = mulii(m, powiu(p, vm));
+      d = mulii(d, powiu(p, vo));
+      if (++n == n0)
+      { /* done with all primes p */
+        GEN g;
+        if (equali1(d)) { set_avma(av); return mkveccopy(N); }
+        g = mkvec2(mulii(m, N1), d);
+        if (!pm) return gc_GEN(av, g);
+        *pm = m; return gc_all(av, 2, &g, pm);
       }
+      uel(E0, j) = 0; /* done with this prime p */
     }
     (void)gc_all(av2, 2, &m, &d);
   }
