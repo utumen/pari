@@ -11994,12 +11994,11 @@ mfgaexpansionall(GEN mf, GEN FE, GEN cosets, double height, long prec)
 
 /* Compute all period pols of F|_k\ga_j, vF = mftobasis(F_S) */
 static GEN
-mfperiodpols_i(GEN mf, GEN FE, GEN cosets, GEN *pvan, long bit)
+mfperiodpols_i(GEN mf, GEN FE, GEN cosets, GEN vanall, long bit)
 {
   long N, i, prec = nbits2prec(bit), k = MF_get_k(mf);
   GEN vP, P, CHI, intall = gen_0;
 
-  *pvan = gen_0;
   if (k == 0 && gequal0(gel(FE,2)))
     return cosets? const_vec(lg(cosets)-1, pol_0(0)): pol_0(0);
   N = MF_get_N(mf);
@@ -12032,8 +12031,6 @@ mfperiodpols_i(GEN mf, GEN FE, GEN cosets, GEN *pvan, long bit)
   else
   {
     long lco = lg(cosets);
-    GEN vanall = mfgaexpansionall(mf, FE, cosets, 0, prec);
-    *pvan = vanall;
     intall = intAoowithvanall(mf, vanall, P, cosets, bit);
     vP = const_vec(lco-1, NULL);
     for (i = 1; i < lco; i++)
@@ -12075,7 +12072,8 @@ mfsymbol_i(GEN mf, GEN F, GEN cosets, long bit)
     precnew = prec + inveis_extraprec(N, mkS(), Mvecj, n);
   }
   FE = mkcol2(F, mf_eisendec(mf,F,precnew));
-  vP = mfperiodpols_i(mf, FE, cosets, &van, bit);
+  van = cosets? mfgaexpansionall(mf, FE, cosets, 0, prec): NULL;
+  vP = mfperiodpols_i(mf, FE, cosets, van, bit);
   return mkvecn(8, mf, vES, vP, cosets, utoi(bit), vE, FE, van);
 }
 
