@@ -963,10 +963,10 @@ gen_Shanks_sqrtn(GEN a, GEN n, GEN q, GEN *zetan, void *E, const struct bb_group
 
 /*******************************************************************/
 /*                                                                 */
-/*               structure of groups with pairing                  */
+/*               Structure of groups with pairing                  */
 /*                                                                 */
 /*******************************************************************/
-/* return \prod_{p^2 | (N,d^2)} p^{v_p(N)} as a factorization; multiple of d2 */
+/* Return \prod_{p^2 | (N,d^2)} p^{v_p(N)} as a factorization; multiple of d2 */
 static GEN
 d2_multiple(GEN N, GEN d)
 {
@@ -984,7 +984,7 @@ d2_multiple(GEN N, GEN d)
 }
 
 /* Return elementary divisors [d1, d2], d2 | d1, for group of order N.
- * We have d2 | d */
+ * We have d2 | D */
 GEN
 gen_ellgroup(GEN N, GEN D, GEN *pm, void *E, const struct bb_group *grp,
              GEN pairorder(void *E, GEN P, GEN Q, GEN m, GEN F))
