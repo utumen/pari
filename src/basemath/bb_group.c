@@ -989,16 +989,16 @@ d2_multiple(GEN N, GEN d)
 /* Return elementary divisors [d1, d2], d2 | d1, for group of order N.
  * We have d2 | d */
 GEN
-gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
+gen_ellgroup(GEN N, GEN D, GEN *pm, void *E, const struct bb_group *grp,
              GEN pairorder(void *E, GEN P, GEN Q, GEN m, GEN F))
 {
   pari_sp av = avma;
-  GEN N0, N1, F, fa0, L0, E0, g1 = gen_1, g2 = gen_1, mm = gen_1;
+  GEN N0, N1, F, fa0, L0, E0, m = gen_1, d = gen_1;
   long n = 0, n0, j;
 
   if (pm) *pm = gen_1;
   if (is_pm1(N)) return cgetg(1,t_VEC);
-  F = d2_multiple(N, d); if (!F) { set_avma(av); return mkveccopy(N); }
+  F = d2_multiple(N, D); if (!F) { set_avma(av); return mkveccopy(N); }
   N0 = gel(F,1); fa0 = gel(F,2); /* N0 a multiple of d2, fa0 = factor(N0) */
   N1 = diviiexact(N, N0); /* N1 | d1 */
   L0 = gel(fa0, 1); n0 = lg(L0)-1; /* primes dividing N0 */
@@ -1006,7 +1006,7 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
   while (1)
   { /* g1 | (d1/N1), g2 | d2 */
     pari_sp av2 = avma;
-    GEN P, Q, s, t, m, mo;
+    GEN P, Q, s, t, mi, mo;
 
     P = grp->pow(E,grp->rand(E), N1);
     s = gen_order(P, F, E, grp); /* s | N0 */
@@ -1016,8 +1016,8 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
     t = gen_order(Q, F, E, grp); /* t | N0 */
     if (equalii(t, N0)) { set_avma(av); return mkveccopy(N); }
 
-    m = lcmii(s, t); /* m | N0 */
-    mo = mulii(m, pairorder(E, P, Q, m, F));
+    mi = lcmii(s, t); /* mi | N0 */
+    mo = mulii(mi, pairorder(E, P, Q, mi, F));
 
     /* For each prime l dividing N0, check whether P and Q
      * generate all rational points of order a power of l */
@@ -1029,26 +1029,21 @@ gen_ellgroup(GEN N, GEN d, GEN *pm, void *E, const struct bb_group *grp,
       l = gel(L0, j);
       if ((ulong)Z_pval(mo, l) == e)
       {
-        long vm = Z_pval(m, l);
-        GEN l1 = powiu(l, vm);
-        GEN l2 = powiu(l, e - vm);
-        g1 = mulii(g1, l1);
-        g2 = mulii(g2, l2);
-        if (pm)
-          mm = mulii(mm, cmpii(l1, l2) > 0 ? l1: l2);
+        long vm = Z_pval(mi, l);
+        m = mulii(m, powiu(l, vm));
+        d = mulii(d, powiu(l, e - vm));
         if (++n == n0)
         { /* done with all primes l */
           GEN g;
-          if (equali1(g2)) { set_avma(av); return mkveccopy(N); }
-          if (pm) *pm = g1;
-          g = mkvec2(mulii(g1, N1), g2);
+          if (equali1(d)) { set_avma(av); return mkveccopy(N); }
+          g = mkvec2(mulii(m, N1), d);
           if (!pm) return gc_GEN(av, g);
-          *pm = mm; return gc_all(av, 2, &g, pm);
+          *pm = m; return gc_all(av, 2, &g, pm);
         }
         uel(E0, j) = 0; /* done with this prime l */
       }
     }
-    (void)gc_all(av2, pm ? 3: 2, &g1, &g2, &mm);
+    (void)gc_all(av2, 2, &m, &d);
   }
 }
 
