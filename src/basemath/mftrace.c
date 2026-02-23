@@ -11608,21 +11608,15 @@ static GEN
 RgX_approx(GEN x, long bit)
 { pari_APPLY_pol_normalized(Rg_approx(gel(x,i),bit)); }
 
-static GEN normalizeapprox(GEN x, long bit);
-static GEN
-normalizeapprox_i(GEN x, long bit)
-{
-  GEN D = gen_1;
-  if (is_vec_t(typ(x))) pari_APPLY_same(normalizeapprox(gel(x,i), bit));
-  if (typ(x) == t_RFRAC && varn(gel(x,2)) == 0) { D = gel(x,2); x = gel(x,1); }
-  if (typ(x) != t_POL || varn(x) != 0) return gdiv(x, D);
-  return gdiv(RgX_approx(x, bit), D);
-}
+/* not GC clean */
 static GEN
 normalizeapprox(GEN x, long bit)
 {
-  pari_sp av = avma;
-  return gc_upto(av, normalizeapprox_i(x, bit));
+  GEN D = NULL;
+  if (is_vec_t(typ(x))) pari_APPLY_same(normalizeapprox(gel(x,i), bit));
+  if (typ(x) == t_RFRAC && varn(gel(x,2)) == 0) { D = gel(x,2); x = gel(x,1); }
+  if (typ(x) == t_POL && varn(x) == 0) x = RgX_approx(x, bit);
+  return D? gdiv(x, D): x;
 }
 
 /* make sure T is a t_POL in variable 0 */
@@ -12032,7 +12026,7 @@ mfperiodpols_i(GEN mf, GEN FE, GEN cosets, GEN *pvan, long bit)
       T2 = intAoo(van, nlim, gen_0,N, P, AR, k, prec);
     }
     T1 = gsub(T1, act_S(T2, k));
-    T1 = normalizeapprox_i(T1, bit-20);
+    T1 = normalizeapprox(T1, bit-20);
     vP = gprec_wtrunc(T1, prec);
   }
   else
@@ -12053,13 +12047,13 @@ mfperiodpols_i(GEN mf, GEN FE, GEN cosets, GEN *pvan, long bit)
       P2 = gel(intall, iS);
 
       P = act_S(isint1(c)? P2: gmul(c, P2), k);
-      P = normalizeapprox_i(gsub(P1, P), bit-20);
+      P = normalizeapprox(gsub(P1, P), bit-20);
       gel(vP,i) = gprec_wtrunc(P, prec);
       if (iS == i) continue;
 
       P = act_S(isint1(c)? P1: gmul(conj_i(c), P1), k);
       if (!odd(k)) P = gneg(P);
-      P = normalizeapprox_i(gadd(P, P2), bit-20);
+      P = normalizeapprox(gadd(P, P2), bit-20);
       gel(vP,iS) = gprec_wtrunc(P, prec);
     }
   }
@@ -12299,7 +12293,7 @@ mfsymbolevalpartial(GEN fs, GEN A, GEN ga, long bit)
     S = intAoo0(fs, A, ga, P, bit);
     S = RgX_embedall(S, F? mfgetembed(F,prec): fs_get_vE(fs));
   }
-  delete_var(); return normalizeapprox_i(S, bit-20);
+  delete_var(); return normalizeapprox(S, bit-20);
 }
 
 static GEN
@@ -12361,7 +12355,7 @@ mfsymboleval(GEN fs, GEN path, GEN ga, long bitprec)
       z2 = mfsymbolevalpartial(fs, be, ga, bitprec);
     z = gsub(z, z2);
     if (vabd) z = unact(z, vabd, k, prec);
-    return gc_upto(av, normalizeapprox_i(z, bitprec-20));
+    return gc_GEN(av, normalizeapprox(z, bitprec-20));
   }
   else if (!tsc2)
   {
@@ -12369,7 +12363,7 @@ mfsymboleval(GEN fs, GEN path, GEN ga, long bitprec)
     if (c) z = gsub(mfsymboleval(fs, mkvec2(al, mkoo()), ga, bitprec), z);
     else z = gneg(z);
     if (vabd) z = unact(z, vabd, k, prec);
-    return gc_upto(av, normalizeapprox_i(z, bitprec-20));
+    return gc_GEN(av, normalizeapprox(z, bitprec-20));
   }
   if (F) pari_err_TYPE("mfsymboleval", fs);
   D = a*d-b*c;
@@ -12402,7 +12396,7 @@ mfsymboleval(GEN fs, GEN path, GEN ga, long bitprec)
   }
   if (vabd) S = unact(S, vabd, k, prec);
   S = RgX_embedall(S, fs_get_vE(fs));
-  return gc_upto(av, normalizeapprox_i(S, bitprec-20));
+  return gc_GEN(av, normalizeapprox(S, bitprec-20));
 }
 
 /* v a scalar or t_POL; set *pw = a if expo(a) > E for some coefficient;
