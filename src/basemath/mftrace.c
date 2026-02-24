@@ -11333,10 +11333,9 @@ static GEN
 Rg_approx(GEN t, long bit)
 {
   GEN a = real_i(t), b = imag_i(t);
-  long e1 = gexpo(a), e2 = gexpo(b);
-  if (e2 < -bit) { t = e1 < -bit? gen_0: a; }
-  else if (e1 < -bit) t = gmul(b, gen_I());
-  return t;
+  long ea = gexpo(a), eb = gexpo(b);
+  return (eb < -bit)? ((ea < -bit)? gen_0: a)
+                    : ((ea < -bit)? mulcxI(b): t);
 }
 static GEN
 RgV_approx(GEN x, long bit)
