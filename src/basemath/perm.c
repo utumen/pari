@@ -531,10 +531,19 @@ long
 perm_sign(GEN v)
 {
   pari_sp av = avma;
-  GEN c = vecperm_orbits_i(mkvec(v), lg(v)-1);
-  long i, l = lg(c), s = 1;
-  for (i = 1; i < l; i++)
-    if (odd(lg(gel(c, i)))) s = -s;
+  long i, j, l = lg(v), s = 1;
+  GEN w = perm_inv(v);
+  v = vecsmall_copy(v);
+  while (--l > 1)
+  {
+    if ((i = v[l]) != l)
+    {
+      j = w[l];
+      v[j] = i;
+      w[i] = j;
+      s = -s;
+    }
+  }
   return gc_long(av,s);
 }
 
