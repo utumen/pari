@@ -143,7 +143,7 @@ zm_permanent(GEN M)
 }
 
 /***********************************************************************/
-/*                            SIMPLEX ENUM                             */
+/*                       SIMPLEX ENUM chatGPT                          */
 /***********************************************************************/
 
 /* Written almost entirely by chatGPT */
@@ -207,7 +207,8 @@ compute_halfspaces(GEN V)
     normal = facet_normal(F);
     if (gsigne(dot(normal, gsub(gel(V, k), gel(F, 1)))) > 0)
       normal = gneg(normal);
-    gel(A, k) = normal; gel(b, k) = dot(normal, gel(F, 1));
+    gel(A, k) = normal;
+    gel(b, k) = dot(normal, gel(F, 1));
   }
   return mkvec2(gtrans(A), b);
 }
@@ -307,7 +308,7 @@ fun_cb(GEN p, void *data)
 }
 
 GEN
-sumsimplex(GEN V, GEN fun, long m)
+sumsimplexchatGPT(GEN V, GEN fun, long m)
 {
   long n = lg(V) - 1;
   pari_sp av = avma;
@@ -323,3 +324,240 @@ sumsimplex(GEN V, GEN fun, long m)
   enumerate_simplex_points_cb(V, fun_cb, &S);
   return gc_upto(av, S.sum);
 }
+
+/***********************************************************************/
+/*                        SIMPLEX ENUM Claude                          */
+/***********************************************************************/
+
+/* Written almost entirely by Claude */
+
+/* ============================================================
+ * Simplex structure — fully exact, GEN only
+ * Simplex defined by n+1 vertices in R^n.
+ * verts: t_MAT, n+1 columns, each column = one vertex (t_COL of length n)
+ * Constraints (n+1 of them):
+ *   lam_j(x) = sum_{k=1}^{n} Minv[j,k] * (x_k - v0_k) >= 0, j=1..n
+ *   sum_{j=1}^{n} lam_j(x) <= 1
+ * where M = [v1-v0 | v2-v0 | ... | vn-v0], Minv = M^{-1}.
+ * ============================================================ */
+
+typedef struct {
+    long n;      /* dimension */
+    GEN  verts;  /* t_MAT, n+1 columns: all vertices */
+    GEN  v0;     /* t_COL, length n: base vertex = verts[,1] */
+    GEN  fun;    /* user function taking Vec of Ints. */
+    long m;      /* optional scaling */
+    GEN  Minv;   /* t_MAT, n x n: inverse of edge matrix */
+} Simplex;
+
+/* ============================================================
+ * Bounding box of the simplex projected onto coordinate `coord`.
+ * Returns [ceil(min_over_vertices), floor(max_over_vertices)].
+ * Always a valid enclosing integer range for that coordinate.
+ * ============================================================ */
+static GEN vertex_bounds(const Simplex *S, long coord)
+{
+    pari_sp av = avma;
+    long np1 = lg(S->verts) - 1;
+    GEN lo = gel(gel(S->verts, 1), coord);
+    GEN hi = lo;
+    for (long i = 2; i <= np1; i++) {
+        GEN v = gel(gel(S->verts, i), coord);
+        if (gcmp(v, lo) < 0) lo = v;
+        if (gcmp(v, hi) > 0) hi = v;
+    }
+    return gc_GEN(av, mkvec2(gceil(lo), gfloor(hi)));
+}
+
+/* ============================================================
+ * Exact bounds for x[depth] when ALL other coordinates are fixed.
+ *
+ * Called only at the innermost recursion level (depth == n),
+ * where xfix[1..depth-1] = xfix[1..n-1] are all set.
+ * (x[depth] itself is the only free variable.)
+ *
+ * For each constraint j:
+ *   c_j = Minv[j, depth]
+ *   r_j = sum_{k != depth} Minv[j,k] * (xfix[k] - v0[k])   (all known)
+ *
+ *   lam_j = c_j*(x[depth]-v0[depth]) + r_j >= 0
+ *
+ *   c_j > 0: x[depth] >= v0[depth] - r_j/c_j
+ *   c_j < 0: x[depth] <= v0[depth] - r_j/c_j
+ *   c_j = 0: r_j must be >= 0 or slice is empty
+ *
+ * Sum constraint: C*(x[depth]-v0[depth]) + R <= 1
+ *   C = sum_j c_j,  R = sum_j r_j
+ *   C > 0: x[depth] <= v0[depth] + (1-R)/C
+ *   C < 0: x[depth] >= v0[depth] + (1-R)/C
+ *   C = 0: R <= 1 must hold or slice is empty
+ *
+ * Returns [ceil(lo), floor(hi)]; empty if lo > hi.
+ * ============================================================ */
+static GEN exact_innermost_bounds(const Simplex *S, GEN xfix, long depth)
+{
+    long n = S->n;
+    pari_sp av = avma;
+
+    GEN lo = NULL;
+    GEN hi = NULL;
+
+#define UPDATE_LO(val) \
+    do { GEN _v=(val); lo=(lo==NULL)?_v:gmax(lo,_v); } while(0)
+#define UPDATE_HI(val) \
+    do { GEN _v=(val); hi=(hi==NULL)?_v:gmin(hi,_v); } while(0)
+#define RETURN_EMPTY \
+    do { GEN _r=cgetg(3,t_VEC); gel(_r,1)=gen_1; gel(_r,2)=gen_0; \
+         return gc_GEN(av,_r); } while(0)
+
+    GEN C = gen_0, R = gen_0;
+
+    for (long j = 1; j <= n; j++) {
+        GEN c = gcoeff(S->Minv, j, depth);
+        GEN r = gen_0;
+        for (long k = 1; k <= n; k++) {
+            if (k == depth) continue;
+            r = gadd(r, gmul(gcoeff(S->Minv, j, k),
+                             gsub(gel(xfix, k), gel(S->v0, k))));
+        }
+
+        long sc = gsigne(c);
+        if (sc == 0) {
+            if (gsigne(r) < 0) RETURN_EMPTY;
+        } else {
+            GEN bound = gsub(gel(S->v0, depth), gdiv(r, c));
+            if (sc > 0) UPDATE_LO(bound);
+            else        UPDATE_HI(bound);
+        }
+
+        C = gadd(C, c);
+        R = gadd(R, r);
+    }
+
+    long sC = gsigne(C);
+    if (sC == 0) {
+        if (gcmp(R, gen_1) > 0) RETURN_EMPTY;
+    } else {
+        GEN bound = gadd(gel(S->v0, depth), gdiv(gsub(gen_1, R), C));
+        if (sC > 0) UPDATE_HI(bound);
+        else        UPDATE_LO(bound);
+    }
+
+    GEN ilo = (lo == NULL) ? mkmoo() : gceil(lo);
+    GEN ihi = (hi == NULL) ? mkoo()  : gfloor(hi);
+
+    GEN res = cgetg(3, t_VEC);
+    gel(res, 1) = ilo;
+    gel(res, 2) = ihi;
+    return gc_GEN(av, res);
+
+#undef UPDATE_LO
+#undef UPDATE_HI
+#undef RETURN_EMPTY
+}
+
+/* ============================================================
+ * Recursive sum over integer points in the simplex.
+ *
+ * depth goes from 1 up to n.
+ *
+ * For depth < n:
+ *   Use vertex_bounds(coord=depth) as the outer range.
+ *   This is always valid (contains all integer points of the simplex
+ *   projected onto that axis) but may be loose.
+ *   Recurse; inner levels prune via exact bounds.
+ *
+ * For depth == n (innermost):
+ *   Use exact_innermost_bounds, which is exact because all other
+ *   coordinates are already fixed in xfix[1..n-1].
+ *   Only points truly inside the simplex contribute.
+ * ============================================================ */
+static GEN inner_sum(const Simplex *S, GEN xfix, long depth)
+{
+    pari_sp av = avma;
+    long n = S->n;
+
+    GEN bounds = (depth == n)
+                 ? exact_innermost_bounds(S, xfix, depth)
+                 : vertex_bounds(S, depth);
+
+    GEN glo = gel(bounds, 1);
+    GEN ghi = gel(bounds, 2);
+
+    if (gcmp(glo, ghi) > 0) {
+        set_avma(av);
+        return gen_0;
+    }
+
+    GEN total = gen_0;
+
+    for (GEN k = glo; gcmp(k, ghi) <= 0; k = addis(k, 1)) {
+        pari_sp av2 = avma;
+        gel(xfix, depth) = k;
+
+        GEN contrib;
+        if (depth == n) {
+            GEN pt = gcopy(xfix);
+            contrib = closure_callgen1(S->fun, S->m == 1 ? pt : gdivgs(pt, S->m));
+        } else {
+            contrib = inner_sum(S, xfix, depth + 1);
+        }
+
+        total = gc_upto(av2, gadd(total, contrib));
+    }
+
+    return gc_GEN(av, total);
+}
+
+GEN
+sumsimplexClaude(GEN verts, GEN fun, long m)
+{
+  pari_sp av = avma;
+  GEN M, res;
+  long n = nbrows(verts);
+  Simplex S;
+  if (lg(verts) != n + 2)
+    pari_err(e_MISC, "simplex_init: need n+1 vertices in R^n");
+  if (m < 0) m = -m; if (!m) m = 1;
+  if (m != 1) verts = gmulsg(m, verts);
+  S.n = n;
+  S.verts = verts;
+  S.v0 = gel(verts, 1);
+  S.fun = fun;
+  S.m = m;
+  M = cgetg(n + 1, t_MAT);
+  for (long i = 1; i <= n; i++)
+    gel(M, i) = gsub(gel(verts, i + 1), S.v0);
+  S.Minv = ginv(M);
+  res = inner_sum(&S, zerovec(n), 1);
+  return gc_upto(av, res);
+}
+
+GEN
+sumsimplex(GEN V, GEN fun, long m)
+{ return sumsimplexClaude(V, fun, m); }
+
+#if 0
+/* Application to number fields */
+
+static GEN
+mysig(GEN gx, GEN cod, long n)
+{
+  GEN nu = gel(cod, 1);
+  long j;
+  for(j = 1; j < n; j++) nu = gadd(nu, gmul(gel(gx, j), gel(cod, j + 1)));
+  T = nfsigma(nf, idealmul(nf, gmulsg(n, nu), di), k - 1);
+  if (LCORO) T = gmul(calcco(LCORO, id, d), T);
+  return T;
+}
+
+GEN
+eisennftry(GEN P, long prec)
+{
+  GEN nf = nfinit(P, prec), zk = gmodulo(gdiv(gel(nf, 7), gmael(nf, 7, 1)), P);
+  GEN VTT = gmael(nf, 5, 1), M = gmael(nf, 5, 4), cod = gmul(zk, ginv(M));
+  GEN VTTS;
+  long d = lg(VTT) - 1, j;
+  VTTS = vecslice(VTT, 2, d);
+  
+#endif
