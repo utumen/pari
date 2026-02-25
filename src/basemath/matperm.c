@@ -143,7 +143,7 @@ zm_permanent(GEN M)
 }
 
 /***********************************************************************/
-/*                        SIMPLEX ENUM Claude                          */
+/*                   SIMPLEX ENUM Claude for n <= 3                    */
 /***********************************************************************/
 
 /* Written almost entirely by Claude */
@@ -159,6 +159,19 @@ zm_permanent(GEN M)
  * ============================================================ */
 
 typedef struct {
+    long n;       /* dimension */
+    GEN  verts;   /* t_MAT, n+1 columns: all vertices */
+    GEN  v0;      /* t_COL, length n: base vertex = verts[,1] */
+    GEN  fun;     /* user function taking Vec of Ints */
+    long m;       /* optional scaling */
+    GEN  Minv;    /* t_MAT, n x n: inverse of edge matrix */
+    GEN  col_C;   /* t_COL, length n: col_C[d] = sum_j Minv[j,d] */
+    GEN  vlo;     /* t_COL, length n: vlo[d] = ceil(min_vert[d]) */
+    GEN  vhi;     /* t_COL, length n: vhi[d] = floor(max_vert[d]) */
+} Simplex;
+
+#if 0
+typedef struct {
     long n;      /* dimension */
     GEN  verts;  /* t_MAT, n+1 columns: all vertices */
     GEN  v0;     /* t_COL, length n: base vertex = verts[,1] */
@@ -166,6 +179,7 @@ typedef struct {
     long m;      /* optional scaling */
     GEN  Minv;   /* t_MAT, n x n: inverse of edge matrix */
 } Simplex;
+#endif
 
 /* ============================================================
  * Bounding box of the simplex projected onto coordinate `coord`.
@@ -289,7 +303,7 @@ static GEN exact_innermost_bounds(const Simplex *S, GEN xfix, long depth)
  *   coordinates are already fixed in xfix[1..n-1].
  *   Only points truly inside the simplex contribute.
  * ============================================================ */
-static GEN inner_sum(const Simplex *S, GEN xfix, long depth)
+static GEN inner_sumsmalln(const Simplex *S, GEN xfix, long depth)
 {
     pari_sp av = avma;
     long n = S->n;
@@ -317,7 +331,7 @@ static GEN inner_sum(const Simplex *S, GEN xfix, long depth)
             GEN pt = gcopy(xfix);
             contrib = closure_callgen1(S->fun, S->m == 1 ? pt : gdivgs(pt, S->m));
         } else {
-            contrib = inner_sum(S, xfix, depth + 1);
+            contrib = inner_sumsmalln(S, xfix, depth + 1);
         }
 
         total = gc_upto(av2, gadd(total, contrib));
@@ -327,7 +341,7 @@ static GEN inner_sum(const Simplex *S, GEN xfix, long depth)
 }
 
 GEN
-sumsimplexClaude(GEN verts, GEN fun, long m)
+sumsimplexClaudesmalln(GEN verts, GEN fun, long m)
 {
   pari_sp av = avma;
   GEN M, res;
@@ -346,13 +360,214 @@ sumsimplexClaude(GEN verts, GEN fun, long m)
   for (long i = 1; i <= n; i++)
     gel(M, i) = gsub(gel(verts, i + 1), S.v0);
   S.Minv = ginv(M);
-  res = inner_sum(&S, zerovec(n), 1);
+  res = inner_sumsmalln(&S, zerovec(n), 1);
   return gc_upto(av, res);
 }
 
+/***********************************************************************/
+/*                   SIMPLEX ENUM Claude for n >= 4                    */
+/***********************************************************************/
+
+/* Written almost entirely by Claude */
+
+/* ============================================================
+ * Simplex structure — fully exact, GEN only
+ * Simplex defined by n+1 vertices in R^n.
+ * verts: t_MAT, n+1 columns, each column = one vertex (t_COL of length n)
+ * Constraints (n+1 of them):
+ *   lam_j(x) = sum_{k=1}^{n} Minv[j,k] * (x_k - v0_k) >= 0, j=1..n
+ *   sum_{j=1}^{n} lam_j(x) <= 1
+ * where M = [v1-v0 | v2-v0 | ... | vn-v0], Minv = M^{-1}.
+ *
+ * Strategy: tight bounds at every level via partial barycentric
+ * accumulators p[j] (C array, mutated in place).  At each level
+ * we also intersect with the vertex bounding-box to get the best
+ * of both approaches cheaply.
+ * ============================================================ */
+
+/* ============================================================
+ * Tight bounds for x[depth] given partial accumulators p[1..n], P.
+ *
+ * p[j] = sum_{k<depth} Minv[j,k]*(x[k]-v0[k]),  P = sum_j p[j].
+ *
+ * Uses two sources of bounds and takes their intersection:
+ *
+ * (1) Vertex bounding box [vlo[depth], vhi[depth]]: cheap and always
+ *     valid.  Dominates at outer levels of large simplices.
+ *
+ * (2) Exact constraints from the simplex:
+ *     (a) sum constraint: P + C*(x[depth]-v0[depth]) <= 1
+ *         (future lambdas >= 0, so necessary)  — tightest at outer levels
+ *     (b) each lam_j >= 0: p[j] + c_j*(x[depth]-v0[depth]) >= 0
+ *         (necessary, tight at innermost level)
+ *
+ * Returns [ceil(lo), floor(hi)]; returns [1,0] if empty.
+ * ============================================================ */
+static GEN bounds_at_depth(const Simplex *S, GEN *p, GEN P, long depth)
+{
+    long n = S->n;
+    pari_sp av = avma;
+    GEN lo = NULL, hi = NULL;
+
+#define UPDATE_LO(val) \
+    do { GEN _v=(val); lo=(lo==NULL)?_v:gmax(lo,_v); } while(0)
+#define UPDATE_HI(val) \
+    do { GEN _v=(val); hi=(hi==NULL)?_v:gmin(hi,_v); } while(0)
+#define RETURN_EMPTY \
+    do { GEN _r=cgetg(3,t_VEC); gel(_r,1)=gen_1; gel(_r,2)=gen_0; \
+         return gc_GEN(av,_r); } while(0)
+
+    /* (1) Vertex bounding box — just gcmp, no division */
+    UPDATE_LO(gel(S->vlo, depth));
+    UPDATE_HI(gel(S->vhi, depth));
+    /* Early exit if box already empty */
+    if (gcmp(lo, hi) > 0) RETURN_EMPTY;
+
+    GEN v0d = gel(S->v0, depth);
+
+    /* (2a) Sum constraint: tight upper (or lower) bound */
+    GEN C = gel(S->col_C, depth);
+    long sC = gsigne(C);
+    if (sC == 0) {
+        if (gcmp(P, gen_1) > 0) RETURN_EMPTY;
+    } else {
+        GEN bound = gadd(v0d, gdiv(gsub(gen_1, P), C));
+        if (sC > 0) UPDATE_HI(bound);
+        else        UPDATE_LO(bound);
+        if (gcmp(lo, hi) > 0) RETURN_EMPTY;
+    }
+
+    /* (2b) Individual lam_j >= 0 constraints */
+    for (long j = 1; j <= n; j++) {
+        GEN c = gcoeff(S->Minv, j, depth);
+        long sc = gsigne(c);
+        if (sc != 0) {
+            GEN bound = gsub(v0d, gdiv(p[j], c));
+            if (sc > 0) UPDATE_LO(bound);
+            else        UPDATE_HI(bound);
+        } else {
+            if (depth == n && gsigne(p[j]) < 0) RETURN_EMPTY;
+        }
+    }
+
+    GEN ilo = gceil(lo);
+    GEN ihi = gfloor(hi);
+    if (gcmp(ilo, ihi) > 0) RETURN_EMPTY;
+
+    GEN res = cgetg(3, t_VEC);
+    gel(res, 1) = ilo;
+    gel(res, 2) = ihi;
+    return gc_GEN(av, res);
+
+#undef UPDATE_LO
+#undef UPDATE_HI
+#undef RETURN_EMPTY
+}
+
+/* ============================================================
+ * Recursive sum over integer points in the simplex.
+ *
+ * p[]:  C array GEN[1..n], partial barycentric accumulators,
+ *        mutated in place and restored after each recursive call.
+ * P:    partial sum of all lambdas (passed by value).
+ * xfix: t_VEC, filled as we go.
+ * depth: current coordinate (1..n).
+ * ============================================================ */
+static GEN inner_sum(const Simplex *S, GEN xfix, GEN *p, GEN P, long depth)
+{
+    pari_sp av = avma;
+    long n = S->n;
+
+    GEN bounds = bounds_at_depth(S, p, P, depth);
+    GEN glo = gel(bounds, 1);
+    GEN ghi = gel(bounds, 2);
+    if (gcmp(glo, ghi) > 0) { set_avma(av); return gen_0; }
+
+    GEN v0d = gel(S->v0, depth);
+    GEN C   = gel(S->col_C, depth);
+    GEN total = gen_0;
+
+    for (GEN k = glo; gcmp(k, ghi) <= 0; k = addis(k, 1)) {
+        pari_sp av2 = avma;
+        gel(xfix, depth) = k;
+        GEN delta = gsub(k, v0d);
+
+        /* Save, update p[j] in place, recurse, restore */
+        GEN p_saved[n + 1];
+        for (long j = 1; j <= n; j++) {
+            p_saved[j] = p[j];
+            GEN c = gcoeff(S->Minv, j, depth);
+            if (gsigne(c) != 0)
+                p[j] = gadd(p[j], gmul(c, delta));
+        }
+        GEN P_new = gadd(P, gmul(C, delta));
+
+        GEN contrib;
+        if (depth == n) {
+            GEN pt = gcopy(xfix);
+            contrib = closure_callgen1(S->fun,
+                          S->m == 1 ? pt : gdivgs(pt, S->m));
+        } else {
+            contrib = inner_sum(S, xfix, p, P_new, depth + 1);
+        }
+
+        for (long j = 1; j <= n; j++) p[j] = p_saved[j];
+        total = gc_upto(av2, gadd(total, contrib));
+    }
+
+    return gc_GEN(av, total);
+}
+
 GEN
-sumsimplex(GEN V, GEN fun, long m)
-{ return sumsimplexClaude(V, fun, m); }
+sumsimplex(GEN verts, GEN fun, long m)
+{
+    pari_sp av = avma;
+    long n = nbrows(verts);
+    Simplex S;
+    if (n <= 3) return sumsimplexClaudesmalln(verts, fun, m);
+    if (lg(verts) != n + 2)
+        pari_err(e_MISC, "simplex_init: need n+1 vertices in R^n");
+    if (m < 0) m = -m; if (!m) m = 1;
+    if (m != 1) verts = gmulsg(m, verts);
+    S.n     = n;
+    S.verts = verts;
+    S.v0    = gel(verts, 1);
+    S.fun   = fun;
+    S.m     = m;
+
+    GEN M = cgetg(n + 1, t_MAT);
+    for (long i = 1; i <= n; i++)
+        gel(M, i) = gsub(gel(verts, i + 1), S.v0);
+    S.Minv = ginv(M);
+
+    /* Precompute column sums and vertex bounding box */
+    S.col_C = cgetg(n + 1, t_COL);
+    S.vlo   = cgetg(n + 1, t_COL);
+    S.vhi   = cgetg(n + 1, t_COL);
+    long np1 = lg(verts) - 1;
+    for (long d = 1; d <= n; d++) {
+        GEN c = gen_0;
+        for (long j = 1; j <= n; j++)
+            c = gadd(c, gcoeff(S.Minv, j, d));
+        gel(S.col_C, d) = c;
+
+        GEN lo = gel(gel(verts, 1), d);
+        GEN hi = lo;
+        for (long i = 2; i <= np1; i++) {
+            GEN v = gel(gel(verts, i), d);
+            if (gcmp(v, lo) < 0) lo = v;
+            if (gcmp(v, hi) > 0) hi = v;
+        }
+        gel(S.vlo, d) = gceil(lo);
+        gel(S.vhi, d) = gfloor(hi);
+    }
+
+    GEN p[n + 1];
+    for (long j = 1; j <= n; j++) p[j] = gen_0;
+
+    GEN res = inner_sum(&S, zerovec(n), p, gen_0, 1);
+    return gc_upto(av, res);
+}
 
 #if 0
 /* Application to number fields */
@@ -376,5 +591,5 @@ eisennftry(GEN P, long prec)
   GEN VTTS;
   long d = lg(VTT) - 1, j;
   VTTS = vecslice(VTT, 2, d);
-  
+
 #endif
