@@ -142,6 +142,8 @@ zm_permanent(GEN M)
   return gc_INT(av, p);
 }
 
+#if 0
+
 /***********************************************************************/
 /*                   SIMPLEX ENUM Claude for n <= 3                    */
 /***********************************************************************/
@@ -568,6 +570,261 @@ sumsimplex(GEN verts, GEN fun, long m)
     GEN res = inner_sum(&S, zerovec(n), p, gen_0, 1);
     return gc_upto(av, res);
 }
+#endif
+
+/***********************************************************************/
+/*                        SIMPLEX ENUM Claude                          */
+/***********************************************************************/
+
+/* Written almost entirely by Claude */
+
+/* ============================================================
+ * Simplex structure — fully exact, GEN only
+ * Simplex defined by n+1 vertices in R^n.
+ * verts: t_MAT, n+1 columns, each column = one vertex (t_COL of length n)
+ * Constraints (n+1 of them):
+ *   lam_j(x) = sum_{k=1}^{n} Minv[j,k] * (x_k - v0_k) >= 0, j=1..n
+ *   sum_{j=1}^{n} lam_j(x) <= 1
+ * where M = [v1-v0 | v2-v0 | ... | vn-v0], Minv = M^{-1}.
+ *
+ * Strategy:
+ *   depth=1       : vertex bounding box, parallelised via parsum0
+ *   depth=2..n    : exact bounds via incremental barycentric accumulators
+ *
+ * Parallelization: the depth=1 loop is replaced by parsum0(glo,ghi,closure)
+ * where the closure is built with snm_closure, embedding the read-only
+ * Simplex pointer as an upvalue (encoded as t_INT via utoi/itou).
+ * Each worker slice allocates its own xfix and p[] — no shared mutable state.
+ * ============================================================ */
+
+typedef struct {
+    long n;      /* dimension */
+    GEN  verts;  /* t_MAT, n+1 columns: all vertices */
+    GEN  v0;     /* t_COL, length n: base vertex = verts[,1] */
+    GEN  fun;    /* user function taking Vec of Ints */
+    long m;      /* optional scaling */
+    GEN  Minv;   /* t_MAT, n x n: inverse of edge matrix */
+    GEN  col_C;  /* t_COL, length n: col_C[d] = sum_j Minv[j,d] */
+    GEN  vlo;    /* t_COL, length n: ceil(min vertex coord d) */
+    GEN  vhi;    /* t_COL, length n: floor(max vertex coord d) */
+} Simplex;
+
+/* ============================================================
+ * Exact bounds for x[depth] given partial accumulators p[1..n], P.
+ * Called only for depth >= 2.
+ * ============================================================ */
+static GEN exact_bounds_at_depth(const Simplex *S, GEN *p, GEN P, long depth)
+{
+    long n = S->n;
+    pari_sp av = avma;
+    GEN lo = gel(S->vlo, depth);
+    GEN hi = gel(S->vhi, depth);
+    GEN v0d = gel(S->v0, depth);
+
+#define UPDATE_LO(val) \
+    do { GEN _v=(val); lo=gmax(lo,_v); } while(0)
+#define UPDATE_HI(val) \
+    do { GEN _v=(val); hi=gmin(hi,_v); } while(0)
+#define RETURN_EMPTY \
+    do { GEN _r=cgetg(3,t_VEC); gel(_r,1)=gen_1; gel(_r,2)=gen_0; \
+         return gc_GEN(av,_r); } while(0)
+
+    GEN C = gel(S->col_C, depth);
+    long sC = gsigne(C);
+    if (sC == 0) {
+        if (gcmp(P, gen_1) > 0) RETURN_EMPTY;
+    } else {
+        GEN bound = gadd(v0d, gdiv(gsub(gen_1, P), C));
+        if (sC > 0) UPDATE_HI(bound);
+        else        UPDATE_LO(bound);
+    }
+    if (gcmp(lo, hi) > 0) RETURN_EMPTY;
+
+    for (long j = 1; j <= n; j++) {
+        GEN c = gcoeff(S->Minv, j, depth);
+        long sc = gsigne(c);
+        if (sc != 0) {
+            GEN bound = gsub(v0d, gdiv(p[j], c));
+            if (sc > 0) UPDATE_LO(bound);
+            else        UPDATE_HI(bound);
+        } else {
+            if (depth == n && gsigne(p[j]) < 0) RETURN_EMPTY;
+        }
+    }
+
+    GEN ilo = gceil(lo);
+    GEN ihi = gfloor(hi);
+    if (gcmp(ilo, ihi) > 0) RETURN_EMPTY;
+    GEN res = cgetg(3, t_VEC);
+    gel(res, 1) = ilo;
+    gel(res, 2) = ihi;
+    return gc_GEN(av, res);
+
+#undef UPDATE_LO
+#undef UPDATE_HI
+#undef RETURN_EMPTY
+}
+
+/* ============================================================
+ * Recursive enumeration (depth >= 2 only; depth=1 is handled by
+ * the parallel wrapper below).
+ * ============================================================ */
+static GEN inner_sum(const Simplex *S, GEN xfix, GEN *p, GEN P, long depth)
+{
+    pari_sp av = avma;
+    long n = S->n;
+
+    GEN bounds = exact_bounds_at_depth(S, p, P, depth);
+    GEN glo = gel(bounds, 1);
+    GEN ghi = gel(bounds, 2);
+    if (gcmp(glo, ghi) > 0) { set_avma(av); return gen_0; }
+
+    GEN v0d = gel(S->v0, depth);
+    GEN C   = gel(S->col_C, depth);
+    GEN total = gen_0;
+
+    for (GEN k = glo; gcmp(k, ghi) <= 0; k = addis(k, 1)) {
+        pari_sp av2 = avma;
+        gel(xfix, depth) = k;
+        GEN delta = gsub(k, v0d);
+
+        GEN p_saved[n + 1];
+        for (long j = 1; j <= n; j++) {
+            p_saved[j] = p[j];
+            GEN c = gcoeff(S->Minv, j, depth);
+            if (gsigne(c) != 0)
+                p[j] = gadd(p[j], gmul(c, delta));
+        }
+        GEN P_new = gadd(P, gmul(C, delta));
+
+        GEN contrib;
+        if (depth == n) {
+            GEN pt = gcopy(xfix);
+            contrib = closure_callgen1(S->fun,
+                          S->m == 1 ? pt : gdivgs(pt, S->m));
+        } else {
+            contrib = inner_sum(S, xfix, p, P_new, depth + 1);
+        }
+
+        for (long j = 1; j <= n; j++) p[j] = p_saved[j];
+        total = gc_upto(av2, gadd(total, contrib));
+    }
+
+    return gc_GEN(av, total);
+}
+
+/* ============================================================
+ * Closure worker: registered as a GP function so we have a valid
+ * entree* for snm_closure.  Prototype "GG": one mandatory GEN argument
+ * (k1, the loop index from parsum).  The Simplex* is captured as an
+ * upvalue and retrieved via get_lex(-1) — snm_closure pushes upvals[1]
+ * as lex variable -1 before calling the worker.
+ * ============================================================ */
+GEN simplex_slice_worker(GEN k1)
+{
+    const Simplex *S = (const Simplex *)itou(get_lex(-1));
+    long n = S->n;
+    pari_sp av = avma;
+
+    /* Private working copies — no shared mutable state between threads */
+    GEN xfix = zerovec(n);
+    gel(xfix, 1) = k1;
+
+    GEN delta1 = gsub(k1, gel(S->v0, 1));
+    GEN C1     = gel(S->col_C, 1);
+    GEN P_init = gmul(C1, delta1);
+
+    GEN p[n + 1];
+    for (long j = 1; j <= n; j++) {
+        GEN c = gcoeff(S->Minv, j, 1);
+        p[j] = gsigne(c) != 0 ? gmul(c, delta1) : gen_0;
+    }
+
+    GEN contrib;
+    if (n == 1) {
+        /* 1-D edge case: verify barycentric constraints directly */
+        long inside = (gcmp(P_init, gen_1) <= 0);
+        for (long j = 1; j <= n && inside; j++)
+            if (gsigne(p[j]) < 0) inside = 0;
+        if (inside)
+            contrib = closure_callgen1(S->fun,
+                          S->m == 1 ? k1 : gdivgs(k1, S->m));
+        else
+            contrib = gen_0;
+    } else {
+        contrib = inner_sum(S, xfix, p, P_init, 2);
+    }
+
+    return gc_upto(av, contrib);
+}
+
+/* entree* for simplex_slice_worker, populated once by install() */
+static entree *simplex_slice_ep = NULL;
+
+GEN
+sumsimplexClaude(GEN verts, GEN fun, long m)
+{
+    pari_sp av = avma;
+    long n = nbrows(verts);
+    Simplex S;
+    if (lg(verts) != n + 2)
+        pari_err(e_MISC, "simplex_init: need n+1 vertices in R^n");
+    if (m < 0) m = -m; if (!m) m = 1;
+    if (m != 1) verts = gmulsg(m, verts);
+    S.n     = n;
+    S.verts = verts;
+    S.v0    = gel(verts, 1);
+    S.fun   = fun;
+    S.m     = m;
+
+    GEN M = cgetg(n + 1, t_MAT);
+    for (long i = 1; i <= n; i++)
+        gel(M, i) = gsub(gel(verts, i + 1), S.v0);
+    S.Minv = ginv(M);
+
+    S.col_C = cgetg(n + 1, t_COL);
+    S.vlo   = cgetg(n + 1, t_COL);
+    S.vhi   = cgetg(n + 1, t_COL);
+    long np1 = lg(verts) - 1;
+    for (long d = 1; d <= n; d++) {
+        GEN c = gen_0;
+        for (long j = 1; j <= n; j++)
+            c = gadd(c, gcoeff(S.Minv, j, d));
+        gel(S.col_C, d) = c;
+
+        GEN lo = gel(gel(verts, 1), d), hi = lo;
+        for (long i = 2; i <= np1; i++) {
+            GEN v = gel(gel(verts, i), d);
+            if (gcmp(v, lo) < 0) lo = v;
+            if (gcmp(v, hi) > 0) hi = v;
+        }
+        gel(S.vlo, d) = gceil(lo);
+        gel(S.vhi, d) = gfloor(hi);
+    }
+
+    GEN glo1 = gel(S.vlo, 1);
+    GEN ghi1 = gel(S.vhi, 1);
+    if (gcmp(glo1, ghi1) > 0)
+        return gc_upto(av, gen_0);
+
+    /* Register the worker as a GP function on first call to get entree*.
+     * install() returns the entree* for the newly registered function. */
+    if (!simplex_slice_ep)
+        simplex_slice_ep = install((void*)simplex_slice_worker,
+                                   "simplex_slice_worker", "GG");
+
+    /* Build a t_CLOSURE capturing &S as lex variable -1.
+     * snm_closure(ep, upvals): upvals[1] becomes get_lex(-1) in the worker. */
+    GEN upvals = mkvec(utoi((ulong)&S));
+    GEN clos   = snm_closure(simplex_slice_ep, upvals);
+
+    GEN res = parsum(glo1, ghi1, clos);
+    return gc_upto(av, res);
+}
+
+GEN
+sumsimplex(GEN verts, GEN fun, long m)
+{ return sumsimplexClaude(verts, fun, m); }
 
 #if 0
 /* Application to number fields */
