@@ -193,12 +193,7 @@ typedef struct {
  * gc_GEN(av, ...) is left to the caller via the pattern:
  *   return gc_GEN(av, empty_bounds());  */
 static GEN empty_bounds(void)
-{
-    GEN r = cgetg(3, t_VEC);
-    gel(r, 1) = gen_1;
-    gel(r, 2) = gen_0;
-    return r;
-}
+{ return mkvec2(gen_1, gen_0); }
 
 /***********************************************************************/
 /*              SMALL-N algorithm (n <= 3), inner recursion            */
@@ -262,10 +257,7 @@ static GEN exact_innermost_bounds(const Simplex *S, GEN xfix, long depth)
 
     GEN ilo = gceil(lo), ihi = gfloor(hi);
     if (gcmp(ilo, ihi) > 0) return gc_GEN(av, empty_bounds());
-    GEN res = cgetg(3, t_VEC);
-    gel(res, 1) = ilo;
-    gel(res, 2) = ihi;
-    return gc_GEN(av, res);
+    return gc_GEN(av, mkvec2(ilo, ihi));
 }
 
 /* ============================================================
@@ -361,10 +353,7 @@ static GEN exact_bounds_at_depth(const Simplex *S, GEN *p, GEN P, long depth)
 
     GEN ilo = gceil(lo), ihi = gfloor(hi);
     if (gcmp(ilo, ihi) > 0) return gc_GEN(av, empty_bounds());
-    GEN res = cgetg(3, t_VEC);
-    gel(res, 1) = ilo;
-    gel(res, 2) = ihi;
-    return gc_GEN(av, res);
+    return gc_GEN(av, mkvec2(ilo, ihi));
 }
 
 /* ============================================================
