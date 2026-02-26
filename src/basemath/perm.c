@@ -531,14 +531,16 @@ long
 perm_sign(GEN v)
 {
   pari_sp av = avma;
-  long i, j, l = lg(v), s = 1;
+  long n = lg(v), s = 1;
   GEN w = perm_inv(v);
-  v = vecsmall_copy(v);
-  while (--l > 1)
-  {
-    if ((i = v[l]) != l)
-    {
-      j = w[l];
+  v = vecsmall_copy(v); /* Following lines update v and w in place */
+  while (--n > 1)
+  { /* At this stage, v[1..n] and w[1..n] are inverse of each other.
+     * Indices > n are implicitly fixed points, not updated */
+    long i = v[n];
+    if (i != n)
+    { /* apply transposition tau_{i,n} to v and w; n becomes a fixed point */
+      long j = w[n];
       v[j] = i;
       w[i] = j;
       s = -s;
