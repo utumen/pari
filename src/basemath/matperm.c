@@ -189,6 +189,17 @@ typedef struct {
     GEN  vhi;    /* t_COL, length n: floor(max vertex coord d) */
 } Simplex;
 
+/* Return a [1, 0] sentinel (lo > hi) signalling an empty integer range.
+ * gc_GEN(av, ...) is left to the caller via the pattern:
+ *   return gc_GEN(av, empty_bounds());  */
+static GEN empty_bounds(void)
+{
+    GEN r = cgetg(3, t_VEC);
+    gel(r, 1) = gen_1;
+    gel(r, 2) = gen_0;
+    return r;
+}
+
 /***********************************************************************/
 /*              SMALL-N algorithm (n <= 3), inner recursion            */
 /***********************************************************************/
@@ -218,15 +229,7 @@ static GEN exact_innermost_bounds(const Simplex *S, GEN xfix, long depth)
 {
     long n = S->n;
     pari_sp av = avma;
-    GEN lo = NULL, hi = NULL;
-
-#define UPDATE_LO(val) \
-    do { GEN _v=(val); lo=(lo==NULL)?_v:gmax(lo,_v); } while(0)
-#define UPDATE_HI(val) \
-    do { GEN _v=(val); hi=(hi==NULL)?_v:gmin(hi,_v); } while(0)
-#define RETURN_EMPTY \
-    do { GEN _r=cgetg(3,t_VEC); gel(_r,1)=gen_1; gel(_r,2)=gen_0; \
-         return gc_GEN(av,_r); } while(0)
+    GEN lo = mkmoo(), hi = mkoo();
 
     GEN C = gen_0, R = gen_0;
     for (long j = 1; j <= n; j++) {
@@ -239,34 +242,30 @@ static GEN exact_innermost_bounds(const Simplex *S, GEN xfix, long depth)
         }
         long sc = gsigne(c);
         if (sc == 0) {
-            if (gsigne(r) < 0) RETURN_EMPTY;
+            if (gsigne(r) < 0) return gc_GEN(av, empty_bounds());
         } else {
             GEN bound = gsub(gel(S->v0, depth), gdiv(r, c));
-            if (sc > 0) UPDATE_LO(bound);
-            else        UPDATE_HI(bound);
+            if (sc > 0) lo = gmax(lo, bound);
+            else        hi = gmin(hi, bound);
         }
         C = gadd(C, c);
         R = gadd(R, r);
     }
     long sC = gsigne(C);
     if (sC == 0) {
-        if (gcmp(R, gen_1) > 0) RETURN_EMPTY;
+        if (gcmp(R, gen_1) > 0) return gc_GEN(av, empty_bounds());
     } else {
         GEN bound = gadd(gel(S->v0, depth), gdiv(gsub(gen_1, R), C));
-        if (sC > 0) UPDATE_HI(bound);
-        else        UPDATE_LO(bound);
+        if (sC > 0) hi = gmin(hi, bound);
+        else        lo = gmax(lo, bound);
     }
 
-    GEN ilo = (lo == NULL) ? mkmoo() : gceil(lo);
-    GEN ihi = (hi == NULL) ? mkoo()  : gfloor(hi);
+    GEN ilo = gceil(lo), ihi = gfloor(hi);
+    if (gcmp(ilo, ihi) > 0) return gc_GEN(av, empty_bounds());
     GEN res = cgetg(3, t_VEC);
     gel(res, 1) = ilo;
     gel(res, 2) = ihi;
     return gc_GEN(av, res);
-
-#undef UPDATE_LO
-#undef UPDATE_HI
-#undef RETURN_EMPTY
 }
 
 /* ============================================================
@@ -333,26 +332,18 @@ static GEN exact_bounds_at_depth(const Simplex *S, GEN *p, GEN P, long depth)
     GEN hi = gel(S->vhi, depth);
     GEN v0d = gel(S->v0, depth);
 
-#define UPDATE_LO(val) \
-    do { GEN _v=(val); lo=gmax(lo,_v); } while(0)
-#define UPDATE_HI(val) \
-    do { GEN _v=(val); hi=gmin(hi,_v); } while(0)
-#define RETURN_EMPTY \
-    do { GEN _r=cgetg(3,t_VEC); gel(_r,1)=gen_1; gel(_r,2)=gen_0; \
-         return gc_GEN(av,_r); } while(0)
-
-    if (gcmp(lo, hi) > 0) RETURN_EMPTY;
+    if (gcmp(lo, hi) > 0) return gc_GEN(av, empty_bounds());
 
     /* (2a) Sum constraint */
     GEN C = gel(S->col_C, depth);
     long sC = gsigne(C);
     if (sC == 0) {
-        if (gcmp(P, gen_1) > 0) RETURN_EMPTY;
+        if (gcmp(P, gen_1) > 0) return gc_GEN(av, empty_bounds());
     } else {
         GEN bound = gadd(v0d, gdiv(gsub(gen_1, P), C));
-        if (sC > 0) UPDATE_HI(bound);
-        else        UPDATE_LO(bound);
-        if (gcmp(lo, hi) > 0) RETURN_EMPTY;
+        if (sC > 0) hi = gmin(hi, bound);
+        else        lo = gmax(lo, bound);
+        if (gcmp(lo, hi) > 0) return gc_GEN(av, empty_bounds());
     }
 
     /* (2b) Individual lam_j >= 0 constraints */
@@ -361,24 +352,19 @@ static GEN exact_bounds_at_depth(const Simplex *S, GEN *p, GEN P, long depth)
         long sc = gsigne(c);
         if (sc != 0) {
             GEN bound = gsub(v0d, gdiv(p[j], c));
-            if (sc > 0) UPDATE_LO(bound);
-            else        UPDATE_HI(bound);
+            if (sc > 0) lo = gmax(lo, bound);
+            else        hi = gmin(hi, bound);
         } else {
-            if (depth == n && gsigne(p[j]) < 0) RETURN_EMPTY;
+            if (depth == n && gsigne(p[j]) < 0) return gc_GEN(av, empty_bounds());
         }
     }
 
-    GEN ilo = gceil(lo);
-    GEN ihi = gfloor(hi);
-    if (gcmp(ilo, ihi) > 0) RETURN_EMPTY;
+    GEN ilo = gceil(lo), ihi = gfloor(hi);
+    if (gcmp(ilo, ihi) > 0) return gc_GEN(av, empty_bounds());
     GEN res = cgetg(3, t_VEC);
     gel(res, 1) = ilo;
     gel(res, 2) = ihi;
     return gc_GEN(av, res);
-
-#undef UPDATE_LO
-#undef UPDATE_HI
-#undef RETURN_EMPTY
 }
 
 /* ============================================================
@@ -466,7 +452,7 @@ GEN simplex_slice_worker_smalln(GEN k1)
  * Large-n worker (n >= 4): called by parsum for each value of k1.
  * The Simplex* is retrieved from lex variable -1 (upvals[1]).
  * Initialises incremental accumulators for depth=1, then calls
- * inner_sum for depth >= 2.  Identical to libsimplexpar.c.
+ * inner_sum for depth >= 2.
  * ============================================================ */
 GEN simplex_slice_worker(GEN k1)
 {
