@@ -799,6 +799,11 @@ GEN     lfunlambdalarge(GEN CHI, GEN s, long bitprec);
 GEN     lfunlarge(GEN CHI, GEN s, long bitprec);
 GEN     zetahurwitzlarge(GEN s, GEN a, long prec);
 
+/* matperm.c */
+
+GEN     simplex_slice_worker(GEN k1, GEN uv);
+GEN     simplex_slice_worker_smalln(GEN k1, GEN uv);
+
 /* mftrace.c */
 
 void    pari_close_mf(void);

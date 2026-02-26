@@ -29,3 +29,18 @@ Doc: $V$ being a closed simplex in ${\Bbb R}^n$ given as an $(n+1)\times n$
  [2]
  % = 0
  @eprog
+
+Function: _simplex_slice_worker_smalln
+Section: programming/internals
+C-Name: simplex_slice_worker_smalln
+Prototype: GG
+Help: simplex_slice_worker_smalln(k1,uv): auxiliary
+Doc: auxiliary
+
+Function: _simplex_slice_worker
+Section: programming/internals
+C-Name: simplex_slice_worker
+Prototype: GG
+Help: simplex_slice_worker(k1,uv): auxiliary
+Doc: auxiliary
+
