@@ -3196,12 +3196,9 @@ RgX_resultant_all(GEN P, GEN Q, GEN *sol)
     if (sig==-1) s = gneg(s);
     return gc_all(av, sol ? 2: 1, &s, sol);
   }
-  /* primitive_part is also possible here, but possibly very costly,
-   * and hardly ever worth it */
-
   DP = RgX_pseudodenom(P); if (DP) P = gmul(P,DP);
   DQ = RgX_pseudodenom(Q); if (DQ) Q = gmul(Q,DQ);
-  P = Q_primitive_part(P, &cP);
+  P = Q_primitive_part(P, &cP); /* cheaper than primitive_part */
   Q = Q_primitive_part(Q, &cQ);
   av2 = avma;
   s = gpowgs(leading_coeff(Q),delta);
