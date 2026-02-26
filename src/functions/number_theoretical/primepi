@@ -15,4 +15,7 @@ Doc: the prime counting function. Returns the number of
  ? primepi(10^11)
  %3 = 4118054813
  @eprog\noindent Uses checkpointing and a naive $O(x)$ algorithm;
- make sure to start gp with \kbd{primelimit} at least $\sqrt{x}$.
+ make sure to start gp with \kbd{primelimit} at least $\sqrt{x}$; failing this
+ condition can result in a slowdown of a factor at least~$30$.
+ The running time varies a lot depending on the distance to the nearest
+ checkpoint; the largest checkpoint is currently~$2760727302517 \approx 2^{41}$.
