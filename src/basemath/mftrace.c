@@ -11614,7 +11614,13 @@ normalizeapprox(GEN x, long bit)
   GEN D = NULL;
   if (is_vec_t(typ(x))) pari_APPLY_same(normalizeapprox(gel(x,i), bit));
   if (typ(x) == t_RFRAC && varn(gel(x,2)) == 0) { D = gel(x,2); x = gel(x,1); }
-  if (typ(x) == t_POL && varn(x) == 0) x = RgX_approx(x, bit);
+  if (typ(x) == t_POL && varn(x) == 0)
+  {
+    if (lg(x) == 3)
+      x = Rg_approx(gel(x,2), bit);
+    else
+      x = RgX_approx(x, bit);
+  }
   return D? gdiv(x, D): x;
 }
 
@@ -12472,8 +12478,11 @@ mfmanin(GEN FS, long bitprec)
     long Dbar, ibar = mftocoset_iD(N, mkmat22s(-B,-A,D,C), cosets, &Dbar);
 
     c = mfcharcxeval(CHI, Dbar, prec); if (odd(k)) c = gneg(c);
-    T = RgX_Rg_mul(gel(vp,ibar), c);
-    if (typ(T) == t_POL && varn(T) == 0) T = RgX_recip(T);
+    T = gel(vp,ibar);
+    if (typ(T) == t_POL && varn(T) == 0)
+      T = RgX_recip(RgX_Rg_mul(T, c));
+    else
+      T = gmul(T, c);
     gel(vm,i) = T;
   }
   vpp = gadd(vp,vm);
@@ -12568,6 +12577,10 @@ mffvanish(GEN mf, GEN F, GEN G, GEN cosets, GEN *pres, GEN *press)
       pari_err_IMPL("divergent Petersson product");
   }
 }
+
+static GEN
+_RgX_coeff(GEN T, long n)
+{ return typ(T) == t_POL && varn(T) == 0? RgX_coeff(T,n): T; }
 static GEN
 Haberland(GEN PF, GEN PG, GEN vEF, GEN vEG, long k)
 {
@@ -12579,7 +12592,7 @@ Haberland(GEN PF, GEN PG, GEN vEF, GEN vEG, long k)
     GEN PFj = gel(PF,j), PGj = gel(PG,j);
     for (n = 0; n <= k-2; n++)
     {
-      GEN a = RgX_coeff(PGj, k-2-n), b = RgX_coeff(PFj, n);
+      GEN a = _RgX_coeff(PGj, k-2-n), b = _RgX_coeff(PFj, n);
       a = Rg_embedall(a, vEG);
       b = Rg_embedall(b, vEF);
       a = conj_i(a); if (typ(a) == t_VEC) settyp(a, t_COL);
@@ -12673,15 +12686,26 @@ mfpetersson_i(GEN FS, GEN GS)
   PH = cgetg(r+1, t_VEC);
   for (j = 1; j <= r; j++)
   {
-    GEN ga = gel(cosets,j), PGj1, PGjm1;
-    long iT, D;
-    iT = mftocoset_iD(N, ZM_mulTi(ga), cosets, &D);
-    PGj1 = RgX_Rg_translate(gel(PG, iT), gen_1);
-    PGj1 = RgX_Rg_mul(PGj1, mfcharcxeval(CHI, D, prec));
-    iT = mftocoset_iD(N, ZM_mulT(ga), cosets, &D);
-    PGjm1 = RgX_Rg_translate(gel(PG,iT), gen_m1);
-    PGjm1 = RgX_Rg_mul(PGjm1, mfcharcxeval(CHI, D, prec));
-    gel(PH,j) = gsub(PGj1, PGjm1);
+    GEN ga = gel(cosets,j), P, P1, Pm1;
+    long D;
+    P = gel(PG, mftocoset_iD(N, ZM_mulTi(ga), cosets, &D));
+    if (typ(P) == t_POL && varn(P) == 0)
+    {
+      P1 = RgX_Rg_translate(P, gen_1);
+      P1 = RgX_Rg_mul(P1, mfcharcxeval(CHI, D, prec));
+    }
+    else
+      P1 = gmul(P, mfcharcxeval(CHI, D, prec));
+
+    P = gel(PG, mftocoset_iD(N, ZM_mulT(ga), cosets, &D));
+    if (typ(P) == t_POL && varn(P) == 0)
+    {
+      Pm1 = RgX_Rg_translate(P, gen_m1);
+      Pm1 = RgX_Rg_mul(Pm1, mfcharcxeval(CHI, D, prec));
+    }
+    else
+      Pm1 = gmul(P, mfcharcxeval(CHI, D, prec));
+    gel(PH,j) = gsub(P1, Pm1);
   }
   return gc_upto(av, gdivgu(Haberland(PF, PH, vEF, vEG, k), 6*r));
 }
