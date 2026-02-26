@@ -861,16 +861,20 @@ hyperellordinate(GEN W, GEN x)
   }
 }
 
+static long
+hyperellgenus(GEN H)
+{ long d = degpol(H); return ((d+1)>>1)-1; }
+
 GEN
 hyperelldisc(GEN PQ)
 {
   pari_sp av = avma;
   GEN D, H = check_hyperell(PQ);
-  long d, g;
+  long g;
   if (!H || signe(H)==0) pari_err_TYPE("hyperelldisc",PQ);
-  d = degpol(H); g = ((d+1)>>1)-1;
+  g = hyperellgenus(H);
   D = gmul2n(RgX_disc(H),-4*(g+1));
-  if (odd(d)) D = gmul(D, gsqr(leading_coeff(H)));
+  if (odd(degpol(H))) D = gmul(D, gsqr(leading_coeff(H)));
   return gc_upto(av, D);
 }
 
@@ -1270,15 +1274,15 @@ static void
 check_hyperell_Q(const char *fun, GEN *pW, GEN *pF)
 {
   GEN W = *pW, F = check_hyperell(W);
-  long v, d;
+  long v, g;
   if (!F || !signe(F) || !RgX_is_ZX(F)) pari_err_TYPE(fun, W);
   if (!signe(ZX_disc(F))) pari_err_DOMAIN(fun,"disc(W)","==",gen_0,W);
-  v = varn(F); d = degpol(F);
+  v = varn(F); g = hyperellgenus(F);
+  if (g == 0) pari_err_DOMAIN(fun, "genus", "=", gen_0, gen_0);
   if (typ(W)==t_POL) W = mkvec2(W, pol_0(v));
   else
   {
     GEN P = gel(W, 1), Q = gel(W, 2);
-    long g = ((d+1) >> 1) - 1;
     if (typ(P)!=t_POL) P = scalarpol_shallow(P, v);
     if (typ(Q)!=t_POL) Q = scalarpol_shallow(Q, v);
     if (!RgX_is_ZX(P) || !RgX_is_ZX(Q)) pari_err_TYPE(fun,W);
@@ -1286,7 +1290,6 @@ check_hyperell_Q(const char *fun, GEN *pW, GEN *pF)
     if (degpol(Q) > g+1) pari_err_DOMAIN(fun, "deg(Q)", ">", utoi(g+1), Q);
     W = mkvec2(P, Q);
   }
-  if (d < 3) pari_err_DOMAIN(fun, "genus", "=", gen_0, gen_0);
   *pW = W; *pF = F;
 }
 
@@ -1295,11 +1298,11 @@ hyperellminimalmodel(GEN W, GEN *pM, GEN pr)
 {
   pari_sp av = avma;
   GEN Wr, F, WM2, F2, W2, M2, Modd, Wf, ef, Mf, Hf;
-  long d, g, v;
+  long g, v;
   check_hyperell_Q("hyperellminimalmodel",&W, &F);
   if (pr && (!is_vec_t(typ(pr)) || !RgV_is_ZV(pr)))
     pari_err_TYPE("hyperellminimalmodel",pr);
-  d = degpol(F); g = ((d+1)>>1)-1; v = varn(F);
+  g = hyperellgenus(F); v = varn(F);
   Wr = hyperell_redQ(W);
   if (!pr || RgV_isin(pr, gen_2))
   {
@@ -1417,10 +1420,10 @@ GEN
 hyperellred(GEN W, GEN *pM)
 {
   pari_sp av = avma;
-  long g, d, v;
+  long g, v;
   GEN F, M, Wf, Hf;
   check_hyperell_Q("hyperellred", &W, &F);
-  d = degpol(F); g = ((d+1)>>1)-1; v = varn(F);
+  g = hyperellgenus(F); v = varn(F);
   (void) ZX_hyperellred(F, &M);
   Wf = hyperell_redQ(minimalmodel_merge(W, mkvec2(gen_1, M), g, v));
   Hf = minimalmodel_getH(W, gel(Wf,2), gen_1, M, g, v);
@@ -1441,7 +1444,7 @@ check_hyperell_Rg(const char *fun, GEN *pW, GEN *pF)
   else
   {
     GEN P = gel(W, 1), Q = gel(W, 2);
-    long g = ((degpol(F)+1)>>1)-1;
+    long g = hyperellgenus(F);
     if( typ(P)!=t_POL) P = scalarpol(P, v);
     if( typ(Q)!=t_POL) Q = scalarpol(Q, v);
     if (degpol(P) > 2*g+2)
@@ -1469,10 +1472,10 @@ hyperellchangecurve(GEN W, GEN C)
 {
   pari_sp av = avma;
   GEN F, P, Q, A, B, Bp, e, M, H;
-  long d, g, v;
+  long g, v;
   check_hyperell_Rg("hyperellchangecurve",&W,&F);
   P = gel(W,1); Q = gel(W,2);
-  d = degpol(F); g = ((d+1)>>1)-1; v = varn(F);
+  g = hyperellgenus(F); v = varn(F);
   check_hyperell_vc("hyperellchangecurve", C, v, &e, &M, &H);
   if (varncmp(gvar(M),v) <= 0)
     pari_err_PRIORITY("hyperellchangecurve",M,"<=",v);
