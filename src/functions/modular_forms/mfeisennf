@@ -65,3 +65,10 @@ C-Name: eisennf_worker
 Prototype: GGGGGG
 Help: eisennf_worker(v,ALL,vfor,gn,gk,LCORO): auxiliary.
 Doc: auxiliary
+
+Function: _eisennf_worker2
+Section: programming/internals
+C-Name: eisennf_worker2
+Prototype: GG
+Help: eisennf_worker2(kk,EU): auxiliary.
+Doc: auxiliary

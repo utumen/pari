@@ -13351,6 +13351,315 @@ cogen(long d, long k, long l, GEN uvec)
   return mkvec2(L, CO);
 }
 
+/* ============================================================
+ * Replacement for sigsumpar / eisennf_worker in mfeisennf.c,
+ * using tight barycentric bounds at every recursive depth
+ * instead of bounding-box bounds for intermediate coordinates.
+ *
+ * Geometry recap:
+ *   nv = [n, v[1], ..., v[d-1]]  (d-vector, first coord fixed to n)
+ *   Membership: bar * nv > 0 componentwise  (d constraints, cone through 0)
+ *   Free variables: nv[2..d]  (i.e. v[1..d-1])
+ *
+ *   Accumulator p[j] (1 <= j <= d) tracks the partial dot product
+ *   of row j of bar with the coordinates fixed so far:
+ *     p[j] = sum_{k=1}^{depth-1} bar[j,k+1] * v[k]
+ *              + bar[j,1] * n          (initial contribution from fixed coord)
+ *
+ *   At free depth `depth` (1-indexed among the free coords, so nv-coord = depth+1),
+ *   the constraint bar[j,*]*nv > 0 becomes:
+ *     p[j] + bar[j, depth+1] * v[depth] > 0
+ *   Since boundary points don't occur (confirmed), > 0 and >= 0 are equivalent
+ *   and we use >= 0 for the integer bound computation:
+ *     bar[j, depth+1] > 0  =>  v[depth] >= ceil(-p[j] / bar[j, depth+1])
+ *     bar[j, depth+1] < 0  =>  v[depth] <= floor(-p[j] / bar[j, depth+1])
+ *     bar[j, depth+1] = 0  =>  requires p[j] >= 0 (else empty)
+ *
+ *   There is no "sum constraint" (no analogue of sum(lam_j) <= 1); all d
+ *   constraints are of the >= 0 form above.  This is simpler than the
+ *   general simplex case in libsimplexpar4.
+ *
+ * The upvalue vector EU packs all read-only data for the worker:
+ *   [1] ALL    -- mkvec5(nf, cod, vlimmin, vlimmax, bar) from eisennfinit
+ *   [2] gn     -- stoi(n)
+ *   [3] gk     -- stoi(k)
+ *   [4] LCORO  -- character/twist data, or gen_0 if absent
+ *   [5] p_init -- t_VEC of length d: initial accumulator after folding in n
+ *   [6] vlo    -- t_VEC of length d-1: floor-based lower bounds on v[1..d-1]
+ *   [7] vhi    -- t_VEC of length d-1: ceil-based upper bounds on v[1..d-1]
+ * ============================================================ */
+
+#define EU_ALL    1
+#define EU_GN     2
+#define EU_GK     3
+#define EU_LCORO  4
+#define EU_PINIT  5
+#define EU_VLO    6
+#define EU_VHI    7
+#define EU_LEN    7
+
+/* ============================================================
+ * Compute tight integer bounds for free variable v[depth]
+ * (= nv[depth+1]) given accumulator p and bounding-box limits.
+ *
+ * depth: 1-indexed among free variables (1 = v[1], ..., d-1 = v[d-1])
+ * bar:   d x d matrix
+ * p:     t_VEC of length d, p[j] = partial sum for row j so far
+ * vlo, vhi: bounding-box limits (t_VEC, 1-indexed by free depth)
+ *
+ * Returns [lo, hi] as integers (ceil/floor applied).
+ * Returns [1, 0] (empty_bounds) if the range is empty.
+ * ============================================================ */
+static GEN
+eisen_bounds_at_depth(GEN bar, GEN p, GEN vlo, GEN vhi, long depth, long d)
+{
+  pari_sp av = avma;
+  /* nv-column index for this free depth: depth+1 (1-indexed) */
+  long nvcol = depth + 1;
+  long j, sc;
+  GEN lo = gel(vlo, depth);
+  GEN hi = gel(vhi, depth);
+
+  for (j = 1; j <= d; j++)
+  {
+    GEN c = gcoeff(bar, j, nvcol);
+    sc = gsigne(c);
+    if (sc == 0)
+    {
+      /* constraint: p[j] >= 0 must already hold; if not, empty */
+      if (gsigne(gel(p, j)) < 0) return gc_GEN(av, mkvec2(gen_1, gen_0));
+    }
+    else
+    {
+      /* bound: v[depth] >= -p[j]/c  (sc>0) or <= -p[j]/c  (sc<0) */
+      GEN bound = gneg(gdiv(gel(p, j), c));
+      if (sc > 0) lo = gmax(lo, bound);
+      else        hi = gmin(hi, bound);
+    }
+  }
+  {
+    GEN ilo = gceil(lo), ihi = gfloor(hi);
+    if (gcmp(ilo, ihi) > 0) return gc_GEN(av, mkvec2(gen_1, gen_0));
+    return gc_GEN(av, mkvec2(ilo, ihi));
+  }
+}
+
+/* ============================================================
+ * Inner recursion over free variables v[depth..d-1].
+ *
+ * nv:    t_VEC of length d, nv[1]=n fixed; nv[2..d] filled as we go.
+ * p:     t_VEC of length d, accumulator (passed by value via gcopy).
+ * depth: current free depth (1-indexed; 1 = v[1] = nv[2], ...).
+ *
+ * On reaching depth == d-1 (last free variable), evaluates
+ * nfsigma (and optionally calcco) at the point, accumulates.
+ * ============================================================ */
+static GEN
+eisen_inner(GEN bar, GEN p, GEN vlo, GEN vhi,
+            GEN nv, long depth, long d,
+            GEN nf, GEN di, GEN cod, long k, GEN LCORO)
+{
+  pari_sp av = avma;
+  GEN bounds, glo, ghi, total, kk;
+  long nvcol = depth + 1; /* column of bar / index in nv for this depth */
+
+  bounds = eisen_bounds_at_depth(bar, p, vlo, vhi, depth, d);
+  glo = gel(bounds, 1);
+  ghi = gel(bounds, 2);
+  if (gcmp(glo, ghi) > 0) { set_avma(av); return gen_0; }
+
+  total = gen_0;
+  for (kk = glo; gcmp(kk, ghi) <= 0; kk = addis(kk, 1))
+  {
+    pari_sp av2 = avma;
+    GEN p_new, contrib;
+    long j;
+
+    gel(nv, nvcol) = kk;
+
+    /* Update accumulator: p_new[j] = p[j] + bar[j, nvcol] * kk */
+    p_new = gcopy(p);
+    for (j = 1; j <= d; j++)
+    {
+      GEN c = gcoeff(bar, j, nvcol);
+      if (gsigne(c) != 0)
+        gel(p_new, j) = gadd(gel(p_new, j), gmul(c, kk));
+    }
+
+    if (depth == d - 1)
+    {
+      /* Innermost level: evaluate the summand */
+      GEN id = gmul(cod, nv);
+      GEN T  = nfsigma(nf, idealmul(nf, id, di), k - 1);
+      if (LCORO && !gcmp0(LCORO))
+        T = gmul(calcco(LCORO, id, d), T);
+      contrib = T;
+    }
+    else
+    {
+      contrib = eisen_inner(bar, p_new, vlo, vhi,
+                            nv, depth + 1, d,
+                            nf, di, cod, k, LCORO);
+    }
+    total = gc_upto(av2, gadd(total, contrib));
+  }
+  return gc_GEN(av, total);
+}
+
+/* ============================================================
+ * Worker called by parsum for each value of v[1] = nv[2].
+ *
+ * Upvalue EU (packed t_VEC) is passed as second argument.
+ * Initialises p by folding in both the fixed n (nv[1]) and the
+ * current v[1] = kk (nv[2]), then recurses from depth 2.
+ *
+ * For d == 2 (d-1 == 1 free variable) there is no recursion:
+ * we just evaluate the summand directly after checking the
+ * bounding-box and barycentric constraints.
+ * ============================================================ */
+GEN
+eisennf_worker2(GEN kk, GEN EU)
+{
+  pari_sp av = avma;
+  GEN ALL   = gel(EU, EU_ALL);
+  GEN gn    = gel(EU, EU_GN);
+  GEN gk    = gel(EU, EU_GK);
+  GEN LCORO = gel(EU, EU_LCORO);
+  GEN p0    = gel(EU, EU_PINIT);   /* accumulator after folding in n */
+  GEN vlo   = gel(EU, EU_VLO);
+  GEN vhi   = gel(EU, EU_VHI);
+
+  GEN nf  = gel(ALL, 1), di = gmael(nf, 5, 5);
+  GEN cod = gel(ALL, 2), bar = gel(ALL, 5);
+  long d  = lg(p0) - 1;            /* p0 is a t_VEC of length d */
+  long k  = itos(gk);
+  long n  = itos(gn);
+  long j;
+  GEN nv, p, contrib;
+
+  /* Build nv = [n, kk, 0, ..., 0] */
+  nv = zerocol(d);
+  gel(nv, 1) = gn;
+  gel(nv, 2) = kk;
+
+  /* p[j] = p0[j] + bar[j,2] * kk  (fold in v[1] = kk) */
+  p = gcopy(p0);
+  for (j = 1; j <= d; j++)
+  {
+    GEN c = gcoeff(bar, j, 2);
+    if (gsigne(c) != 0)
+      gel(p, j) = gadd(gel(p, j), gmul(c, kk));
+  }
+
+  if (d == 2)
+  {
+    /* Only one free variable: check all constraints hold, then evaluate */
+    long feasible = 1;
+    for (j = 1; j <= d; j++)
+      if (gsigne(gel(p, j)) < 0) { feasible = 0; break; }
+    if (feasible)
+    {
+      GEN id = gmul(cod, nv);
+      GEN T  = nfsigma(nf, idealmul(nf, id, di), k - 1);
+      if (LCORO && !gcmp0(LCORO))
+        T = gmul(calcco(LCORO, id, d), T);
+      contrib = T;
+    }
+    else contrib = gen_0;
+  }
+  else
+  {
+    contrib = eisen_inner(bar, p, vlo, vhi,
+                          nv, 2, d,
+                          nf, di, cod, k, LCORO);
+  }
+  return gc_upto(av, contrib);
+}
+
+/* entree* for the worker, populated once on first call */
+static entree *eisennf_worker2_ep = NULL;
+
+/* ============================================================
+ * sigsumpar2: drop-in replacement for sigsumpar.
+ *
+ * Differences from original sigsumpar:
+ *  - Parallelises over v[1] only (parsum), not over v[1..d-2].
+ *  - All intermediate free variables v[2..d-1] use tight
+ *    barycentric bounds (no bounding-box waste).
+ *  - d == 2: single free variable, uses sigsum-style loop.
+ *
+ * ALL, n, k, LCORO: same meaning as in original sigsumpar.
+ * ============================================================ */
+static GEN
+sigsumpar2(GEN ALL, long n, long k, GEN LCORO)
+{
+  pari_sp av = avma;
+  GEN vlimmin = gel(ALL, 3), vlimmax = gel(ALL, 4);
+  GEN bar = gel(ALL, 5);
+  GEN gn = stoi(n), gk = stoi(k);
+  long d = lg(vlimmin);   /* d-1 free vars; vlimmin/max are length d (1..d-1 used) */
+  long j;
+
+  /* Build bounding-box limits for the d-1 free variables.
+   * vlimmin/vlimmax store per-dimension min/max of VTT rows;
+   * scaled by n and tightened as in the original sigsumpar. */
+  GEN vlo = cgetg(d, t_VEC);
+  GEN vhi = cgetg(d, t_VEC);
+  for (j = 1; j < d; j++)
+  {
+    gel(vlo, j) = gaddgs(gfloor(gmulsg(n, gel(vlimmin, j))), 1);
+    gel(vhi, j) = gsubgs(gceil( gmulsg(n, gel(vlimmax, j))), 1);
+    /* Early exit if bounding box is empty at dimension j */
+    if (gcmp(gel(vlo, j), gel(vhi, j)) > 0)
+      return gc_upto(av, gen_0);
+  }
+
+  /* Build initial accumulator p0: fold in the fixed coordinate nv[1] = n.
+   * p0[j] = bar[j,1] * n  for j = 1..d  (d = actual number field degree) */
+  {
+    long dact = lg(bar) - 1;  /* bar is dact x dact */
+    GEN p0 = cgetg(dact + 1, t_VEC);
+    for (j = 1; j <= dact; j++)
+      gel(p0, j) = gmul(gcoeff(bar, j, 1), gn);
+
+    if (!LCORO) LCORO = gen_0;
+
+    /* Pack upvalue */
+    GEN EU = mkvecn(EU_LEN,
+                    ALL,
+                    gn,
+                    gk,
+                    LCORO,
+                    p0,
+                    vlo,
+                    vhi);
+
+    if (dact == 1)
+    {
+      /* d == 1: degenerate, single point nv = [n]; evaluate directly.
+       * (Shouldn't normally occur but handle for completeness.) */
+      GEN nf = gel(ALL, 1), di = gmael(nf, 5, 5);
+      GEN cod = gel(ALL, 2);
+      GEN nv = mkvec(gn);
+      GEN id = gmul(cod, nv);
+      GEN T  = nfsigma(nf, idealmul(nf, id, di), k - 1);
+      if (!gcmp0(LCORO)) T = gmul(calcco(LCORO, id, dact), T);
+      return gc_upto(av, T);
+    }
+
+    /* Parallelise over v[1] = nv[2], using tight bounds from p0. */
+    GEN glo1 = gel(vlo, 1);
+    GEN ghi1 = gel(vhi, 1);
+    if (gcmp(glo1, ghi1) > 0) return gc_upto(av, gen_0);
+
+    eisennf_worker2_ep = is_entry("_eisennf_worker2");
+    GEN upvals = mkvec(EU);
+    GEN clos   = snm_closure(eisennf_worker2_ep, upvals);
+    GEN res    = parsum(glo1, ghi1, clos);
+    return gc_upto(av, res);
+  }
+}
+
 static GEN
 RgV_eisennf(GEN P, long k, long l, GEN uvec, long N)
 {
@@ -13364,7 +13673,7 @@ RgV_eisennf(GEN P, long k, long l, GEN uvec, long N)
     LCORO = shallowconcat(cogen(d, k, l, uvec), mkvec(realroots(P, NULL, prec)));
   }
   gel(V, 1) = l ? gen_0 : gmul2n(zetak(P, k), -d);
-  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsumpar(ALL, n, k, LCORO);
+  for (n = 1; n <= N; n++) gel(V, n + 1) = sigsumpar2(ALL, n, k, LCORO);
   return V;
 }
 

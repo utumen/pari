@@ -807,6 +807,7 @@ GEN     mfrhopol(long n);
 GEN     mfrhopol_u_eval(GEN Q, ulong t2);
 GEN     mfrhopol_eval(GEN Q, GEN t2);
 GEN     eisennf_worker(GEN v, GEN ALL, GEN vford, GEN gn, GEN gk, GEN LCORO);
+GEN     eisennf_worker2(GEN kk, GEN EU);
 
 /* mt.c */
 
