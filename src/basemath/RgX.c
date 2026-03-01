@@ -1361,6 +1361,17 @@ RgXspec_kill0(GEN x, long lx)
   return z;
 }
 
+/* For consistency we want operations on t_POL of the same variable v
+ * to return a t_POL in v; but this becomes a nuisance for coefficients,
+ * e.g., multivariate t_POL, which should have simplest possible types */
+INLINE GEN
+RgX_coeff_simplify(pari_sp av, GEN s)
+{
+  if (!s) return gen_0;
+  if (typ(s) != t_POL || lg(s) != 3) return gc_upto(av, s);
+  do s = gel(s,2); while (typ(s) == t_POL && lg(s) == 3);
+  return gc_GEN(av, s);
+}
 INLINE GEN
 RgX_mulspec_basecase_limb(GEN x, GEN y, long a, long b)
 {
@@ -1374,7 +1385,7 @@ RgX_mulspec_basecase_limb(GEN x, GEN y, long a, long b)
       GEN t = gmul(gel(y,i), gel(x,-i));
       s = s? gadd(s, t): t;
     }
-  return s? gc_upto(av, s): gen_0;
+  return RgX_coeff_simplify(av, s);
 }
 
 /* assume nx >= ny > 0, return x * y * t^v */
@@ -1601,7 +1612,7 @@ RgX_sqrspec_basecase_limb(GEN x, long a, long i)
       s = s? gadd(s, t): t;
     }
   }
-  return s? gc_upto(av,s): gen_0;
+  return RgX_coeff_simplify(av, s);
 }
 static GEN
 RgX_sqrspec_basecase(GEN x, long nx, long v)
