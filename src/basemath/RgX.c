@@ -1368,9 +1368,13 @@ INLINE GEN
 RgX_coeff_simplify(pari_sp av, GEN s)
 {
   if (!s) return gen_0;
-  if (typ(s) != t_POL || lg(s) != 3) return gc_upto(av, s);
-  do s = gel(s,2); while (typ(s) == t_POL && lg(s) == 3);
-  return gc_GEN(av, s);
+  if (typ(s) != t_POL) return gc_upto(av, s);
+  switch(lg(s))
+  {
+    case 2: return gen_0;
+    case 3: return gc_GEN(av, gel(s,2));
+    default: return gc_upto(av, s);
+  }
 }
 INLINE GEN
 RgX_mulspec_basecase_limb(GEN x, GEN y, long a, long b)
@@ -2302,8 +2306,23 @@ RgX_pseudodivrem(GEN x, GEN y, GEN *ptr)
 GEN
 RgXQX_mul(GEN x, GEN y, GEN T)
 { return RgXQX_red(RgX_mul(x,y), T); }
+
+/* cf RgX_coeff_simplify */
+INLINE GEN
+RgX_coeff_mul(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  GEN s = gmul(a, b);
+  if (typ(s) != t_POL) return s;
+  switch(lg(s))
+  {
+    case 2: return gc_const(av, gen_0);
+    case 3: return gc_GEN(av, gel(s,2));
+    default: return s;
+  }
+}
 GEN
-RgX_Rg_mul(GEN x, GEN y) { pari_APPLY_pol(gmul(y, gel(x,i))); }
+RgX_Rg_mul(GEN x, GEN y) { pari_APPLY_pol(RgX_coeff_mul(y, gel(x,i))); }
 GEN
 RgX_mul2n(GEN x, long n) { pari_APPLY_pol(gmul2n(gel(x,i), n)); }
 GEN

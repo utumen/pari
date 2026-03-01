@@ -3192,7 +3192,9 @@ RgX_resultant_all(GEN P, GEN Q, GEN *sol)
   if (dQ == 1)
   {
     if (sol) *sol = Q;
-    s = RgX_homogenous_evalpow(P, gel(Q,2), gpowers(gneg(gel(Q,3)), dP));
+    s = gpowers(gneg(gel(Q,3)), dP);
+    gel(s,1) = simplify_shallow(gel(s,1)); /* 1 */
+    s = RgX_homogenous_evalpow(P, gel(Q,2), s);
     if (sig==-1) s = gneg(s);
     return gc_all(av, sol ? 2: 1, &s, sol);
   }
