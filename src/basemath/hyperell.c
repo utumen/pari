@@ -1188,11 +1188,9 @@ get_extremal_even(GEN F, GEN G, long g, GEN p, long *nb)
 {
   while (1)
   {
-    GEN Wi;
-    Wi = next_model(G, g, p, 0, g+2);
+    GEN Wi = next_model(G, g, p, 0, g+2);
     if (lg(Wi)==1) return F;
-    ++*nb;
-    F = gel(Wi,1);
+    F = gel(Wi,1); ++*nb;
     if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
     Wi = next_model(F, g, p, 0, g+1);
     if (lg(Wi)==1) return F;
@@ -1205,11 +1203,9 @@ get_extremal_odd(GEN F, long g, GEN p, long *nb)
 {
   while (1)
   {
-    GEN Wi;
-    Wi = next_model(F, g, p, 0, g+2);
+    GEN Wi = next_model(F, g, p, 0, g+2);
     if (lg(Wi)==1) return F;
-    ++*nb;
-    F = gel(Wi,1);
+    F = gel(Wi,1); ++*nb;
     if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
   }
 }
@@ -1218,8 +1214,9 @@ static GEN
 hyperellextremalmodels_nb(GEN F, long g, GEN p, long *nb)
 {
   pari_sp av = avma;
-  GEN R, W;
+  GEN W, A, B;
   long l;
+
   *nb = 1;
   if (equaliu(p,2))
   {
@@ -1227,30 +1224,23 @@ hyperellextremalmodels_nb(GEN F, long g, GEN p, long *nb)
   } else
   {
     F = check_hyperell(F);
-    if( ZX_pval(F, p) > 0) return gc_GEN(av, mkvec(F));
+    if (ZX_pval(F, p) > 0) return gc_GEN(av, mkvec(F));
   }
   if (DEBUGLEVEL>1) err_printf("model %ld: %Ps\n", *nb, F);
+  W = next_model(F, g, p, 1, odd(g)? g+2: g+1);
+  l = lg(W); if (l==1) return gc_GEN(av, mkvec(F));
   if (odd(g))
   {
-    W =  next_model(F, g, p, 1, g+2); l = lg(W);
-    if (l==1) return gc_GEN(av, F);
     *nb = l-1;
-    R = cgetg(3, t_VEC);
-    gel(R,1) = get_extremal_odd(gel(W,1), g, p, nb);
-    gel(R,2) = l==3 ? get_extremal_odd(gel(W,2), g, p, nb) : F;
-    if (gel(R,2) == gel(R,1)) setlg(R,2);
-    return gc_GEN(av, R);
+    A = get_extremal_odd(gel(W,1), g, p, nb);
+    B = l==3 ? get_extremal_odd(gel(W,2), g, p, nb) : F;
   }
   else
   {
-    W =  next_model(F, g, p, 1, g+1); l = lg(W);
-    if (l==1) return gc_GEN(av, mkvec(F));
-    R = cgetg(3, t_VEC);
-    gel(R,1) = get_extremal_even(F, gel(W,1), g, p, nb);
-    gel(R,2) = l==3 ? get_extremal_even(F, gel(W,2), g, p, nb) : F;
-    if (gel(R,2) == gel(R,1)) setlg(R,2);
-    return gc_GEN(av, R);
+    A = get_extremal_even(F, gel(W,1), g, p, nb);
+    B = l==3 ? get_extremal_even(F, gel(W,2), g, p, nb) : F;
   }
+  return gc_GEN(av, A == B? mkvec(A): mkvec2(A, B));
 }
 
 static GEN
