@@ -1176,6 +1176,33 @@ RgX_recip_i(GEN x)
 /*                      ADDITION / SUBTRACTION                     */
 /*                                                                 */
 /*******************************************************************/
+/* cf RgX_coeff_simplify */
+INLINE GEN
+RgX_coeff_add(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  GEN s = gadd(a, b);
+  if (typ(s) != t_POL) return s;
+  switch(lg(s))
+  {
+    case 2: return gc_const(av, gen_0);
+    case 3: return gc_GEN(av, gel(s,2));
+    default: return s;
+  }
+}
+INLINE GEN
+RgX_coeff_sub(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  GEN s = gsub(a, b);
+  if (typ(s) != t_POL) return s;
+  switch(lg(s))
+  {
+    case 2: return gc_const(av, gen_0);
+    case 3: return gc_GEN(av, gel(s,2));
+    default: return s;
+  }
+}
 /* same variable */
 GEN
 RgX_add(GEN x, GEN y)
@@ -1184,12 +1211,12 @@ RgX_add(GEN x, GEN y)
   GEN z;
   if (ly <= lx) {
     z = cgetg(lx,t_POL); z[1] = x[1];
-    for (i=2; i < ly; i++) gel(z,i) = gadd(gel(x,i),gel(y,i));
+    for (i=2; i < ly; i++) gel(z,i) = RgX_coeff_add(gel(x,i),gel(y,i));
     for (   ; i < lx; i++) gel(z,i) = gcopy(gel(x,i));
     z = normalizepol_lg(z, lx);
   } else {
     z = cgetg(ly,t_POL); z[1] = y[1];
-    for (i=2; i < lx; i++) gel(z,i) = gadd(gel(x,i),gel(y,i));
+    for (i=2; i < lx; i++) gel(z,i) = RgX_coeff_add(gel(x,i),gel(y,i));
     for (   ; i < ly; i++) gel(z,i) = gcopy(gel(y,i));
     z = normalizepol_lg(z, ly);
   }
@@ -1202,12 +1229,12 @@ RgX_sub(GEN x, GEN y)
   GEN z;
   if (ly <= lx) {
     z = cgetg(lx,t_POL); z[1] = x[1];
-    for (i=2; i < ly; i++) gel(z,i) = gsub(gel(x,i),gel(y,i));
+    for (i=2; i < ly; i++) gel(z,i) = RgX_coeff_sub(gel(x,i),gel(y,i));
     for (   ; i < lx; i++) gel(z,i) = gcopy(gel(x,i));
     z = normalizepol_lg(z, lx);
   } else {
     z = cgetg(ly,t_POL); z[1] = y[1];
-    for (i=2; i < lx; i++) gel(z,i) = gsub(gel(x,i),gel(y,i));
+    for (i=2; i < lx; i++) gel(z,i) = RgX_coeff_sub(gel(x,i),gel(y,i));
     for (   ; i < ly; i++) gel(z,i) = gneg(gel(y,i));
     z = normalizepol_lg(z, ly);
   }
@@ -1224,7 +1251,7 @@ RgX_Rg_add(GEN y, GEN x)
   long lz = lg(y), i;
   if (lz == 2) return scalarpol(x,varn(y));
   z = cgetg(lz,t_POL); z[1] = y[1];
-  gel(z,2) = gadd(gel(y,2),x);
+  gel(z,2) = RgX_coeff_add(gel(y,2),x);
   for(i=3; i<lz; i++) gel(z,i) = gcopy(gel(y,i));
   /* probably useless unless lz = 3, but cannot be skipped if y is
    * an inexact 0 */
@@ -1237,7 +1264,7 @@ RgX_Rg_add_shallow(GEN y, GEN x)
   long lz = lg(y), i;
   if (lz == 2) return scalarpol(x,varn(y));
   z = cgetg(lz,t_POL); z[1] = y[1];
-  gel(z,2) = gadd(gel(y,2),x);
+  gel(z,2) = RgX_coeff_add(gel(y,2),x);
   for(i=3; i<lz; i++) gel(z,i) = gel(y,i);
   return normalizepol_lg(z,lz);
 }
@@ -1256,7 +1283,7 @@ RgX_Rg_sub(GEN y, GEN x)
     gel(z,2) = gneg(x); return z;
   }
   z = cgetg(lz,t_POL); z[1] = y[1];
-  gel(z,2) = gsub(gel(y,2),x);
+  gel(z,2) = RgX_coeff_sub(gel(y,2),x);
   for(i=3; i<lz; i++) gel(z,i) = gcopy(gel(y,i));
   return normalizepol_lg(z,lz);
 }
@@ -1267,7 +1294,7 @@ Rg_RgX_sub(GEN x, GEN y)
   long lz = lg(y), i;
   if (lz == 2) return scalarpol(x,varn(y));
   z = cgetg(lz,t_POL); z[1] = y[1];
-  gel(z,2) = gsub(x, gel(y,2));
+  gel(z,2) = RgX_coeff_sub(x, gel(y,2));
   for(i=3; i<lz; i++) gel(z,i) = gneg(gel(y,i));
   return normalizepol_lg(z,lz);
 }
