@@ -1471,7 +1471,7 @@ div_rfrac_pol(GEN x1, GEN x2, GEN y2)
 /* Mod(y, Y) * x,  assuming x scalar */
 static GEN
 mul_polmod_scal(GEN Y, GEN y, GEN x)
-{ retmkpolmod(gmul(x,y), RgX_copy(Y)); }
+{ retmkpolmod(isrationalzero(x)? gen_0: gmul(x,y), RgX_copy(Y)); }
 
 /* cf mulqq */
 static GEN
