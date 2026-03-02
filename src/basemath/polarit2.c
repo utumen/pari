@@ -1560,7 +1560,8 @@ zero_gcd2(GEN y, GEN z)
   }
 }
 static GEN
-cont_gcd_pol_i(GEN x, GEN y) { return scalarpol(ggcd(content(x),y), varn(x));}
+cont_gcd_pol_i(GEN x, GEN y)
+{ return scalarpol(simplify_shallow(ggcd(content(x),y)), varn(x));}
 /* tx = t_POL, y considered as constant */
 static GEN
 cont_gcd_pol(GEN x, GEN y)
