@@ -5328,18 +5328,17 @@ grouptranslate(const char *g, long *t, int QT)
     if (!strcmp(g, "D11")) { *t = 2; return 11; }
   }
   r = *g; ell = itos( strtoi(g + 1) );
-  if (ell >= 8)
+  if (ell >= 8 && (r == 'C' || r == 'D'))
   {
-    GEN fa = factoru(ell), lpr = gel(fa, 1), liex = gel(fa, 2);
-    long lfa = lg(lpr);
-    if(lfa == 2 && liex[1] == 1)
+    GEN fa = factoru(ell), P = gel(fa, 1), E = gel(fa, 2);
+    switch(lg(P))
     {
-      if (r == 'C') { *t = 1; return ell; }
-      if (r == 'D') { *t = 2; return ell; }
-    }
-    if (lfa == 3 && liex[1] == 1 && liex[2] == 1)
-    {
-      if (r == 'C') { *t = lpr[2]; return lpr[1]; }
+      case 2:
+        if (E[1] == 1) { *t = (r == 'C') ? 1: 2; return ell; }
+        break;
+      case 3:
+        if (E[1] == 1 && E[2] == 1 && r == 'C') { *t = P[2]; return P[1]; }
+        break;
     }
   }
   *t = 0; return 0;
