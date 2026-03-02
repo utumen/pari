@@ -2645,79 +2645,79 @@ makeCLvec(long ell, GEN X, GEN Xinf, GEN field, long s)
 static long
 isCp(GEN D, long p)
 {
-  GEN fa, lpr, liex;
-  long lfa, i;
-  if (cmpis(D, 2*p + 1) <= 0) return 0;
-  fa = Z_factor(D); lpr = gel(fa, 1); liex = gel(fa, 2);
-  lfa = lg(lpr);
-  for (i = 1; i < lfa; i++)
-  {
-    GEN q = gel(lpr, i);
-    long e = itou(gel(liex, i));
-    if (gequalgs(q, p)) { if (e != 2*(p - 1)) return 0; }
-    else if (smodis(q, p) != 1 || e != p - 1) return 0;
-  }
+  GEN fa, P, E;
+  long l, i, e;
+  if (cmpiu(D, 2*p + 1) <= 0) return 0;
+  e = Z_lvalrem(D, p, &D);
+  if (e && e != 2*(p - 1)) return 0;
+  /* D now coprime to p */
+  if (!Z_ispowerall(D, p-1, &D)) return 0;
+  /* D must now be squarefree with prime divisors = 1 mod p */
+  fa = Z_factor(D); P = gel(fa, 1); E = gel(fa, 2); l = lg(P);
+  for (i = 1; i < l; i++)
+    if (umodiu(gel(P,i), p) != 1 || !equali1(gel(E,i))) return 0;
   return 1;
 }
 
 static void
-nfsort(GEN *ptLq, GEN *ptlqD)
+nfsort(GEN *pLq, GEN *pLqD)
 {
-  GEN L = *ptLq;
-  long lL = lg(L), i;
-  GEN LD = cgetg(lL, t_VEC), R = cgetg(lL, t_VEC), LDS = cgetg(lL, t_VEC), V;
-  for (i = 1; i < lL; i++) gel(LD, i) = absi(nfdisc(gel(L, i)));
-  V = ZV_indexsort(LD);
-  for (i = 1; i < lL; i++)
-  {
-    long j = V[i];
-    gel(R, i) = gel(L, j); gel(LDS, i) = gel(LD, j);
-  }
-  *ptLq = R; *ptlqD = LDS; return;
+  long l, i;
+  GEN L = *pLq, D = cgetg_copy(L, &l), V;
+  for (i = 1; i < l; i++) gel(D, i) = absi(nfdisc(gel(L, i)));
+  V = ZV_indexsort(D);
+  *pLq = vecpermute(L, V);
+  *pLqD = vecpermute(D, V);
 }
 
 static GEN
-nfshort(GEN L, GEN LD, GEN Y)
+nfshorten(GEN L, GEN D, GEN Y)
 {
-  long ct = lg(LD) - 1, i;
-  for (i = 1; i <= ct; i++)
-    if (cmpii(gel(LD, i), Y) > 0) { ct = i - 1; break; }
-  return vecslice(L, 1, ct);
+  long l = lg(D), i;
+  for (i = 1; i < l; i++)
+    if (cmpii(gel(D,i), Y) > 0) break;
+  return vecslice(L, 1, i-1);
 }
 
 static long
-makesnew(long q, long p, long s)
+Cpq_snew(long q, long p, long s)
 {
   if (q > 2) return s > 0 ? 10 : -1;
   if (s == 0) return 0;
-  else if (s == p) return 1;
-  else if (s < 0) return -1;
-  else return 10;
+  if (s == p) return 1;
+  if (s < 0) return -1;
+  return 10;
+}
+static GEN
+divis_if_dvd(GEN F, ulong p)
+{
+  long r;
+  GEN q = divis_rem(F, p, &r);
+  return r? F: q;
 }
 
 static GEN
 makeCpq(long q, long p, GEN N, GEN field, long s)
 {
-  pari_sp av = avma;
-  GEN f, D, L, Dfi = gen_0;
+  GEN L, D = NULL, Dfi = NULL;
   long i, snew, flp = 0, flq = 0, lD, l = 1;
+
   if (q == p) pari_err_IMPL("makeCpq with p = q");
-  if (q > p) { long tmp = p; p = q; q = tmp; }
-  snew = makesnew(q, p, s); if (snew == 10) return gc_INT(av, gen_0);
+  if (q > p) lswap(p, q);
+  snew = Cpq_snew(q, p, s); if (snew == 10) return NULL;
   if (field)
   {
     if (degpol(field) == p) { D = mkvec(nfdisc(field)); flp = 1; }
-    checkfield_i(field, q);
-    if (q == 2)
+    else
     {
-      if (snew >= 0 && sturm(field) != 2 - 2*snew)
-        return gc_GEN(av, cgetg(1, t_VEC));
+      checkfield_i(field, q);
+      if (q == 2
+          && (snew >= 0 && sturm(field) != 2 - 2*snew)) return NULL;
+      flq = 1; Dfi = absi(nfdisc(field));
     }
-    flq = 1; Dfi = absi(nfdisc(field));
   }
-  if (!flp) { f = gel(cored(N, q), 1); D = divisors(f); }
-  lD = lg(D);
-  L = cgetg(lD, t_VEC);
+  if (!flp) D = divisors(cored(N, q));
+  lD = lg(D); L = cgetg(lD, t_VEC);
   for (i = 1; i < lD; i++)
   {
     GEN Dp = gel(D, i);
@@ -2726,20 +2726,21 @@ makeCpq(long q, long p, GEN N, GEN field, long s)
       GEN cond = sqrtnint(Dp, p - 1), Q = divii(N, powis(Dp, q));
       GEN S, fq, E, A;
       long j, lE, lS = 1;
-      if (ispower(Q, stoi(q - 1), &A))
+      if (Z_ispowerall(Q, q - 1, &A))
       {
-        if (smodis(cond, p) == 0) cond = gdivgs(cond, p);
+        cond = divis_if_dvd(cond, p);
         E = divisors(cond); lE = lg(E);
         S = cgetg(lE, t_VEC);
         for (j = 1; j < lE; j++)
         {
           GEN m = gel(E, j);
-          if (ispower(gmul(A, powis(m, p - 1)), stoi(p), &fq) && gequal(ggcd(fq, cond), m))
+          if (Z_ispowerall(mulii(A, powiu(m, p - 1)), p, &fq)
+              && equalii(gcdii(fq, cond), m))
           {
-            GEN Dq = powis(fq, q - 1);
+            GEN Dq = powiu(fq, q - 1);
             if (!flq)
               gel(S, lS++) = nflist(mkvec2s(q, 1), Dq, snew, NULL);
-            else if (gequal(Dq, Dfi))
+            else if (equalii(Dq, Dfi))
               gel(S, lS++) = mkvec(field);
           }
         }
@@ -2754,8 +2755,7 @@ makeCpq(long q, long p, GEN N, GEN field, long s)
           {
             GEN Lpj = gel(Lp, j), S2 = cgetg(lS, t_VEC);
             long k;
-            for (k = 1; k < lS; k++)
-              gel(S2, k) = ZX_composedsum(Lpj, gel(S, k));
+            for (k = 1; k < lS; k++) gel(S2,k) = ZX_composedsum(Lpj, gel(S,k));
             gel(T, j) = S2;
           }
           gel(L,l++) = myshallowconcat1(T);
@@ -2764,20 +2764,20 @@ makeCpq(long q, long p, GEN N, GEN field, long s)
     }
   }
   setlg(L, l); L = myshallowconcat1(L);
-  if (s != -2) return gc_GEN(av, L);
-  if (q > 2) return gc_GEN(av, vecs((p*q-1)>>1, L));
-  return gc_GEN(av, sturmseparate(L, s, p*q));
+  if (s != -2) return L;
+  if (q > 2) return vecs((p*q-1)>>1, L);
+  return sturmseparate(L, s, p*q);
 }
 
 static GEN
 makeCpqvec(long q, long p, GEN X, GEN Xinf, GEN field, long s)
 {
-  pari_sp av = avma;
   GEN Lp, Lq = gen_0, LqD, R = cgetg(1, t_VEC);
   long i, snew, flp = 0, flq = 0;
+
   if (q == p) pari_err_IMPL("makeCpqvec with p = q");
   if (q > p) { long tmp = p; p = q; q = tmp; }
-  snew = makesnew(q, p, s); if (snew == 10) return gc_INT(av, gen_0);
+  snew = Cpq_snew(q, p, s); if (snew == 10) return cgetg(1, t_VEC);
   if (field)
   {
     if (degpol(field) == p)
@@ -2789,7 +2789,7 @@ makeCpqvec(long q, long p, GEN X, GEN Xinf, GEN field, long s)
       if (q == 2)
       {
         if (snew >= 0 && sturm(field) != 2 - 2*snew)
-          return gc_GEN(av, cgetg(1, t_VEC));
+          return cgetg(1, t_VEC);
       }
     }
   }
@@ -2803,28 +2803,29 @@ makeCpqvec(long q, long p, GEN X, GEN Xinf, GEN field, long s)
     GEN S = cgetg(1, t_VEC), P = gel(Lp, i), Dp = nfdisc(P);
     GEN cond = sqrtnint(Dp, p - 1), Dpq = gpowgs(Dp, q), E;
     long k;
-    if (smodis(cond, p) == 0) cond = gdivgs(cond, p);
+    cond = divis_if_dvd(cond, p);
     E = divisors(cond);
     for (k = 1; k < lg(E); k++)
     {
-      GEN m = gel(E, k), mqm = gpowgs(m, q - 1), mB = gpowgs(mqm, p - 1);
-      GEN lim = sqrtnint(divii(gmul(mB, X), Dpq), p);
-      GEN Lqsh = nfshort(Lq, LqD, lim);
+      GEN m = gel(E, k), mqm = powiu(m, q - 1), mB = powiu(mqm, p - 1);
+      GEN lim = sqrtnint(divii(mulii(mB, X), Dpq), p);
+      GEN Lqsh = nfshorten(Lq, LqD, lim);
       long j, lq = lg(Lqsh), ct = 1;
       GEN Ssh = cgetg(lq, t_VEC);
       for (j = 1; j < lq; j++)
       {
-        GEN Q = gel(Lqsh, j), Dq = absi(nfdisc(Q)), fq = sqrtnint(Dq, q - 1);
-        if (gequal(ggcd(cond, fq), m) && gcmp(gdiv(gmul(Dpq, gpowgs(Dq, p)), mB), Xinf) >= 0)
+        GEN Q = gel(Lqsh, j), Dq = gel(LqD, j), fq = sqrtnint(Dq, q - 1);
+        if (equalii(gcdii(cond, fq), m)
+            && gcmp(gdiv(mulii(Dpq, powiu(Dq, p)), mB), Xinf) >= 0)
           gel(Ssh, ct++) = ZX_composedsum(P, Q);
       }
       setlg(Ssh, ct); S = shallowconcat(S, Ssh);
     }
     R = shallowconcat(R, S);
   }
-  if (s != -2) return gc_GEN(av, R);
-  if (q > 2) return gc_GEN(av, vecs((p*q-1)>>1, R));
-  return gc_GEN(av, sturmseparate(R, s, p*q));
+  if (s != -2) return R;
+  if (q > 2) return vecs((p*q-1)>>1, R);
+  return sturmseparate(R, s, p*q);
 }
 
 /* find the single t_POL of degree p in L */
@@ -2867,7 +2868,7 @@ static GEN
 makeCpqsome(long p, long q, long s)
 {
   pari_sp av = avma;
-  long i, j, ct = 1, snew = makesnew(q, p, s);
+  long i, j, ct = 1, snew = Cpq_snew(q, p, s);
   GEN Lp = nflist(mkvec2s(p, 1), NULL, -1, NULL);
   GEN Lq = nflist(mkvec2s(q, 1), NULL, snew, NULL);
   GEN S = cgetg(13, t_VEC);
