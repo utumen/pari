@@ -567,4 +567,17 @@ x^3 + 8*x^2 - x - 10, x^5 + 2*x^3 - 4*x^2 - x - 4, x^5 - x^4 + 2*x^3 - 4*x^2
   ***   at top-level: nflist("C3",[x])
   ***                 ^----------------
   *** nflist: incorrect type in nflist (t_VEC).
-Total time spent: 40089
+  ***   at top-level: nflist([30,1])
+  ***                 ^--------------
+  *** nflist: unsupported group ([30, 1]). Use one of
+  "C1"=[1,1];
+  "C2"=[2,1];
+  "C3"=[3,1], "S3"=[3,2];
+  "C4"=[4,1], "V4"=[4,2], "D4"=[4,3], "A4"=[4,4], "S4"=[4,5];
+  "C5"=[5,1], "D5"=[5,2], "F5"="M20"=[5,3], "A5"=[5,4];
+  "C6"=[6,1], "D6"=[6,2], [6,3], [6,4],..., [6,13];
+  "C7"=[7,1], "D7"=[7,2], "M21"=[7,3], "M42"=[7,4];
+  "C9"=[9,1], [9,2], "D9"=[9,3]."
+  Also supported are "Cp"=[p,1] and "Dp"=[p,2] for any odd prime p,
+  and "Cn"=[n,1] when n is a product of two distinct primes.
+Total time spent: 50956

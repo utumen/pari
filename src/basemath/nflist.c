@@ -5344,6 +5344,13 @@ grouptranslate(const char *g, long *t, int QT)
   }
   *t = 0; return 0;
 }
+static GEN
+uispq(ulong d)
+{
+  GEN fa = factoru(d), E = gel(fa, 2);
+  return lg(E) == 3 && E[1] == 1 && E[2] == 1 ? gel(fa, 1) : NULL;
+}
+
 static long
 group_nTk(GEN g, long *t, int QT)
 {
@@ -5367,6 +5374,7 @@ group_nTk(GEN g, long *t, int QT)
   }
   if (!QT)
   {
+    GEN P;
     if (n <= 9)
     {
       long v[] = { 0, 1, 1, 2, 5, 4, 13, 4, 0, 3 };
@@ -5374,12 +5382,8 @@ group_nTk(GEN g, long *t, int QT)
     }
     if (uisprime(n) && k <= 2) return n;
     if (k != 1) return 0;
-    else
-    {
-      GEN fa = factoru(n), lpr = gel(fa, 1), liex = gel(fa, 2);
-      if (lg(fa) != 3 || liex[1] + liex[2] != 2) return 0;
-      *t = lpr[2]; return lpr[1];
-    }
+    if (!(P = uispq(n))) return 0;
+    *t = P[2]; return P[1];
   }
   if (n <= 2) *t = -2; /* An */
   else if (k == L[n]) *t = -1; /* Sn */
@@ -5491,13 +5495,6 @@ nfresolvent_small(GEN pol, long flag)
     if (dP == 42) return makeMgenresolvent(7, 6, pol, flag); /*M42*/
   }
   return gen_0;
-}
-
-static GEN
-uispq(long d)
-{
-  GEN fa = factoru(d), liex = gel(fa, 2);
-  return lg(fa) == 3 && liex[1] == 1 && liex[2] == 1 ? gel(fa, 1) : NULL;
 }
 
 static GEN
