@@ -2827,22 +2827,40 @@ makeCpqvec(long q, long p, GEN X, GEN Xinf, GEN field, long s)
   return gc_GEN(av, sturmseparate(R, s, p*q));
 }
 
+/* find the single t_POL of degree p in L */
+static GEN
+find_by_deg(GEN L, long p)
+{
+  long l = lg(L), i;
+  GEN T = NULL;
+  for (i = 1; i < l; i++)
+    if (degpol(gel(L,i)) == p)
+    {
+      if (T) return NULL;
+      T = gel(L,i);
+    }
+  return T;
+}
+
+static GEN
+makeCpqresolvent_i(long p, long q, GEN pol, long flag)
+{
+  GEN Lpq = nfsubfields0(pol, 0, 1), Lp, Lq;
+
+  Lq = find_by_deg(Lpq, q);
+  if (!Lq) pari_err_TYPE("nfresolvent (C_pq)", pol);
+  if (!flag) return Lq;
+
+  Lp = find_by_deg(Lpq, p);
+  if (!Lp) pari_err_TYPE("nfresolvent (C_pq)", pol);
+  if (flag >= 2) return mkvec2(Lq, Lp);
+  return mkvec2(Lq, sqrtnint(nfdisc(Lp), p-1));
+}
 static GEN
 makeCpqresolvent(long p, long q, GEN pol, long flag)
 {
   pari_sp av = avma;
-  GEN Lpq = nfsubfields0(pol, 0, 1), Lp = gen_0, Lq = gen_0, cond;
-  long lL = lg(Lpq), i, ct = 0;
-  for (i = 1; i < lL; i++)
-    if (degpol(gel(Lpq, i)) == q) { ct++; Lq = gel(Lpq, i); }
-  if (ct != 1) pari_err(e_MISC, "incorrect pol in makeCpqresolvent");
-  if (!flag) return gc_GEN(av, Lq);
-  for (i = 1; i < lL; i++)
-    if (degpol(gel(Lpq, i)) == p) { ct++; Lp = gel(Lpq, i); }
-  if (ct != 2) pari_err(e_MISC, "incorrect pol in makeCpqresolvent");
-  if (flag >= 2) return gc_GEN(av, mkvec2(Lq, Lp));
-  cond = sqrtnint(nfdisc(Lp), degpol(Lp) - 1);
-  return gc_GEN(av, mkvec2(Lq, cond));
+  return gc_GEN(av, makeCpqresolvent_i(p, q, pol, flag));
 }
 
 static GEN
