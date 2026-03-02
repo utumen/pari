@@ -657,8 +657,12 @@ ellisogeny(GEN E, GEN G, long only_image, long vx, long vy)
     z = isogeny_from_kernel_point(E, G, only_image, vx, vy);
     break;
   case t_POL:
-    if (!only_image && varncmp(vy, gvar(constant_coeff(G))) >= 0)
-      pari_err_PRIORITY("ellisogeny", constant_coeff(G), ">=", vy);
+    if (!only_image)
+    {
+      long v = gvar2(G);
+      if (varncmp(vy, v) >= 0)
+        pari_err_PRIORITY("ellisogeny", pol_x(v), ">=", vy);
+    }
     z = isogeny_from_kernel_poly(E, G, only_image, vx, vy);
     break;
   default:
