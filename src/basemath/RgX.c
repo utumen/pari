@@ -1774,11 +1774,23 @@ RgX_Rg_divexact(GEN x, GEN y) {
   for (i=2; i<lx; i++) gel(z,i) = gdivexact(gel(x,i),y);
   return z;
 }
+/* cf RgX_coeff_simplify */
+INLINE GEN
+RgX_coeff_div(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  GEN s = gdiv(a, b);
+  if (typ(s) != t_POL) return s;
+  switch(lg(s))
+  {
+    case 2: return gc_const(av, gen_0);
+    case 3: return gc_GEN(av, gel(s,2));
+    default: return s;
+  }
+}
 GEN
 RgX_Rg_div(GEN x, GEN y) {
-  long i, lx = lg(x);
-  GEN z;
-  if (lx == 2) return gcopy(x);
+  if (lg(x) == 2) return gcopy(x);
   switch(typ(y))
   {
     case t_INT:
@@ -1786,9 +1798,7 @@ RgX_Rg_div(GEN x, GEN y) {
       break;
     case t_INTMOD: case t_POLMOD: return RgX_Rg_mul(x, ginv(y));
   }
-  z = cgetg(lx, t_POL); z[1] = x[1];
-  for (i=2; i<lx; i++) gel(z,i) = gdiv(gel(x,i),y);
-  return normalizepol_lg(z, lx);
+  pari_APPLY_pol(RgX_coeff_div(gel(x,i), y));
 }
 GEN
 RgX_normalize(GEN x)
