@@ -1107,6 +1107,18 @@ relative_pol(GEN pol, GEN emb, GEN pol2)
   return RgX_Rg_div(polrel, leading_coeff(polrel));
 }
 
+GEN
+bnrisprincipalmod_dbg(GEN bnr, GEN x, GEN MOD, long flag)
+{
+  DEBUGVAR=0;
+  GEN g0 = bnrisprincipalmod(bnr, x, MOD, flag);
+  DEBUGVAR=1;
+  GEN g1 = bnrisprincipalmod(bnr, x, MOD, flag);
+  DEBUGVAR=0;
+  if (!gidentical(g0,g1)) output(mkvec3(x,g0,g1));
+  return g0;
+}
+
 /* pol defines K/nf */
 static GEN
 bnrclassfield_tower(GEN bnr, GEN subgroup, GEN TB, GEN p, long finaldeg, long absolute, long prec)
@@ -1183,9 +1195,13 @@ bnrclassfield_tower(GEN bnr, GEN subgroup, GEN TB, GEN p, long finaldeg, long ab
     {
       GEN pr = gel(dec,i), Pr = gel(rnfidealprimedec(rnf, pr), 1);
       long f = pr_get_f(Pr) / pr_get_f(pr);
-      GEN vpr = FpC_Fp_mul(bnrisprincipalmod(bnr,pr,pk,0), utoi(f), pk);
+      GEN bp1 = bnrisprincipalmod_dbg(bnr,pr,pk,0);
+      GEN vpr = FpC_Fp_mul(bp1, utoi(f), pk);
       if (gequal0(ZC_hnfrem(vpr,sgpk)))
-        H = vec_append(H, ZV_to_Flv(bnrisprincipalmod(bnr2,Pr,p,0), sp));
+      {
+        GEN bp = bnrisprincipalmod_dbg(bnr2,Pr,p,0);
+        H = vec_append(H, ZV_to_Flv(bp, sp));
+      }
     }
     if (lg(H) > lg(cyc)+3)
     {

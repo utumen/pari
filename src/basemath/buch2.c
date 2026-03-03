@@ -1329,7 +1329,7 @@ get_pr_lists(GEN FB, long N, int list_pr)
 
 /* recover FB, LV, iLP, KCZ from Vbase */
 static GEN
-recover_partFB(FB_t *F, GEN Vbase, long N)
+recover_partFB(GEN bnf, FB_t *F, GEN Vbase, long N)
 {
   GEN FB, LV, iLP, L = get_pr_lists(Vbase, N, 0);
   long l = lg(L), p, ip, i;
@@ -1350,6 +1350,8 @@ recover_partFB(FB_t *F, GEN Vbase, long N)
   F->FB = FB; setlg(FB, i+1);
   F->prodZ = zv_prod_Z(F->FB);
   F->LV = LV;
+  F->ballvol = ballvol(nf_get_degree(bnf_get_nf(bnf)));
+  F->LP = Vbase;
   F->iLP= iLP; return L;
 }
 
@@ -1434,6 +1436,9 @@ SPLIT_i(FB_t *F, GEN nf, GEN G, GEN x, GEN xred, GEN Nx, FACT *fact)
     if (factorgen(F, nf, x, Nx, gel(L,k), fact)) return gel(L,k);
   return gc_NULL(av);
 }
+
+static GEN small_norm_seq_isp(FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, GEN p0, FACT *fact);
+
 /* return famat y (principal ideal) such that y / x is smooth [wrt Vbase] */
 static GEN
 SPLIT(FB_t *F, GEN nf, GEN x, GEN Vbase, FACT *fact)
@@ -1441,10 +1446,18 @@ SPLIT(FB_t *F, GEN nf, GEN x, GEN Vbase, FACT *fact)
   GEN vecG, ex, y, x0, Nx = ZM_det_triangular(x);
   long nbtest_lim, nbtest, i, j, ru, lgsub;
   pari_sp av;
-
   /* try without reduction if x is small */
   if (expi(gcoeff(x,1,1)) < 100 &&
-      can_factor(F, nf, x, NULL, Nx, fact)) return NULL;
+    can_factor(F, nf, x, NULL, Nx, fact)) return NULL;
+
+  if (DEBUGVAR && (y = small_norm_seq_isp(F, nf, 1, MAXTRY_FACT, 1, x, fact)))
+  {
+    y = gmul(gel(y,3), gel(y,4));
+    if(!isint1(denom(gauss(x,y)))) pari_err_BUG("SPLIT");
+    factorgen(F, nf, x, Nx, y, fact);
+    return y;
+  }
+
   if ((y = SPLIT_i(F, nf, nf_get_roundG(nf), x, x, Nx, fact))) return y;
 
   /* reduce in various directions */
@@ -1455,7 +1468,6 @@ SPLIT(FB_t *F, GEN nf, GEN x, GEN Vbase, FACT *fact)
     gel(vecG,j) = nf_get_Gtwist1(nf, j);
     if ((y = SPLIT_i(F, nf, gel(vecG,j), x, x, Nx, fact))) return y;
   }
-
   /* tough case, multiply by random products */
   lgsub = 3; nbtest = 1; nbtest_lim = 4;
   ex = cgetg(lgsub, t_VECSMALL);
@@ -1531,10 +1543,13 @@ split_ideal(GEN bnf, GEN x, GEN *pWex, GEN *pBex)
   long p, j, i, l, nW, nB;
   FACT *fact;
   FB_t F;
+  pari_timer ti;
 
-  L = recover_partFB(&F, Vbase, lg(x)-1);
+  L = recover_partFB(bnf, &F, Vbase, lg(x)-1);
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
+  if (DEBUGLEVEL > 2) timer_start(&ti);
   y = SPLIT(&F, bnf_get_nf(bnf), x, Vbase, fact);
+  if (DEBUGLEVEL > 2) timer_printf(&ti,"SPLIT");
   nW = lg(W)-1; *pWex = Wex = zero_zv(nW);
   nB = lg(B)-1; *pBex = Bex = zero_zv(nB); l = lg(F.FB);
   p = j = 0; /* -Wall */
@@ -2565,7 +2580,7 @@ Fincke_Pohst_ideal_both(RELCACHE_t *cache, GEN V, FB_t *F, GEN nf, GEN I, GEN NI
       if (cache->last >= cache->end) return 1; /* we have enough */
     } else
     {
-      gel(V,rel++) = gerepilecopy(av, mkvec3(R, stoi(nz), gx));
+      gel(V,rel++) = gerepilecopy(av, mkvec4(R, stoi(nz), gx, cgx ? cgx : gen_1));
       av = avma;
     }
     if (++relid == Nrelid) break;
@@ -2700,6 +2715,54 @@ small_norm_par(RELCACHE_t *cache, FB_t *F, GEN nf, long max_FACT, long idex, lon
                   Nfact,Nsmall,((double)Nfact)/Nsmall);
     if (timer_get(&T)>1) timer_printf(&T,"small_norm");
   }
+}
+
+static GEN
+small_norm_seq_isp(FB_t *F, GEN nf, long Nrelid, long max_fact, long idex, GEN p0, FACT* fact)
+{
+  const long N = nf_get_degree(nf);
+  FP_t fp;
+  pari_sp av;
+  GEN Np0 = NULL ;
+  long Nsmall, Nfact, n = lg(F->LP), e0 = 0;
+  pari_timer T;
+  GEN vec = zerovec(max_fact);
+  if (DEBUGLEVEL)
+    timer_start(&T);
+  Nsmall = Nfact = 0;
+  minim_alloc(N+1, &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
+  if (p0)
+  {
+    GEN n = idealnorm(nf,p0);
+    e0 = idex ? idex: logint0(sqri(pr_norm(veclast(F->LP))), n, NULL);
+    p0 = idealpows(nf, p0, e0);
+    Np0 = powiu(n,e0);
+  }
+  for (av = avma; --n; set_avma(av))
+  {
+    long j = n;
+    GEN id = gel(F->LP, j), Nid;
+    if (DEBUGLEVEL>1)
+      err_printf("\n*** Ideal no %ld: %Ps\n", n, vecslice(id,1,4));
+    Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id);
+    Fincke_Pohst_ideal_par(vec, F, nf, id, Nid, fact, max_fact, &fp, NULL, j, 0, e0, &Nsmall, &Nfact, 0);
+    if (!isintzero(gel(vec,1)))
+    {
+      if (DEBUGLEVEL)
+        err_printf("\n*** success: Ideal no %ld: %Ps\n", n, gel(vec,1));
+      return gel(vec,1);
+    }
+  }
+  if (DEBUGLEVEL && Nsmall)
+  {
+    if (DEBUGLEVEL == 1)
+    { if (Nfact) err_printf("\n"); }
+    else
+      err_printf("  \nnb. fact./nb. small norm = %ld/%ld = %.3f\n",
+                  Nfact,Nsmall,((double)Nfact)/Nsmall);
+    if (timer_get(&T)>1) timer_printf(&T,"small_norm");
+  }
+  return NULL;
 }
 
 static void
@@ -3079,7 +3142,7 @@ bnftestprimes(GEN bnf, GEN BOUND)
   FACT *fact;
   FB_t F;
 
-  (void)recover_partFB(&F, Vbase, nf_get_degree(nf));
+  (void)recover_partFB(bnf, &F, Vbase, nf_get_degree(nf));
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
   forprime_init(&S, gen_2, BOUND);
   auts = automorphism_matrices(nf, NULL);
