@@ -1259,6 +1259,35 @@ RgXX_to_Kronecker_spec(GEN P, long lP, long n)
   }
   y-=2; setlg(y, k+2); y[1] = evalsigne(1); return y;
 }
+GEN
+RgXX_to_Kronecker_var(GEN P0, long n, long vx)
+{
+  long i, k, N, lP = lgpol(P0);
+  GEN P, y;
+  if (!lP) return pol_0(vx);
+  P = P0 + 2; N = (n<<1) + 1;
+  y = cgetg((N-2)*lP + 2, t_POL) + 2;
+  for (k=i=0; i<lP; i++)
+  {
+    long j;
+    GEN c = gel(P,i);
+    if (typ(c) != t_POL || varn(c) != vx)
+    {
+      gel(y,k++) = c;
+      j = 3;
+    }
+    else
+    {
+      long l = lg(c);
+      if (l-3 >= n)
+        pari_err_BUG("RgXX_to_Kronecker, P is not reduced mod Q");
+      for (j=2; j < l; j++) gel(y,k++) = gel(c,j);
+    }
+    if (i == lP-1) break;
+    for (   ; j < N; j++) gel(y,k++) = gen_0;
+  }
+  y-=2; setlg(y, k+2); y[1] = evalsigne(1) | evalvarn(vx); return y;
+}
 
 /* shallow, n = deg(T) */
 GEN

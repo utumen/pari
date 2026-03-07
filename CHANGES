@@ -126,6 +126,7 @@ BA  59- [libpari] polgalois0 (compat version for polgalois)
 BA  60- [libpari] ZXQXQ_minpoly
     61- new GP function fingerprint
 BA  62- new GP function hyperellextremalmodels
+    63- [libpari] RgXX_to_Kronecker_var
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

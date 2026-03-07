@@ -1698,6 +1698,7 @@ GEN     ZXX_renormalize(GEN x, long lx);
 GEN     ZXX_sqr_Kronecker(GEN x, long n);
 GEN     RgXX_to_Kronecker(GEN P, long n);
 GEN     RgXX_to_Kronecker_spec(GEN P, long lP, long n);
+GEN     RgXX_to_Kronecker_var(GEN P0, long n, long vx);
 GEN     ZXn_mul(GEN x, GEN y, long n);
 GEN     ZXn_sqr(GEN x, long n);
 GEN     scalar_ZX(GEN x, long v);

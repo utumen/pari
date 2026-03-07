@@ -10891,14 +10891,31 @@ Evaluate the homogenous polynomial associated to the univariate polynomial
 $P$ on $(a,b)$ where $B$ is the vector of powers of $b$ with exponents
 $0$ to the degree of $P$ (\kbd{gpowers(b,degpol(P))}).
 
-\fun{GEN}{RgXX_to_Kronecker}{GEN P, long n} Assuming $P(X,Y)$ is a polynomial
-of degree in $X$ strictly less than $n$, returns $P(X,X^{2*n-1})$, the
-Kronecker form of $P$. Shallow function.
+\fun{GEN}{RgXX_to_Kronecker}{GEN P, long n} Assuming $P(X,Y)$ is a bivariate
+polynomial of degree in $X$ strictly less than $n$, returns $P(X,X^{2*n-1})$,
+the Kronecker form of $P$. Shallow function.
+The polynomial $P$ is allowed to be constant in $X$, whether it has been
+simplified or not (whether $X^0$ appears or not in terms), but one should
+prefer \kbd{RgX\_inflate} in this case.
+
+On the other hand, use \kbd{RgXX\_to\_Kronecker\_var} instead if $P$ involves
+3 variables or more: in this case, there is an ambiguity as to what $X$
+denotes and the function does not inspect all coefficients to determine it.
+(Note that an inspection would only work if we could guarantee that the
+intended $X$ variable appears in at least one of the terms, which is brittle
+and breaks if \kbd{simplify} makes it disappear. Don't take the risk.)
+
+\fun{GEN}{RgXX_to_Kronecker_var}{GEN P, long n, long vx} Safe variant
+of \kbd{RgXX\_to\_Kronecker} where \kbd{vx} is the variable number
+attached to $X$. It is assumed that its priority is less than the priority of
+$Y$, and that all other variables involved in $P$ have lower priority than
+these two. Shallow function.
 
 \fun{GEN}{RgXX_to_Kronecker_spec}{GEN Q, long lQ, long n} return
 \tet{RgXX_to_Kronecker}$(P, n)$, where $P$ is the polynomial
 $\sum_{i = 0}^{\kbd{lQ} - 1} Q[i] x^i$. To be used when splitting
 the coefficients of genuine polynomials into blocks. Shallow function.
+
 
 \subsubsec{Shifts, valuations}
 

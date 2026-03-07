@@ -359,9 +359,10 @@ ZpXQXXQ_sqr(GEN x, GEN S, GEN T, GEN q, GEN p, long e)
 {
   pari_sp av = avma;
   GEN z, kx;
-  long n = degpol(S);
-  kx = RgXX_to_Kronecker(x, n);
-  z = Kronecker_to_ZXX(FpXQX_sqr(kx, T, q), n, varn(S));
+  long n = degpol(S), vx = varn(S);
+  kx = RgXX_to_Kronecker_var(x, n, vx);
+  z = Kronecker_to_ZXX(FpXQX_sqr(kx, T, q), n, vx);
+  setvarn(z, varn(x));
   return gc_upto(av, ZpXQXXQ_red(z, S, T, q, p, e));
 }
 
@@ -370,10 +371,11 @@ ZpXQXXQ_mul(GEN x, GEN y, GEN S, GEN T, GEN q, GEN p, long e)
 {
   pari_sp av = avma;
   GEN z, kx, ky;
-  long n = degpol(S);
-  kx = RgXX_to_Kronecker(x, n);
-  ky = RgXX_to_Kronecker(y, n);
-  z = Kronecker_to_ZXX(FpXQX_mul(ky, kx, T, q), n, varn(S));
+  long n = degpol(S), vx = varn(S);
+  kx = RgXX_to_Kronecker_var(x, n, vx);
+  ky = RgXX_to_Kronecker_var(y, n, vx);
+  z = Kronecker_to_ZXX(FpXQX_mul(ky, kx, T, q), n, vx);
+  setvarn(z, varn(x));
   return gc_upto(av, ZpXQXXQ_red(z, S, T, q, p, e));
 }
 
@@ -556,7 +558,7 @@ GEN
 ZlXQX_hyperellpadicfrobenius(GEN H, GEN T, ulong p, long n)
 {
   pari_sp av = avma;
-  long k, N, i, d, N1;
+  long k, N, i, d, N1, v0;
   GEN xp, F, s, q, Q, pN1, U, V, pp;
   pari_timer ti;
   if (typ(H) != t_POL) pari_err_TYPE("hyperellpadicfrobenius",H);
@@ -573,7 +575,9 @@ ZlXQX_hyperellpadicfrobenius(GEN H, GEN T, ulong p, long n)
   if (DEBUGLEVEL>1) timer_start(&ti);
   xp = ZpX_Frobenius(T, pp, N1);
   s = RgX_inflate(FpXY_FpXQ_evalx(Q, xp, T, pN1), p);
+  v0 = fetch_var_higher();
   s = revdigits(ZpXQX_digits(s, Q, T, pN1, pp, N1));
+  setvarn(s, v0);
   if (DEBUGLEVEL>1) timer_printf(&ti,"s1");
   s = ZpXQXXQ_invsqrt(s, Q, T, p, N);
   if (k==3)
@@ -586,12 +590,13 @@ ZlXQX_hyperellpadicfrobenius(GEN H, GEN T, ulong p, long n)
   {
     pari_sp av2 = avma;
     GEN M, D;
-    D = Fq_diff_red(s, monomial(pp,p*i-1,1),(k*p-1)>>1, Q, T, pN1, pp, N1);
+    D = Fq_diff_red(s, monomial(pp,p*i-1,0),(k*p-1)>>1, Q, T, pN1, pp, N1);
     if (DEBUGLEVEL>1) timer_printf(&ti,"red");
     M = ZpXQXXQ_frob(D, U, V, (k - 1)>>1, Q, T, p, N1);
     if (DEBUGLEVEL>1) timer_printf(&ti,"frob");
     gel(F, i) = gc_upto(av2, ZXX_to_FpXC(M, d-1, q, varn(T)));
   }
+  delete_var();
   return gc_upto(av, F);
 }
 
