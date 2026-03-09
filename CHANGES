@@ -128,6 +128,7 @@ BA  60- [libpari] ZXQXQ_minpoly
 BA  62- new GP function hyperellextremalmodels
     63- [libpari] RgXX_to_Kronecker_var
 PMo 64- new GP function hyperellperiods
+BA  65- new GP function parmatrix
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

@@ -46,6 +46,7 @@ print1("parforstep: ");W=vector(100);parforstep(i=1,100,[4,-1],binomial(2*i,i),E
 print1("parforvec: ");W=vector(9);parforvec(v=[[0,2],[0,2]],fromdigits(v,3),E,W[E+1]=v);print(W);
 print1("parforvec: ");W=vector(9);parforvec(v=[[0,2],[0,2]],fromdigits(v,3),E,W[E+1]=v,1);print(W);
 print1("parforvec: ");W=vector(9);parforvec(v=[[0,2],[0,2]],fromdigits(v,3),E,W[E+1]=v,2);print(W);
+print("parmatrix: ",parmatrix(3,3,i,j,10*i+j));
 if(GRAPH,print("parploth:",parploth(x=1,2,1/gamma(x))));
 if(GRAPH,print("parploth:",parploth(x=0,2*Pi,[cos(2*x),sin(3*x)],1)));
 parplothexport("svg",x=1,2,1/gamma(x));

@@ -9,6 +9,7 @@ unexportall();
 V=[2^256 + 1, 2^193 - 1];
 parapply(factor,V)
 my(V=[2^256 + 1, 2^193 - 1]); parvector(#V,i,factor(V[i]))
+my(M=[2^256 + 1, 2^193 - 1; 2^128+1, 2^192+1]); parmatrix(2,2,i,j,factor(M[i,j]))
 fun(V)=pareval(vector(#V,i,()->factor(V[i])));
 fun(V)
 parfirst(fun,V)=parfor(i=1,#V,fun(V[i]),j,if(j,return([i,j])));

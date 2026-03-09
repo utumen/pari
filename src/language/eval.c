@@ -1749,9 +1749,39 @@ parvector_worker(GEN i, GEN C)
 }
 
 GEN
+parmatrix_worker(GEN i, GEN j, GEN C)
+{
+  return closure_callgen2(C, i, j);
+}
+
+GEN
 parfor_worker(GEN i, GEN C)
 {
   retmkvec2(gcopy(i), closure_callgen1(C, i));
+}
+
+GEN
+parmatrix(long n, long m, GEN code)
+{
+  long i, pending = 0, workid, nm = n*m;
+  GEN worker = snm_closure(is_entry("_parmatrix_worker"), mkvec(code));
+  GEN a, M, done;
+  struct pari_mt pt;
+  mt_queue_start_lim(&pt, worker, n);
+  a = mkvec2(cgetipos(3), cgetipos(3)); /* left on the stack */
+  M = cgetg(m+1, t_MAT);
+  for (i = 1; i <= m; i++)
+    gel(M,i) = cgetg(n+1, t_COL);
+  for (i = 0; i < nm || pending; i < nm ? i++: 0)
+  {
+     mael(a,1,2) = 1+(i%n);
+     mael(a,2,2) = 1+(i/n);
+     mt_queue_submit(&pt, i, i < nm ? a: NULL);
+     done = mt_queue_get(&pt, &workid, &pending);
+     if (done) gcoeff(M,1+(workid%n),1+(workid/n)) = done;
+  }
+  mt_queue_end(&pt);
+  return M;
 }
 
 GEN

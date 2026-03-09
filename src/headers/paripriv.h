@@ -99,6 +99,7 @@ GEN  eisker_worker(GEN Ei, GEN M, GEN D, GEN co, GEN CD);
 GEN  pareval_worker(GEN code);
 GEN  parfor_worker(GEN i, GEN C);
 GEN  parvector_worker(GEN i, GEN C);
+GEN  parmatrix_worker(GEN i, GEN j, GEN C);
 GEN  polmodular_worker(GEN pt, ulong L, GEN hilb, GEN factu,
        GEN vne, GEN vinfo, long compute_derivs, GEN j_powers, GEN G_surface,
        GEN G_floor, GEN fdb);

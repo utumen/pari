@@ -3726,6 +3726,7 @@ void    parforstep0(GEN a, GEN b, GEN s, GEN code, GEN code2);
 void    parforvec0(GEN a, GEN code, GEN code2, long flag);
 GEN     pari_self(void);
 GEN     parsum(GEN a, GEN b, GEN code);
+GEN     parmatrix(long n, long m, GEN code);
 GEN     parvector(long n, GEN code);
 void    pop_lex(long n);
 void    pop_localprec(void);
