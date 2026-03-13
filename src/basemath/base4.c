@@ -1182,6 +1182,13 @@ idealHNF_mul(GEN nf, GEN x, GEN y)
 
 /* operations on elements in factored form */
 
+GEN famat_triv()
+{
+ GEN fa = cgetg(3,t_MAT);
+ gel(fa,1) = gel(fa,2) = cgetg(1,t_COL);
+ return fa;
+}
+
 GEN
 famat_mul_shallow(GEN f, GEN g)
 {

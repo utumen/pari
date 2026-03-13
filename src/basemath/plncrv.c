@@ -2203,8 +2203,12 @@ CrvInit(GEN f, long t, long a, GEN K)
     return gc_const(av,gen_0);
   if(!polisirreducible(f))
     return gc_const(av,gen_0); // TODO check abs irred
+ if(poldegree(D,x))
+ {
   D = ggcd(D,RgX_deriv(D));
-  faD = Kfactor(K,D,x); /* Factor disc_y f(x,y) */
+   faD = Kfactor(K,D,x); /* Factor disc_y f(x,y) */
+ }
+ else faD = famat_triv();
   /* Take lc_y(f) into account */
   lf = polcoef(f,poldegree(f,y),y);
   if(poldegree(lf,x)>0)

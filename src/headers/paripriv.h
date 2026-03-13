@@ -633,6 +633,7 @@ GEN     famat_zlog_pr(GEN nf, GEN g, GEN e, GEN sprk, GEN mod);
 /* base4.c */
 
 GEN     factorbackprime(GEN nf, GEN L, GEN e);
+GEN     famat_triv();
 
 /* base5.c */
 
