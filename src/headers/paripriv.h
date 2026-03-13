@@ -935,6 +935,7 @@ GEN ZpXQ_pow(GEN a, GEN n, GEN T, GEN pe, GEN p, long e);
 GEN RgM1_to_RgV_shallow(GEN M);
 GEN FqV_FqC_mul(GEN V, GEN C, GEN T, GEN p);
 GEN FqV_FqM_mul(GEN V, GEN M, GEN T, GEN p);
+GEN RandVec_1(GEN V, GEN pe);
 GEN RandVec_padic(GEN V, GEN T, GEN p, GEN pe);
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
