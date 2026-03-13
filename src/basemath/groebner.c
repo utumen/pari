@@ -23,6 +23,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define DEBUGLEVEL DEBUGLEVEL_grob
 
+/* Written by Claude */
+
 /*
  * groebner.c - Gröbner basis computation using libpari
  *
@@ -38,11 +40,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * Limitation: designed with dimension-0 ideals in mind (finite
  * solution sets), but the algorithm itself is general.
  */
-
-#include <pari/pari.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
 
 /* ------------------------------------------------------------------ */
 /* Monomial orderings                                                   */
@@ -118,9 +115,8 @@ int    gb_monom_cmp(const int *a, const int *b, int nvars, GBOrder ord);
 int    gb_monom_divides(const int *a, const int *b, int nvars); /* a | b */
 void   gb_monom_lcm(int *out, const int *a, const int *b, int nvars);
 int    gb_poly_is_zero(const Poly *p);
-// in groebner.h
-Term *gb_poly_lt(const Poly *p);          // leading term
-Poly *gb_poly_reduce_by_one(const Poly *f, const Poly *g, const Basis *B);
+Term *poly_lt(const Poly *p);                                        /* leading term */
+Poly *poly_reduce_by_one(const Poly *f, const Poly *g, GBOrder ord); /* reduce f by g */
 
 /*
  * groebner.c - Gröbner basis computation using libpari
@@ -441,24 +437,41 @@ static int criterion_product(const int *a, const int *b, int nvars) {
 }
 
 /*
- * Chain criterion (Gebauer-Möller, corrected):
- * The pair (fi, gi) is redundant if there exists k such that:
+ * Chain criterion (Gebauer-Möller F criterion):
+ * The pair (fi, gi) is redundant if there exists k != fi, k != gi such that:
  *   1. lm(polys[k]) divides lcm(lm(fi), lm(gi))
- *   2. The pair (fi, k) has already been added to the pair list
- *   3. The pair (k, gi) has already been added to the pair list
- *
- * Rather than tracking this accurately (which requires threading pair
- * history through the algorithm), we use the safe subset: we only
- * skip (fi, gi) when lm(polys[k]) divides lcm AND k was added to the
- * basis *before* both fi and gi (so all cross-pairs with k were
- * definitely queued before (fi,gi) was created).
+ *   2. lcm(lm(fi), lm(k)) != lcm(lm(fi), lm(gi))   [not the same pair as (fi,k)]
+ *   3. lcm(lm(gi), lm(k)) != lcm(lm(fi), lm(gi))   [not the same pair as (gi,k)]
+ * Conditions 2 & 3 guard against the case where k merely reproduces one
+ * of the same pairs, which would give no reduction benefit.
  */
 static int criterion_chain(const int *lcm_fg, int fi, int gi,
                              Poly **polys, int n, int nvars) {
-    int lo = (fi < gi) ? fi : gi;   /* earlier index of the two */
-    for (int k = 0; k < lo; k++) {  /* only elements added before both */
+    for (int k = 0; k < n; k++) {
+        if (k == fi || k == gi) continue;
         if (gb_poly_is_zero(polys[k])) continue;
-        if (gb_monom_divides(poly_lm(polys[k]), lcm_fg, nvars)) return 1;
+        const int *lmk = poly_lm(polys[k]);
+        if (!gb_monom_divides(lmk, lcm_fg, nvars)) continue;
+
+        /* Check condition 2: lcm(lm(fi), lm(k)) != lcm_fg */
+        int *lcm_fk = exp_alloc(nvars);
+        gb_monom_lcm(lcm_fk, poly_lm(polys[fi]), lmk, nvars);
+        int same_fi = 1;
+        for (int v = 0; v < nvars; v++)
+            if (lcm_fk[v] != lcm_fg[v]) { same_fi = 0; break; }
+        free(lcm_fk);
+        if (same_fi) continue;  /* would reproduce the same pair */
+
+        /* Check condition 3: lcm(lm(gi), lm(k)) != lcm_fg */
+        int *lcm_gk = exp_alloc(nvars);
+        gb_monom_lcm(lcm_gk, poly_lm(polys[gi]), lmk, nvars);
+        int same_gi = 1;
+        for (int v = 0; v < nvars; v++)
+            if (lcm_gk[v] != lcm_fg[v]) { same_gi = 0; break; }
+        free(lcm_gk);
+        if (same_gi) continue;  /* would reproduce the same pair */
+
+        return 1;  /* pair (fi, gi) is redundant */
     }
     return 0;
 }
@@ -470,8 +483,7 @@ static int criterion_chain(const int *lcm_fg, int fi, int gi,
 /* Normalize polynomial: make leading coeff = 1 */
 static void poly_monic(Poly *p) {
     if (gb_poly_is_zero(p)) return;
-    GEN lc = gcopy(poly_lc(p));
-    GEN inv_lc = gcopy(ginv(lc));
+    GEN inv_lc = gcopy(ginv(poly_lc(p)));
     poly_scale(p, inv_lc);
 }
 
@@ -612,22 +624,38 @@ int gb_compute(Basis *B) {
     /* Fully reduce each element by the others */
     for (int i = 0; i < B->size; i++) {
         Poly *fi = B->polys[i];
-        B->polys[i] = gb_poly_new(nvars); /* temporarily remove */
 
-        /* Build a temporary basis without fi */
-        Basis tmp;
-        tmp.polys = B->polys;
-        tmp.size  = B->size;
-        tmp.cap   = B->cap;
-        tmp.nvars = nvars;
-        tmp.ord   = ord;
+        /* Build a temporary basis of all elements except i */
+        Basis *tmp = gb_basis_new(nvars, ord);
+        for (int k = 0; k < B->size; k++) {
+            if (k == i) continue;
+            tmp->polys = (Poly **)realloc(tmp->polys,
+                                          (tmp->size + 1) * sizeof(Poly *));
+            tmp->polys[tmp->size++] = B->polys[k];
+            tmp->cap = tmp->size;
+        }
 
-        Poly *ri = gb_reduce(fi, &tmp);
-        poly_monic(ri);
+        Poly *ri = gb_reduce(fi, tmp);
         gb_poly_free(fi);
-        gb_poly_free(B->polys[i]);
         B->polys[i] = ri;
+
+        /* Release tmp without freeing the shared polynomials */
+        free(tmp->polys);
+        free(tmp);
+
+        if (!gb_poly_is_zero(ri))
+            poly_monic(ri);
     }
+
+    /* Compact again: full reduction can produce zero polynomials */
+    newsize = 0;
+    for (int i = 0; i < B->size; i++) {
+        if (!gb_poly_is_zero(B->polys[i]))
+            B->polys[newsize++] = B->polys[i];
+        else
+            gb_poly_free(B->polys[i]);
+    }
+    B->size = newsize;
 
     return B->size;
 }
@@ -652,15 +680,15 @@ Poly *gb_poly_from_arrays(int nvars, int nterms,
 /* ================================================================== */
 
 void gb_poly_print(const Poly *p, const char **varnames) {
-    if (gb_poly_is_zero(p)) { printf("0"); return; }
+    if (gb_poly_is_zero(p)) { pari_printf("0"); return; }
     int first = 1;
     for (Term *t = p->head; t; t = t->next) {
         /* sign */
         if (!first) {
-            if (gsigne(t->coeff) >= 0) printf(" + ");
-            else printf(" - ");
+            if (gsigne(t->coeff) >= 0) pari_printf(" + ");
+            else pari_printf(" - ");
         } else if (gsigne(t->coeff) < 0) {
-            printf("-");
+            pari_printf("-");
         }
         first = 0;
 
@@ -672,28 +700,28 @@ void gb_poly_print(const Poly *p, const char **varnames) {
         int coeff_is_one = gequal1(ac);
         if (!coeff_is_one || tdg == 0) {
             pari_printf("%Ps", ac);
-            if (tdg > 0) printf("*");
+            if (tdg > 0) pari_printf("*");
         }
 
         /* print monomials */
         int any_var = 0;
         for (int i = 0; i < p->nvars; i++) {
             if (t->exp[i] == 0) continue;
-            if (any_var) printf("*");
-            if (varnames) printf("%s", varnames[i]);
-            else printf("x%d", i);
-            if (t->exp[i] > 1) printf("^%d", t->exp[i]);
+            if (any_var) pari_printf("*");
+            if (varnames) pari_printf("%s", varnames[i]);
+            else pari_printf("x%d", i);
+            if (t->exp[i] > 1) pari_printf("^%d", t->exp[i]);
             any_var = 1;
         }
     }
 }
 
 void gb_basis_print(const Basis *B, const char **varnames) {
-    printf("Gröbner basis (%d elements):\n", B->size);
+    pari_printf("Gröbner basis (%d elements):\n", B->size);
     for (int i = 0; i < B->size; i++) {
-        printf("  [%d] ", i+1);
+        pari_printf("  [%d] ", i+1);
         gb_poly_print(B->polys[i], varnames);
-        printf("\n");
+        pari_printf("\n");
     }
 }
 
@@ -739,7 +767,23 @@ static Poly *gp_to_poly(GEN f, int nvars, GBOrder ord) {
     if (typ(f) != t_VEC) pari_err_TYPE("groebner: poly must be t_VEC", f);
     long nterms = lg(f) - 1;
 
-    /* Use heap allocation — alloca is not portable */
+    /* Pre-validate all terms before allocating anything, so error throws
+       are safe (no heap memory allocated yet to leak). */
+    for (long i = 1; i <= nterms; i++) {
+        GEN term = gel(f, i);
+        if (typ(term) != t_VEC || lg(term) != 3)
+            pari_err_TYPE("groebner: term must be [exp_vec, coeff]", term);
+        GEN ev = gel(term, 1);
+        if (typ(ev) != t_VEC || lg(ev) - 1 != nvars)
+            pari_err_DIM("groebner: exp_vec length mismatch");
+        for (int j = 1; j <= nvars; j++) {
+            GEN ej = gel(ev, j);
+            if (typ(ej) != t_INT || signe(ej) < 0)
+                pari_err_TYPE("groebner: exponent must be non-negative integer", ej);
+        }
+    }
+
+    /* Now allocate and fill — no more error throws expected. */
     GEN  *coeffs = (GEN  *)malloc(nterms * sizeof(GEN));
     int **exps   = (int **)malloc(nterms * sizeof(int *));
     if (!coeffs || !exps) { free(coeffs); free(exps); pari_err(e_MEM); }
@@ -747,21 +791,13 @@ static Poly *gp_to_poly(GEN f, int nvars, GBOrder ord) {
 
     for (long i = 1; i <= nterms; i++) {
         GEN term = gel(f, i);
-        if (typ(term) != t_VEC || lg(term) != 3)
-            pari_err_TYPE("groebner: term must be [exp_vec, coeff]", term);
         GEN ev = gel(term, 1);
         GEN c  = gel(term, 2);
-        if (typ(ev) != t_VEC || lg(ev) - 1 != nvars)
-            pari_err_DIM("groebner: exp_vec length mismatch");
         if (gequal0(c)) continue;
 
         int *e = (int *)calloc(nvars, sizeof(int));
-        for (int j = 0; j < nvars; j++) {
-            GEN ej = gel(ev, j+1);
-            if (typ(ej) != t_INT || signe(ej) < 0)
-                pari_err_TYPE("groebner: exponent must be non-negative integer", ej);
-            e[j] = (int)itos(ej);
-        }
+        for (int j = 0; j < nvars; j++)
+            e[j] = (int)itos(gel(ev, j+1));
         coeffs[valid] = gcopy(c);
         exps[valid]   = e;
         valid++;
@@ -842,48 +878,73 @@ GEN groebner_i(GEN polys, long nvars, long ord_code) {
     return out;
 }
 
-#define lel(x,l) gel(list_data(x),l)
-
+/*
+ * Parse a multivariate polynomial p (a nested t_POL) into the term-vector
+ * format [[exp_vec, coeff], ...].
+ *
+ * vars is the global GEN vecsmall of variable numbers, in priority order,
+ * shared across all polynomials so that exponent-vector slot i always
+ * corresponds to vars[i+1].
+ */
 GEN
-polytovec(GEN p)
+polytovec(GEN p, GEN vars)
 {
-  GEN vars = variables_vecsmall(p);
-  GEN result = mklist(), stk = mklist();
-  long top = 1, i, k, nvars = lg(vars) - 1;
+  GEN result = mklist();
+  long nvars = lg(vars) - 1;
+
+  /* C stack for (poly, evec) pairs — avoids fragile Pari List re-indexing */
+  long stkmax = 64, top = 0;
+  GEN *stk_poly = (GEN *)pari_malloc(stkmax * sizeof(GEN));
+  GEN *stk_evec = (GEN *)pari_malloc(stkmax * sizeof(GEN));
+
+#define STK_PUSH(poly_, evec_) do { \
+    if (top == stkmax) { \
+        stkmax *= 2; \
+        stk_poly = (GEN *)pari_realloc(stk_poly, stkmax * sizeof(GEN)); \
+        stk_evec = (GEN *)pari_realloc(stk_evec, stkmax * sizeof(GEN)); \
+    } \
+    stk_poly[top] = (poly_); stk_evec[top] = (evec_); top++; \
+} while(0)
+
   if (typ(p) != t_POL) pari_err_TYPE("not a polynomial in groebner", p);
-  listput0(stk, mkvec2(p, zerovec(nvars)), 0);
-  while (top > 0)
-  {
-    GEN cur, poly, evec;
-    long si = 0, d, vname;
-    cur = lel(stk, top); poly = gel(cur, 1); evec = gel(cur, 2);
+  STK_PUSH(p, zerovec(nvars));
+
+  while (top > 0) {
     top--;
-    /* Leaf: poly is a scalar (not a t_POL). */
-    if (typ(poly) != t_POL)
-    {
-      if (!gequal0(poly)) listput0(result, mkvec2(evec, poly), 0);
+    GEN cur_poly = stk_poly[top];
+    GEN cur_evec = stk_evec[top];
+    long si = 0, k, d, vname;
+
+    /* Leaf: not a t_POL (scalar). */
+    if (typ(cur_poly) != t_POL) {
+      if (!gequal0(cur_poly)) listput0(result, mkvec2(cur_evec, cur_poly), 0);
       continue;
     }
-    for (i = 1; i <= nvars; i++)
-      if(poldegree(poly,vars[i]) > 0) { si = i; break; }
-    if (si == 0)
-    {
-      /* All declared variables are absent: poly is a numeric constant. */
-      if (!gequal0(poly)) listput0(result, mkvec2(evec, poly), 0);
+
+    /* Find the first variable (by global priority) that appears. */
+    for (long i = 1; i <= nvars; i++)
+      if (poldegree(cur_poly, vars[i]) > 0) { si = i; break; }
+
+    if (si == 0) {
+      /* All declared variables absent: treat as numeric constant. */
+      if (!gequal0(cur_poly)) listput0(result, mkvec2(cur_evec, cur_poly), 0);
       continue;
     }
-    /* Expand in vars[si] using polcoef (priority-independent). */
-    vname = vars[si]; d = poldegree(poly, vname);
-    for (k = 0; k <= d; k++)
-    {
-      GEN c, nv;
-      c = polcoeff0(poly, k, vname);
+
+    /* Expand in vars[si]. */
+    vname = vars[si];
+    d = poldegree(cur_poly, vname);
+    for (k = 0; k <= d; k++) {
+      GEN c = polcoeff0(cur_poly, k, vname);
       if (gequal0(c)) continue;
-      nv = gtovec(evec); gel(nv, si) = stoi(k); top++;
-      if (top <= glength(stk)) lel(stk, top) = mkvec2(c, nv);
-      else listput0(stk, mkvec2(c, nv), 0);
+      GEN nv = gtovec(cur_evec);
+      gel(nv, si) = stoi(k);
+      STK_PUSH(c, nv);
     }
   }
+#undef STK_PUSH
+  pari_free(stk_poly);
+  pari_free(stk_evec);
   return gtovec(result);
 }
 
@@ -906,14 +967,18 @@ GEN
 groebner(GEN polys, long codelex)
 {
   pari_sp ltop = avma;
-  GEN vars = variables_vec(polys), vecpols, R, S;
+  GEN vars_vec, vars_vs, vecpols, R, S;
   long lv = lg(polys), i, lR;
   if (typ(polys) != t_VEC)
     pari_err_TYPE("polys must be t_VEC in groebner", polys);
+  /* Collect all variables across the entire input at once, so every
+     polynomial uses the same slot assignment in its exponent vector. */
+  vars_vec = variables_vec(polys);   /* t_VEC of variable GENs, for vectopoly */
+  vars_vs  = variables_vecsmall(polys); /* t_VECSMALL of var numbers, for polytovec */
   vecpols = cgetg(lv, t_VEC);
-  for (i = 1; i < lv; i++) gel(vecpols, i) = polytovec(gel(polys, i));
-  R = groebner_i(vecpols, lg(vars) - 1, codelex);
+  for (i = 1; i < lv; i++) gel(vecpols, i) = polytovec(gel(polys, i), vars_vs);
+  R = groebner_i(vecpols, lg(vars_vec) - 1, codelex);
   lR = lg(R); S = cgetg(lR, t_VEC);
-  for (i = 1; i < lR; i++) gel(S, i) = vectopoly(gel(R, i), vars);
+  for (i = 1; i < lR; i++) gel(S, i) = vectopoly(gel(R, i), vars_vec);
   return gc_GEN(ltop, S);
 }
