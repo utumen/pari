@@ -960,7 +960,7 @@ vectopoly(GEN terms, GEN vars)
       mon = gmul(mon, gpowgs(gel(vars, j), itos(gel(evec, j))));
     p = gadd(p, mon);
   }
-  return p;
+  return simplify(p);
 }
 
 GEN
