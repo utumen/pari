@@ -3474,6 +3474,8 @@ galoisexport(GEN gal, long format)
 {
   pari_sp av = avma;
   GEN S, G = checkgroup(gal,&S);
+  if (lg(S)>2 && lg(gel(G,1))==1)
+    return gc_upto(av, group_export(mkvec2(S,gen_0),format));
   return gc_upto(av, group_export(G,format));
 }
 
