@@ -1692,28 +1692,31 @@ Flx_FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi, ulong la)
   if (drop && la != 1) r = Fl_mul(r, Fl_powu_pre(la, drop, p, pi), p);
   return r;
 }
-/* return Res(a(Y), b(n,Y)) over Fp. la = leading_coeff(a) [for efficiency] */
+/* return Res_Y(a(Y), b(Y)) | x=n over Fp; lca,lcb = leading_coeff(a,b) */
 static ulong
-FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi, GEN la, GEN lb)
+FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi, GEN lca, GEN lcb)
 {
-  GEN av = FlxY_evalx_pre(a, n, p, pi);
-  GEN bv = FlxY_evalx_pre(b, n, p, pi);
-  long lav = lgpol(av), lbv = lgpol(bv), dropa, dropb;
+  long la = lg(a), lb = lg(b), lav, lbv, dropa, dropb;
+  GEN av, bv;
   ulong r;
-  if (lav==0 && lbv==0) return 1UL;
-  dropa = lgpol(a) - lav;
-  dropb = lgpol(b) - lbv;
+  if (la == 3 && lb == 3) return 1UL;
+  av = FlxY_evalx_pre(a, n, p, pi);
+  bv = FlxY_evalx_pre(b, n, p, pi);
+  lav = lg(av); lbv = lg(bv);
+  if (lav==2 && lbv==2) return 0UL;
+  dropa = la - lav;
+  dropb = lb - lbv;
   r = Flx_resultant_pre(av, bv, p, pi);
   if (dropa)
   { /* multiply by ((-1)^deg B lc(B))^(deg A - deg a) */
-    ulong c = Flx_eval_pre(lb, n,p ,pi); /* lc(B) */
-    if (odd(degpol(b))) c = p - c;
+    ulong c = Flx_eval_pre(lcb, n,p ,pi); /* lc(B) */
+    if (!odd(lb)) c = p - c;
     c = Fl_powu(c, dropa, p);
     if (c != 1UL) r = Fl_mul(r, c, p);
   }
   else if (dropb)
   { /* multiply by lc(A)^(deg B - deg b) */
-    ulong c = Flx_eval_pre(la, n,p ,pi); /* lc(B) */
+    ulong c = Flx_eval_pre(lca, n,p ,pi); /* lc(B) */
     c = Fl_powu(c, dropb, p);
     if (c != 1UL) r = Fl_mul(r, c, p);
   }
