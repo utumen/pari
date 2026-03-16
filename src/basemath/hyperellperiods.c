@@ -613,7 +613,7 @@ hyperellperiods(GEN C, long flag, long prec)
   H = check_hyperell(C);
   if (!H) pari_err_TYPE("hyperellperiods", C);
   if (flag<0 || flag>1) pari_err_FLAG("hyperellperiods");
-  g = hyperellgenus(H);
+  g = hyperellgenus(H); if (g < 1) pari_err_DOMAIN("hyperellperiods","genus","=",gen_0,C);
   M = periodmat(H, prec);
   if (flag==0) M = gauss(vecslice(M,1,g), vecslice(M,g+1,2*g));
   return gc_upto(av, M);

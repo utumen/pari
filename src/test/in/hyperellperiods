@@ -75,3 +75,7 @@ genus2bsd(C)=
 tst(i)=my([N,C]=R[i],L=lfungenus2(C));L[5]=N;L;
 
 for(i=1,#R,my([N,C]=R[i],L=tst(i));printsep(":",i,N,bestappr(lfun(L,1)/genus2bsd(C))));
+
+/* errors */
+
+hyperellperiods(x,0)
