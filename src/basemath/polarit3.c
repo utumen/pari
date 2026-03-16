@@ -1692,33 +1692,36 @@ Flx_FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi, ulong la)
   if (drop && la != 1) r = Fl_mul(r, Fl_powu_pre(la, drop, p, pi), p);
   return r;
 }
-/* return Res_Y(a(Y), b(Y)) | x=n over Fp; lca,lcb = leading_coeff(a,b) */
+/* return Res_Y(a(x,Y), b(x,Y)) | x=n over Fp;
+ * we write A = a(Y,n), B = b(Y,n) */
 static ulong
-FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi, GEN lca, GEN lcb)
+FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong pi)
 {
-  long la = lg(a), lb = lg(b), lav, lbv, dropa, dropb;
-  GEN av, bv;
-  ulong r;
-  if (la == 3 && lb == 3) return 1UL;
-  av = FlxY_evalx_pre(a, n, p, pi);
-  bv = FlxY_evalx_pre(b, n, p, pi);
-  lav = lg(av); lbv = lg(bv);
-  if (lav==2 && lbv==2) return 0UL;
-  dropa = la - lav;
-  dropb = lb - lbv;
-  r = Flx_resultant_pre(av, bv, p, pi);
+  long da = degpol(a), db = degpol(b), dA, dB, dropa, dropb;
+  ulong r, lA, lB;
+  GEN A, B;
+  if (!da && !db) return 1UL;
+  if (da < 0 || db < 0) return 0UL;
+  /* a and b are non-zero */
+  A = FlxY_evalx_pre(a, n, p, pi); dA = degpol(A); lA = uel(A,dA+2);
+  B = FlxY_evalx_pre(b, n, p, pi); dB = degpol(B); lB = uel(B,dB+2);
+  dropa = da - dA;
+  dropb = db - dB;
+  if (dropa && dropb) return 0UL;
+  /* A = 0, implies dropa && !dropb */
+  if (dA < 0) return db? 0UL: Fl_powu_pre(lB, da, p, pi);
+  /* B = 0, implies dropb && !dropa */
+  if (dB < 0) return da? 0UL: Fl_powu_pre(lA, db, p, pi);
+  r = Flx_resultant_pre(A, B, p, pi);
   if (dropa)
   { /* multiply by ((-1)^deg B lc(B))^(deg A - deg a) */
-    ulong c = Flx_eval_pre(lcb, n,p ,pi); /* lc(B) */
-    if (!odd(lb)) c = p - c;
-    c = Fl_powu(c, dropa, p);
-    if (c != 1UL) r = Fl_mul(r, c, p);
+    ulong c = Fl_powu_pre(odd(db)? p - lB: lB, dropa, p, pi);
+    if (c != 1UL) r = Fl_mul_pre(r, c, p, pi);
   }
   else if (dropb)
   { /* multiply by lc(A)^(deg B - deg b) */
-    ulong c = Flx_eval_pre(lca, n,p ,pi); /* lc(B) */
-    c = Fl_powu(c, dropb, p);
-    if (c != 1UL) r = Fl_mul(r, c, p);
+    ulong c = Fl_powu_pre(lA, dropb, p, pi);
+    if (c != 1UL) r = Fl_mul_pre(r, c, p, pi);
   }
   return r;
 }
@@ -1763,19 +1766,18 @@ FlxX_resultant_polint(GEN a, GEN b, ulong p, ulong pi, long dres, long sx)
 {
   long i;
   ulong n;
-  GEN la = leading_coeff(a), lb = leading_coeff(b);
   GEN x = cgetg(dres+2, t_VECSMALL);
   GEN y = cgetg(dres+2, t_VECSMALL);
  /* Evaluate at dres+ 1 points: 0 (if dres even) and +/- n, so that P_n(X) =
   * P_{-n}(-X), where P_i is Lagrange polynomial: P_i(j) = delta_{i,j} */
   for (i=0,n = 1; i < dres; n++)
   {
-    x[++i] = n;   y[i] = FlxY_eval_resultant(a,b, x[i], p,pi, la,lb);
-    x[++i] = p-n; y[i] = FlxY_eval_resultant(a,b, x[i], p,pi, la,lb);
+    x[++i] = n;   y[i] = FlxY_eval_resultant(a,b, x[i], p,pi);
+    x[++i] = p-n; y[i] = FlxY_eval_resultant(a,b, x[i], p,pi);
   }
   if (i == dres)
   {
-    x[++i] = 0;   y[i] = FlxY_eval_resultant(a,b, x[i], p,pi, la,lb);
+    x[++i] = 0;   y[i] = FlxY_eval_resultant(a,b, x[i], p,pi);
   }
   return Flv_polint(x,y, p, sx);
 }

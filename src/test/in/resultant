@@ -130,3 +130,4 @@ g=(a*x^11+a*x^10+(a*y^2+(a+1)*y+(a+1))*x^9+((a+1)*y^3+(a+1)*y^2+y)*x^8+(y^3+a*y^
 polresultant(f,g,'y)
 
 p=x*y;polresultant(p,p) \\ #2671
+polresultant(y*x,x^0)
