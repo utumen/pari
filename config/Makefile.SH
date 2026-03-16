@@ -379,8 +379,6 @@ install-include:
 	  \$(INSTALL_DATA) \$\$i \$(INCLUDEDIR)/pari; done
 	-for i in $headerlist; do \\
 	   \$(INSTALL_DATA) $src/headers/\$\$i.h  \$(INCLUDEDIR)/pari; done
-	-\$(RM) \$(INCLUDEDIR)/pari/genpari.h
-	-\$(LN) pari.h \$(INCLUDEDIR)/pari/genpari.h
 
 install-bin: install-bin-$dft
 
