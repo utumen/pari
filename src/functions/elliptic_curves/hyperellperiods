@@ -12,15 +12,15 @@ Help: hyperellperiods(X,{flag}): X being a nonsingular hyperelliptic curve
 Doc:
  $X$ being a nonsingular hyperelliptic curve defined over the complex,
  return a period matrix for the integration pairing
- $H^1(X,\Omega^1)\times H_1(X,\mathbb Z) \to \C$.
+ $H^1(X,\Omega^1)\times H_1(X,\Z) \to \C$.
  $X$ can be given either by a squarefree polynomial $P$ such that
  $X: y^2 = P(x)$ or by a vector $[P,Q]$ such that
  $X:y^2+Q(x)y=P(x)$ and $Q^2+4P$ is squarefree.
  If $\fl=0$ (default), return a reduced period in the Siegel space, obtained
  when the differentials form a dual basis of the first homology cycles.
  If $\fl=1$, return the big period matrix whose $2g$ columns correspond to a
- symplectic basis of $H_1(X,\mathbb Z)$,
- and whose $g$ rows correspond to the differentials $\frac{x^k\mathrm{d}x}{y}$.
+ symplectic basis of $H_1(X,\Z)$,
+ and whose $g$ rows correspond to the differentials $x^k {\rm d}x \over y$.
  if $\fl=2$, return the period occuring in the BSD conjecture, that is the
  volume of the real part of the period lattice multiplied by the number of
  connected components.
