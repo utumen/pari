@@ -1,0 +1,4 @@
+install(groebner,"GD2,L,DG");
+install(groebner_reduce,"GGD2,L,DG");
+install(groebner_fglm,"GD2,L,D0,L,DG");
+\r groebner_tools.gp
