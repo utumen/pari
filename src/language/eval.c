@@ -1764,9 +1764,11 @@ GEN
 parmatrix(long n, long m, GEN code)
 {
   long i, pending = 0, workid, nm = n*m;
-  GEN worker = snm_closure(is_entry("_parmatrix_worker"), mkvec(code));
-  GEN a, M, done;
+  GEN worker, a, M, done;
   struct pari_mt pt;
+  if (m < 0)  pari_err_DOMAIN("parmatrix", "nbcols", "<", gen_0, stoi(m));
+  if (n < 0)  pari_err_DOMAIN("parmatrix", "nbrows", "<", gen_0, stoi(n));
+  worker = snm_closure(is_entry("_parmatrix_worker"), mkvec(code));
   mt_queue_start_lim(&pt, worker, n);
   a = mkvec2(cgetipos(3), cgetipos(3)); /* left on the stack */
   M = cgetg(m+1, t_MAT);
@@ -1788,13 +1790,14 @@ GEN
 parvector(long n, GEN code)
 {
   long i, pending = 0, workid;
-  GEN worker = snm_closure(is_entry("_parvector_worker"), mkvec(code));
-  GEN a, V, done;
+  GEN worker, a, V, done;
   struct pari_mt pt;
+  if (n < 0)  pari_err_DOMAIN("parvector", "dimension", "<", gen_0, stoi(n));
+  worker = snm_closure(is_entry("_parvector_worker"), mkvec(code));
   mt_queue_start_lim(&pt, worker, n);
   a = mkvec(cgetipos(3)); /* left on the stack */
   V = cgetg(n+1, t_VEC);
-  for (i=1; i<=n || pending; i++)
+  for (i=1; i<=n || pending; i<=n ? i++: 0)
   {
     mael(a,1,2) = i;
     mt_queue_submit(&pt, i, i<=n? a: NULL);
