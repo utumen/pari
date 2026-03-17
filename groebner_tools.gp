@@ -5,7 +5,6 @@
 \\ Prerequisites (must be installed before \r-ing this file):
 \\ install(groebner,        "GD2,L,DG",      "groebner",        "gp_groebner_fp.so")
 \\ install(groebner_reduce, "GGD2,L,DG",     "groebner_reduce", "gp_groebner_fp.so")
-\\ install(groebner_fglm,   "GD2,L,D0,L,DG", "groebner_fglm",   "gp_groebner_fp.so")
 \\ Exported functions:
 \\ ideal_member(f, I, ord, p)          -- test f in ideal I
 \\ ideal_reduce(f, I, ord, p)          -- normal form of f mod I
