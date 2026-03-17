@@ -989,7 +989,7 @@ polytovec(GEN p, GEN vars)
 
     if (si == 0) {
       /* All declared variables absent: treat as numeric constant. */
-      if (!gequal0(cur_poly)) listput0(result, mkvec2(cur_evec, cur_poly), 0);
+      if (!gequal0(cur_poly)) listput0(result, mkvec2(cur_evec, simplify(cur_poly)), 0);
       continue;
     }
 

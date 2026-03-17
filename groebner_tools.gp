@@ -1053,10 +1053,11 @@ fglm_gauss_reduce(v, M, pivots, nrows, d, pp) =
 
 \\ fglm_ev_to_poly(ev, vars, nvars, coeff)
 \\ Convert an exponent vector to the monomial coeff * x^ev as a GP t_POL.
-\\ Always returns a t_POL (never a bare integer) by ensuring vars[1] appears.
+\\ Always returns a t_POL regardless of the type of coeff (including t_INTMOD
+\\ over F_p), by adding 0*vars[1] which forces the t_POL wrapper.
 fglm_ev_to_poly(ev, vars, nvars, coeff) =
 {
-  my(m = coeff * vars[1]^0);  \\ vars[1]^0 = 1 as t_POL, forces t_POL type
+  my(m = coeff + 0*vars[1]);  \\ force t_POL in vars[1]
   for (i = 1, nvars, if (ev[i] > 0, m *= vars[i]^ev[i]));
   m;
 }
@@ -1132,18 +1133,73 @@ fglm_leading_coeff(f, ev, vars, nvars, pp) =
 \\
 \\ - Independent: add to both matrices; enqueue t*x_i.
 \\ - Dependent: find coefficients c_j by solving M_orig * c = v_t
-\\   (i.e. back-substitute the echelon reduction to get true coordinates),
-\\   then output f_t = t - sum_j(c_j * b_j)  where b_j = mon_for_row[j].
-\\   This is the GB polynomial with ord_to-leading term t.
+\\   using full Gaussian elimination (fglm_solve_orig).
+\\   Output f_t = t - sum_j(c_j * mon_for_row[j]).
+\\   This is the GB polynomial with ord_to-leading term t, because all
+\\   mon_for_row[j] were processed BEFORE t in ord_to order.
 \\
-\\ Key point: the GB polynomial is f_t = t - NF(t), which uses the
-\\ original coordinate vector v_t directly:
-\\   f_t = t - sum_i(v_t[i] * std_mons[i])
-\\ NOT the Gauss-reduced coefficients (those only test independence).
+\\ Key point: we must NOT use the echelon coefficients from M_ech
+\\ (which represent v as a combination of ECHELON rows, not original NF vectors).
 \\
 \\ Loop termination: run until the PQ is empty (not just until d
 \\ independent vectors are found), because dependent monomials that
 \\ yield GB elements appear AFTER the basis is full.
+
+\\ fglm_solve_orig(v, M_orig, nrows, d, pp)
+\\ Solve  sum_{k=1}^{nrows} c[k] * M_orig[k] = v  for c[1..nrows].
+\\ This is the overdetermined linear system  M_orig^T * c = v  (d equations,
+\\ nrows unknowns).  Since v is in the row-span of M_orig (dependence was
+\\ confirmed by M_ech), the system is consistent and has a unique solution.
+\\ We solve it by Gaussian elimination on the d x (nrows+1) augmented matrix
+\\ [M_orig^T | v], finding a pivot in each of the nrows columns.
+fglm_solve_orig(v, M_orig, nrows, d, pp) =
+{
+  if(nrows == 0, return([]));
+\\ Build d x (nrows+1) augmented matrix: col k = M_orig[k] (as column), last col = v.
+  my(aug = matrix(d, nrows+1));
+  for(k=1,nrows, for(i=1,d, aug[i,k] = M_orig[k][i]));
+  for(i=1,d, aug[i,nrows+1] = v[i]);
+\\ Forward elimination: find pivot rows for each of the nrows columns.
+\\ We look through all d rows for a nonzero in the current column.
+  my(pivot_row = vector(nrows, k, 0));  \\ pivot_row[k] = row used for column k
+  my(used_row  = vector(d, i, 0));      \\ used_row[i] = 1 if row i already pivoted
+  for(col=1,nrows,
+    my(pr = 0);
+    for(i=1,d,
+      if(!used_row[i] && aug[i,col] != 0, pr=i; break)
+    );
+    if(pr == 0, next());   \\ column already zero: skip (degenerate, shouldn't happen)
+    pivot_row[col] = pr;
+    used_row[pr]   = 1;
+    my(pv = aug[pr,col]);
+    for(i=1,d,
+      if(i==pr || aug[i,col]==0, next());
+      my(fac);
+      if(type(pp)=="t_INT" && pp>0,
+        fac = lift(Mod(aug[i,col],pp) / Mod(pv,pp))
+      ,
+        fac = aug[i,col] / pv
+      );
+      for(c2=col, nrows+1, aug[i,c2] -= fac * aug[pr,c2]);
+      if(type(pp)=="t_INT" && pp>0,
+        for(c2=col,nrows+1, aug[i,c2]=lift(Mod(aug[i,c2],pp)))
+      )
+    )
+  );
+\\ Read off solution: c[k] = aug[pivot_row[k], nrows+1] / aug[pivot_row[k], k]
+  my(c = vector(nrows));
+  for(k=1,nrows,
+    my(pr = pivot_row[k]);
+    if(pr == 0, next());
+    if(type(pp)=="t_INT" && pp>0,
+      c[k] = lift(Mod(aug[pr,nrows+1],pp) / Mod(aug[pr,k],pp))
+    ,
+      c[k] = aug[pr,nrows+1] / aug[pr,k]
+    )
+  );
+  c;
+}
+
 ideal_fglm(G, ord_from=2, ord_to=0, p=0) =
 {
   my(pp = gb_check_prime(p));
@@ -1178,9 +1234,8 @@ ideal_fglm(G, ord_from=2, ord_to=0, p=0) =
   my(std_idx = Map());
   for(i=1,d, mapput(std_idx, Str(std_mons[i]), i));
 
-\\ Two parallel matrices:
-\\   M_ech[j]  = echelon-reduced NF vector for row j (independence testing)
-\\   M_orig[j] = original NF vector for row j (building GB polynomials)
+\\ M_ech[j]  = echelon-reduced NF vector for row j  (independence testing)
+\\ M_orig[j] = original NF vector for row j  (coefficient recovery)
   my(M_ech  = vector(d, i, vector(d)));
   my(M_orig = vector(d, i, vector(d)));
   my(pivots = vector(d));
@@ -1194,15 +1249,14 @@ ideal_fglm(G, ord_from=2, ord_to=0, p=0) =
   my(tmp = pq_insert_v(pq, pq_seen, zero_ev, nvars, ord_to));
   pq = tmp[1]; pq_seen = tmp[2];
 
-  my(out_lms = vector(4*d));   \\ leading monomials of output GB elements
+  my(out_lms = vector(4*d));
   my(n_out   = 0);
   my(out_gb  = []);
 
-\\ Run until PQ empty (NOT just until nrows==d: dependent monomials
-\\ that produce GB elements appear after the basis is complete)
+\\ Run until PQ empty
   while(#pq > 0,
     my(ev = pq[1]);
-    pq = pq[2..#pq];   \\ dequeue smallest element
+    pq = pq[2..#pq];
 
     if(fglm_is_reducible(ev, out_lms, n_out, nvars), next());
 
@@ -1216,14 +1270,19 @@ ideal_fglm(G, ord_from=2, ord_to=0, p=0) =
     my(v_red = gr[1]);
 
     if(vecmax(apply(abs, v_red)) == 0,
-\\ DEPENDENT: build GB polynomial using ORIGINAL coordinate vector v
-\\ f_t = t - NF(t) = t - sum_i(v[i] * std_mons[i])
+\\ DEPENDENT: solve  v = sum_k c[k] * M_orig[k]  for the true coefficients c[k].
+\\ We cannot reuse the echelon coefficients from gr[2] because M_ech[j] != M_orig[j]
+\\ (the echelon rows have had earlier rows subtracted out, so their coefficients
+\\ represent combinations of M_ech rows, not of the original NF vectors).
+\\ Instead we solve the nrows x d linear system directly by Gaussian elimination
+\\ on an augmented [M_orig | v] system, keeping only the nrows relevant rows.
+\\ Since v IS in the span (dependence was confirmed), the solve always succeeds.
+      my(true_c = fglm_solve_orig(v, M_orig, nrows, d, pp));
       my(f = t_poly);
-      for(i=1,d,
-        if(v[i]==0, next());
-        f -= v[i] * fglm_ev_to_poly(std_mons[i], vars, nvars, 1)
+      for(k=1,nrows,
+        if(true_c[k]==0, next());
+        f -= true_c[k] * fglm_ev_to_poly(mon_for_row[k], vars, nvars, 1)
       );
-\\ Make monic
       my(lc = fglm_leading_coeff(f, ev, vars, nvars, pp));
       if(lc != 0 && lc != 1, f = f / lc);
       if(f != 0,
@@ -1232,17 +1291,15 @@ ideal_fglm(G, ord_from=2, ord_to=0, p=0) =
         out_lms[n_out] = ev
       )
     ,
-\\ INDEPENDENT: add to both echelon and original matrices
+\\ INDEPENDENT
       nrows++;
       M_ech[nrows]       = v_red;
-      M_orig[nrows]      = v;          \\ original, unreduced
+      M_orig[nrows]      = v;
       mon_for_row[nrows] = ev;
-      for(c=1,d, if(v_red[c]!=0, pivots[nrows]=c; break));
-\\ Enqueue children t*x_i
+      for(cc=1,d, if(v_red[cc]!=0, pivots[nrows]=cc; break));
       for(i=1,nvars,
         my(nev = vector(nvars,k,ev[k]));
         nev[i]++;
-        if(sum(k=1,nvars,nev[k]) > deg_bound+1, next());
         if(!fglm_is_reducible(nev, out_lms, n_out, nvars),
           my(ins = pq_insert_v(pq, pq_seen, nev, nvars, ord_to));
           pq = ins[1]; pq_seen = ins[2]
