@@ -388,24 +388,43 @@ static GEN poly_lc(const Poly *p) {
  */
 Poly *poly_reduce_by_one(const Poly *f, const Poly *g, GBOrder ord, GEN prime) {
     if (gb_poly_is_zero(g)) return poly_copy(f, ord, prime);
+    if (gb_poly_is_zero(f)) return gb_poly_new(f->nvars);
 
     int nvars = f->nvars;
-    Poly *r = poly_copy(f, ord, prime);
+    Poly *work = poly_copy(f, ord, prime);
+    Poly *res = gb_poly_new(nvars);
     GEN lc_g = poly_lc(g);
+    const int *lm_g = poly_lm(g);
 
-restart:
-    for (Term *t = r->head; t; t = t->next) {
-        if (gb_monom_divides(poly_lm(g), t->exp, nvars)) {
-            /* cancel: r -= (t->coeff / lc_g) * x^(t->exp - lm(g)) * g */
-            GEN factor = gclone(coeff_neg(coeff_div(t->coeff, lc_g, prime), prime));
+    while (!gb_poly_is_zero(work)) {
+        Term *lt_w = poly_lt(work);
+        
+        if (gb_monom_divides(lm_g, lt_w->exp, nvars)) {
+            /* Reduce the leading term */
+            GEN factor = gclone(coeff_neg(coeff_div(lt_w->coeff, lc_g, prime), prime));
             int *shift = exp_alloc(nvars);
-            exp_sub(shift, t->exp, poly_lm(g), nvars);
-            poly_addmul(r, g, factor, shift, ord, prime);
+            exp_sub(shift, lt_w->exp, lm_g, nvars);
+            
+            poly_addmul(work, g, factor, shift, ord, prime);
+            
             free(shift);
-            goto restart;
+            gunclone(factor);
+            /* Stay in the loop to see if the NEW leading term is reducible */
+        } else {
+            /* Move irreducible leading term to result */
+            GEN c = gclone(lt_w->coeff);
+            int *e = exp_copy(lt_w->exp, nvars);
+            poly_insert_term(res, c, e, ord, prime);
+            
+            Term *old_head = work->head;
+            work->head = old_head->next;
+            old_head->next = NULL;
+            term_free(old_head);
         }
     }
-    return r;
+
+    gb_poly_free(work);
+    return res;
 }
 
 /*
@@ -413,26 +432,58 @@ restart:
  * Returns a new polynomial (remainder).
  */
 Poly *gb_reduce(const Poly *f, const Basis *B) {
+    if (gb_poly_is_zero(f)) return gb_poly_new(f->nvars);
+
     int nvars = f->nvars;
     GEN prime = B->prime;
-    Poly *r = poly_copy(f, B->ord, prime);
+    GBOrder ord = B->ord;
 
-restart:
-    for (Term *t = r->head; t; t = t->next) {
+    /* 'work' holds the terms we are still trying to reduce */
+    Poly *work = poly_copy(f, ord, prime);
+    /* 'res' holds terms that are definitely part of the remainder */
+    Poly *res = gb_poly_new(nvars);
+
+    while (!gb_poly_is_zero(work)) {
+        int reduced = 0;
+        Term *lt_w = poly_lt(work);
+
         for (int i = 0; i < B->size; i++) {
             Poly *g = B->polys[i];
-            if (!gb_poly_is_zero(g) &&
-                gb_monom_divides(poly_lm(g), t->exp, nvars)) {
-                GEN factor = gclone(coeff_neg(coeff_div(t->coeff, poly_lc(g), prime), prime));
+            if (gb_poly_is_zero(g)) continue;
+
+            const int *lm_g = poly_lm(g);
+            if (gb_monom_divides(lm_g, lt_w->exp, nvars)) {
+                /* Reduction step: work = work - (LT(work)/LT(g)) * g */
+                GEN factor = gclone(coeff_neg(coeff_div(lt_w->coeff, poly_lc(g), prime), prime));
                 int *shift = exp_alloc(nvars);
-                exp_sub(shift, t->exp, poly_lm(g), nvars);
-                poly_addmul(r, g, factor, shift, B->ord, prime);
+                exp_sub(shift, lt_w->exp, lm_g, nvars);
+                
+                poly_addmul(work, g, factor, shift, ord, prime);
+                
                 free(shift);
-                goto restart;
+                gunclone(factor);
+                reduced = 1;
+                break; /* Successfully reduced the leading term, start over with new work */
             }
         }
+
+        if (!reduced) {
+            /* The leading term of 'work' cannot be reduced by any element in the basis.
+               Move it from 'work' to 'res'. */
+            GEN c = gclone(lt_w->coeff);
+            int *e = exp_copy(lt_w->exp, nvars);
+            poly_insert_term(res, c, e, ord, prime);
+            
+            /* Remove that term from work */
+            Term *old_head = work->head;
+            work->head = old_head->next;
+            old_head->next = NULL;
+            term_free(old_head);
+        }
     }
-    return r;
+
+    gb_poly_free(work);
+    return res;
 }
 
 /* ================================================================== */
@@ -1174,550 +1225,4 @@ groebner_reduce(GEN f, GEN G, long codelex, GEN prime)
 
   gb_poly_free(rem);
   return gc_GEN(ltop, result);
-}
-
-/* ------------------------------------------------------------------ */
-/*
- * FGLM ordering conversion  (appended to groebner_fp.c)
- *
- * groebner_fglm(G, ord_from=2, ord_to=0, prime=0)
- * Install descriptor: "GD2,L,D0,L,DG"
- *
- * PARI memory discipline:
- *   - All GEN values that must survive across gb_reduce() calls are
- *     allocated with gclone() and freed with gunclone() when done.
- *   - Temporary GEN values used only within a single expression are
- *     computed directly (no gcopy/gclone needed).
- *   - Term->coeff fields always use gclone() since Terms outlive many
- *     stack operations.
- */
-
-/* ------------------------------------------------------------------ */
-/* Utilities                                                            */
-/* ------------------------------------------------------------------ */
-
-
-
-/* ------------------------------------------------------------------ */
-/* Hash map: int* exponent vector -> long value                        */
-/* ------------------------------------------------------------------ */
-
-#define FGLM_MAP_INIT 256
-
-typedef struct {
-    int  **keys;
-    long  *vals;
-    int    cap, used, nvars;
-} FMap;
-
-static FMap *fmap_new(int nvars) {
-    FMap *m = (FMap*)malloc(sizeof(FMap));
-    m->cap = FGLM_MAP_INIT; m->used = 0; m->nvars = nvars;
-    m->keys = (int**)calloc(m->cap, sizeof(int*));
-    m->vals = (long*)calloc(m->cap, sizeof(long));
-    return m;
-}
-
-static void fmap_free(FMap *m) {
-    for (int i = 0; i < m->cap; i++) if (m->keys[i]) free(m->keys[i]);
-    free(m->keys); free(m->vals); free(m);
-}
-
-static unsigned fmap_hash(const int *e, int n, int cap) {
-    unsigned h = 2166136261u;
-    for (int i = 0; i < n; i++) { h ^= (unsigned)e[i]; h *= 16777619u; }
-    return h & (cap-1);
-}
-
-static long fmap_get(const FMap *m, const int *e) {
-    unsigned h = fmap_hash(e, m->nvars, m->cap);
-    for (;;) {
-        if (!m->keys[h]) return 0;
-        if (({ int _eq=1; for(int _i=0;_i<m->nvars;_i++) if(m->keys[h][_i]!=e[_i]){_eq=0;break;} _eq; })) return m->vals[h];
-        h = (h+1) & (m->cap-1);
-    }
-}
-
-static void fmap_put_raw(int **keys, long *vals, int cap, int nvars,
-                          int *e_owned, long v) {
-    unsigned h = fmap_hash(e_owned, nvars, cap);
-    while (keys[h]) h = (h+1) & (cap-1);
-    keys[h] = e_owned; vals[h] = v;
-}
-
-/* returns 1 if newly inserted, 0 if already present */
-static int fmap_put(FMap *m, const int *e, long v) {
-    if (fmap_get(m, e)) return 0;
-    if (m->used*2 >= m->cap) {
-        int nc = m->cap*2;
-        int **nk = (int**)calloc(nc, sizeof(int*));
-        long *nv = (long*)calloc(nc, sizeof(long));
-        for (int i = 0; i < m->cap; i++)
-            if (m->keys[i])
-                fmap_put_raw(nk, nv, nc, m->nvars, m->keys[i], m->vals[i]);
-        free(m->keys); free(m->vals);
-        m->keys = nk; m->vals = nv; m->cap = nc;
-    }
-    int *ec = (int*)malloc(m->nvars*sizeof(int));
-    memcpy(ec, e, m->nvars*sizeof(int));
-    fmap_put_raw(m->keys, m->vals, m->cap, m->nvars, ec, v);
-    m->used++;
-    return 1;
-}
-
-/* ------------------------------------------------------------------ */
-/* Min-heap of int* exponent vectors                                   */
-/* ------------------------------------------------------------------ */
-
-typedef struct {
-    int  **data;
-    int    size, cap, nvars;
-    GBOrder ord;
-} FHeap;
-
-static FHeap *fheap_new(int nvars, GBOrder ord) {
-    FHeap *h = (FHeap*)malloc(sizeof(FHeap));
-    h->cap = 64; h->size = 0; h->nvars = nvars; h->ord = ord;
-    h->data = (int**)malloc(h->cap*sizeof(int*));
-    return h;
-}
-
-static void fheap_free(FHeap *h) {
-    for (int i = 0; i < h->size; i++) free(h->data[i]);
-    free(h->data); free(h);
-}
-
-static void fheap_push(FHeap *h, int *e) {
-    if (h->size == h->cap) {
-        h->cap *= 2;
-        h->data = (int**)realloc(h->data, h->cap*sizeof(int*));
-    }
-    int i = h->size++;
-    h->data[i] = e;
-    while (i > 0) {
-        int p = (i-1)/2;
-        if (gb_monom_cmp(h->data[i], h->data[p], h->nvars, h->ord) < 0) {
-            int *t = h->data[i]; h->data[i] = h->data[p]; h->data[p] = t;
-            i = p;
-        } else break;
-    }
-}
-
-static int *fheap_pop(FHeap *h) {
-    int *ret = h->data[0];
-    h->data[0] = h->data[--h->size];
-    int i = 0;
-    for (;;) {
-        int l=2*i+1, r=2*i+2, s=i;
-        if (l<h->size && gb_monom_cmp(h->data[l],h->data[s],h->nvars,h->ord)<0) s=l;
-        if (r<h->size && gb_monom_cmp(h->data[r],h->data[s],h->nvars,h->ord)<0) s=r;
-        if (s==i) break;
-        int *t=h->data[i]; h->data[i]=h->data[s]; h->data[s]=t;
-        i=s;
-    }
-    return ret;
-}
-
-/* ------------------------------------------------------------------ */
-/* Standard monomials (BFS)                                            */
-/* ------------------------------------------------------------------ */
-
-static int **fglm_std_mons(Basis *B, int nvars, int *d_out) {
-    /* degree bound: sum of pure-power LM degrees per variable */
-    int max_td = 0;
-    for (int i = 0; i < B->size; i++) {
-        if (gb_poly_is_zero(B->polys[i])) continue;
-        int td = 0; for(int _k=0;_k<nvars;_k++) td+=B->polys[i]->head->exp[_k];
-        if (td > max_td) max_td = td;
-    }
-    int deg_bound = 0;
-    for (int j = 0; j < nvars; j++) {
-        int kj = -1;
-        for (int i = 0; i < B->size; i++) {
-            if (gb_poly_is_zero(B->polys[i])) continue;
-            const int *lm = B->polys[i]->head->exp;
-            int pure = 1;
-            for (int k = 0; k < nvars; k++) if (k!=j && lm[k]>0) {pure=0;break;}
-            if (pure && lm[j]>0 && (kj<0 || lm[j]<kj)) kj = lm[j];
-        }
-        deg_bound += (kj<0) ? max_td : kj-1;
-    }
-    if (deg_bound < max_td) deg_bound = max_td;
-
-    int cap=256, d=0;
-    int **stds = (int**)malloc(cap*sizeof(int*));
-    FMap *vis = fmap_new(nvars);
-    int qcap=256, qh=0;
-    int **queue = (int**)malloc(qcap*sizeof(int*));
-
-    int *zero = (int*)calloc(nvars, sizeof(int));
-    queue[0]=zero; int qt=1;
-    fmap_put(vis, zero, 1);
-
-    while (qh < qt) {
-        int *ev = queue[qh++];
-        int std = 1;
-        for (int i=0; i<B->size; i++) {
-            if (gb_poly_is_zero(B->polys[i])) continue;
-            if (gb_monom_divides(B->polys[i]->head->exp, ev, nvars)) {std=0;break;}
-        }
-        if (!std) { free(ev); continue; }
-        if (d==cap) { cap*=2; stds=(int**)realloc(stds,cap*sizeof(int*)); }
-        int *sc = (int*)malloc(nvars*sizeof(int));
-        memcpy(sc, ev, nvars*sizeof(int));
-        stds[d++] = sc;
-        for (int j=0; j<nvars; j++) {
-            int *nev = (int*)malloc(nvars*sizeof(int));
-            memcpy(nev, ev, nvars*sizeof(int));
-            nev[j]++;
-            if (({ int _td=0; for(int _k=0;_k<nvars;_k++) _td+=nev[_k]; _td; }) > deg_bound) { free(nev); continue; }
-            if (fmap_put(vis, nev, 1)) {
-                if (qt==qcap) { qcap*=2; queue=(int**)realloc(queue,qcap*sizeof(int*)); }
-                queue[qt++] = nev;
-            } else free(nev);
-        }
-        free(ev);
-    }
-    free(queue); fmap_free(vis);
-    *d_out = d;
-    return stds;
-}
-
-/* ------------------------------------------------------------------ */
-/* NF -> coordinate vector                                             */
-/* All returned entries are gclone'd (heap).                          */
-/* ------------------------------------------------------------------ */
-
-static GEN *fglm_nf_to_vec(const Poly *nf, const FMap *idx, int d) {
-    GEN *v = (GEN*)malloc((d+1)*sizeof(GEN));
-    for (int k = 1; k <= d; k++) v[k] = gclone(gen_0);
-    for (Term *t = nf ? nf->head : NULL; t; t = t->next) {
-        long i = fmap_get(idx, t->exp);
-        if (i) {
-            GEN newc = gclone(gadd(v[i], t->coeff));
-            gunclone(v[i]);
-            v[i] = newc;
-        }
-    }
-    return v;
-}
-
-static void fglm_vec_free(GEN *v, int d) {
-    for (int k=1; k<=d; k++) gunclone(v[k]);
-    free(v);
-}
-
-/* ------------------------------------------------------------------ */
-/* Gauss reduction                                                     */
-/* M[j] are gclone'd row vectors (arrays of gclone'd GEN entries).   */
-/* Returns cf as a gclone'd array; vr is also gclone'd.               */
-/* ------------------------------------------------------------------ */
-
-static void fglm_gauss(GEN *v, GEN **M, int *pivots, int nrows, int d,
-                        GEN *vr_out, GEN *cf_out)
-{
-    /* copy v into vr (gclone each entry) */
-    GEN *vr = (GEN*)malloc((d+1)*sizeof(GEN));
-    for (int k=1; k<=d; k++) vr[k] = gclone(v[k]);
-
-    GEN *cf = (GEN*)malloc((nrows+1)*sizeof(GEN));
-    for (int j=1; j<=nrows; j++) cf[j] = gclone(gen_0);
-
-    for (int j=0; j<nrows; j++) {
-        int piv = pivots[j];
-        if (piv==0 || gequal0(vr[piv])) continue;
-        /* c = vr[piv]  (M[j][piv] == 1 since normalized).
-           Clone c before the inner loop: when k==piv, gunclone(vr[piv])
-           would free the object c borrowed, making gmul(c,...) undefined. */
-        GEN c = gclone(vr[piv]);
-        gunclone(cf[j+1]);
-        cf[j+1] = gclone(c);
-        /* vr -= c * M[j] */
-        for (int k=1; k<=d; k++) {
-            if (gequal0(M[j][k])) continue;
-            GEN newvk = gclone(gsub(vr[k], gmul(c, M[j][k])));
-            gunclone(vr[k]);
-            vr[k] = newvk;
-        }
-        gunclone(c);
-    }
-    *vr_out = (GEN)vr;  /* pass as opaque pointer */
-    *cf_out = (GEN)cf;
-}
-
-static void fglm_gauss_free(GEN vr_opaque, GEN cf_opaque, int d, int nrows) {
-    GEN *vr = (GEN*)vr_opaque;
-    GEN *cf = (GEN*)cf_opaque;
-    for (int k=1; k<=d; k++) gunclone(vr[k]);
-    for (int j=1; j<=nrows; j++) gunclone(cf[j]);
-    free(vr); free(cf);
-}
-
-/* ------------------------------------------------------------------ */
-/* Build output polynomial f = x^ev - sum(cf[j]*x^mono[j])           */
-/* All Term->coeff are gclone'd.                                      */
-/* ------------------------------------------------------------------ */
-
-static Poly *fglm_build(const int *ev, GEN *cf, int **monos, int nrows,
-                         int nvars, GBOrder ord)
-{
-    Poly *f = gb_poly_new(nvars);
-
-    /* leading term x^ev with coeff 1 */
-    {
-        Term *t = (Term*)malloc(sizeof(Term));
-        t->coeff = gclone(gen_1);
-        t->exp = (int*)malloc(nvars*sizeof(int));
-        memcpy(t->exp, ev, nvars*sizeof(int));
-        t->next = NULL;
-        f->head = t;
-    }
-
-    for (int j=0; j<nrows; j++) {
-        if (gequal0(cf[j+1])) continue;
-        /* coefficient for x^monos[j] term is -cf[j+1] */
-        GEN neg_c = gneg(cf[j+1]);  /* stack temp, used immediately */
-
-        /* find insertion point */
-        int *me = (int*)malloc(nvars*sizeof(int));
-        memcpy(me, monos[j], nvars*sizeof(int));
-
-        Term **cur = &f->head;
-        while (*cur) {
-            int cmp = gb_monom_cmp((*cur)->exp, me, nvars, ord);
-            if (cmp == 0) {
-                /* combine: coeff += neg_c */
-                GEN newc = gclone(gadd((*cur)->coeff, neg_c));
-                gunclone((*cur)->coeff);
-                (*cur)->coeff = newc;
-                free(me);
-                if (gequal0((*cur)->coeff)) {
-                    Term *dead = *cur; *cur = dead->next;
-                    gunclone(dead->coeff);
-                    free(dead->exp); free(dead);
-                }
-                goto next_j;
-            } else if (cmp < 0) {
-                Term *nt = (Term*)malloc(sizeof(Term));
-                nt->coeff = gclone(neg_c);
-                nt->exp = me;
-                nt->next = *cur;
-                *cur = nt;
-                goto next_j;
-            }
-            cur = &(*cur)->next;
-        }
-        {
-            Term *nt = (Term*)malloc(sizeof(Term));
-            nt->coeff = gclone(neg_c);
-            nt->exp = me;
-            nt->next = NULL;
-            *cur = nt;
-        }
-        next_j:;
-    }
-    return f;
-}
-
-/* Free a Poly whose Term->coeff are gclone'd */
-static void fglm_poly_free(Poly *p) {
-    if (!p) return;
-    Term *t = p->head;
-    while (t) {
-        Term *nx = t->next;
-        gunclone(t->coeff);
-        free(t->exp);
-        free(t);
-        t = nx;
-    }
-    free(p);
-}
-
-/* Convert fglm Poly (gclone coeffs) to GP poly via vectopoly */
-static GEN fglm_poly_to_gp(const Poly *p, int nvars, GEN vars_vec) {
-    if (gb_poly_is_zero(p)) return gen_0;
-    long n = 0;
-    for (Term *t = p->head; t; t = t->next) n++;
-    GEN terms = cgetg(n+1, t_VEC);
-    long i = 1;
-    for (Term *t = p->head; t; t = t->next) {
-        GEN ev = cgetg(nvars+1, t_VEC);
-        for (int k = 0; k < nvars; k++) gel(ev, k+1) = stoi(t->exp[k]);
-        gel(terms, i++) = mkvec2(ev, t->coeff);
-    }
-    return vectopoly(terms, vars_vec);
-}
-
-/* ------------------------------------------------------------------ */
-/* FGLM main entry point                                               */
-/* ------------------------------------------------------------------ */
-
-GEN
-groebner_fglm(GEN G, long ord_from_code, long ord_to_code, GEN prime)
-{
-    pari_sp ltop = avma;
-
-    if (typ(G) != t_VEC)
-        pari_err_TYPE("groebner_fglm: G must be t_VEC", G);
-    if (!prime || gequal0(prime))
-        prime = gen_0;
-    else if (typ(prime) != t_INT || signe(prime) <= 0)
-        pari_err_TYPE("groebner_fglm: prime must be positive integer", prime);
-
-    GBOrder ord_from = (GBOrder)ord_from_code;
-    GBOrder ord_to   = (GBOrder)ord_to_code;
-
-    GEN vars_vec = variables_vec(G);
-    GEN vars_vs  = variables_vecsmall(G);
-    int nvars    = (int)(lg(vars_vec) - 1);
-    if (nvars == 0) return gerepilecopy(ltop, cgetg(1, t_VEC));
-
-    /* Build internal basis — gclone all coefficients so they survive
-     * the many gb_reduce() calls that follow (which grow the PARI stack). */
-    Basis *B = gb_basis_new(nvars, ord_from, prime);
-    for (long i = 1; i < lg(G); i++) {
-        GEN tv = polytovec(gel(G, i), vars_vs);
-        Poly *p = gp_to_poly(tv, nvars, ord_from, prime);
-        if (!gb_poly_is_zero(p)) {
-            /* gclone every coefficient so it lives on the heap */
-            for (Term *t = p->head; t; t = t->next) {
-                GEN c = gclone(t->coeff);
-                t->coeff = c;
-            }
-            gb_basis_add(B, p);
-        } else gb_poly_free(p);
-    }
-
-    /* Standard monomials */
-    int d;
-    int **std_ev = fglm_std_mons(B, nvars, &d);
-    if (d == 0) { gb_basis_free(B); return gerepilecopy(ltop, cgetg(1, t_VEC)); }
-
-    /* Index map: exp -> 1-based position in std_ev */
-    FMap *std_idx = fmap_new(nvars);
-    for (int i = 0; i < d; i++) fmap_put(std_idx, std_ev[i], (long)(i+1));
-
-    /* Gauss matrix, starts empty — filled as independent monomials are found */
-    GEN  **M      = (GEN**)malloc(d * sizeof(GEN*));
-    int   *pivots = (int*)calloc(d, sizeof(int));
-    int  **mono_ev= (int**)malloc(d * sizeof(int*));
-    int    nrows  = 0;
-
-    /* Enumerate monomials in ord_to order */
-    FHeap *pq      = fheap_new(nvars, ord_to);
-    FMap  *pq_seen = fmap_new(nvars);
-
-    int cap_out = 32;
-    Poly **out_p  = (Poly**)malloc(cap_out*sizeof(Poly*));
-    int  **out_lm = (int**)malloc(cap_out*sizeof(int*));
-    int    n_out  = 0;
-
-    /* Seed with constant monomial 1 */
-    {
-        int *zero = (int*)calloc(nvars, sizeof(int));
-        fmap_put(pq_seen, zero, 1);
-        fheap_push(pq, zero);
-    }
-
-    while (pq->size > 0) {
-        int *ev = fheap_pop(pq);
-
-        /* skip if divisible by output LM */
-        int skip = 0;
-        for (int i=0; i<n_out; i++)
-            if (gb_monom_divides(out_lm[i], ev, nvars)) { skip=1; break; }
-        if (skip) { free(ev); continue; }
-
-        /* compute NF(x^ev) */
-        Poly *tp = gb_poly_new(nvars);
-        {
-            Term *t = (Term*)malloc(sizeof(Term));
-            t->coeff = gclone(gen_1);
-            t->exp   = (int*)malloc(nvars*sizeof(int));
-            memcpy(t->exp, ev, nvars*sizeof(int));
-            t->next  = NULL;
-            tp->head = t;
-        }
-        Poly *nf = gb_reduce(tp, B);
-        gunclone(tp->head->coeff); tp->head->coeff = NULL; gb_poly_free(tp);
-
-        GEN *cv = fglm_nf_to_vec(nf, std_idx, d);
-        gb_poly_free(nf);
-
-        GEN vr_op, cf_op;
-        fglm_gauss(cv, M, pivots, nrows, d, &vr_op, &cf_op);
-        fglm_vec_free(cv, d);
-
-        GEN *vr = (GEN*)vr_op;
-        GEN *cf = (GEN*)cf_op;
-
-        int piv = 0;
-        for (int k=1; k<=d; k++) if (!gequal0(vr[k])) { piv=k; break; }
-
-        if (piv == 0) {
-            /* dependent: build GB element */
-            Poly *f = fglm_build(ev, cf, mono_ev, nrows, nvars, ord_to);
-            fglm_gauss_free(vr_op, cf_op, d, nrows);
-
-            if (n_out == cap_out) {
-                cap_out *= 2;
-                out_p  = (Poly**)realloc(out_p,  cap_out*sizeof(Poly*));
-                out_lm = (int**)realloc(out_lm, cap_out*sizeof(int*));
-            }
-            out_p[n_out]  = f;
-            out_lm[n_out] = (int*)malloc(nvars*sizeof(int));
-            memcpy(out_lm[n_out], ev, nvars*sizeof(int));
-            n_out++;
-            free(ev);
-        } else {
-            /* independent: store row if matrix not yet full */
-            int nrows_before = nrows;
-            if (nrows < d) {
-                GEN *row = (GEN*)malloc((d+1)*sizeof(GEN));
-                GEN pv = vr[piv];
-                for (int k=1; k<=d; k++) row[k] = gclone(gdiv(vr[k], pv));
-                M[nrows]       = row;
-                pivots[nrows]  = piv;
-                mono_ev[nrows] = (int*)malloc(nvars*sizeof(int));
-                memcpy(mono_ev[nrows], ev, nvars*sizeof(int));
-                nrows++;
-            }
-            fglm_gauss_free(vr_op, cf_op, d, nrows_before);
-
-            /* enqueue neighbours */
-            for (int i=0; i<nvars; i++) {
-                int *nev = (int*)malloc(nvars*sizeof(int));
-                memcpy(nev, ev, nvars*sizeof(int));
-                nev[i]++;
-                int skip2=0;
-                for (int j=0; j<n_out; j++)
-                    if (gb_monom_divides(out_lm[j], nev, nvars)) {skip2=1;break;}
-                if (skip2) { free(nev); continue; }
-                if (fmap_put(pq_seen, nev, 1)) fheap_push(pq, nev);
-                else free(nev);
-            }
-            free(ev);
-        }
-    }
-
-    /* Convert to GP */
-    GEN result = cgetg(n_out+1, t_VEC);
-    for (int i=0; i<n_out; i++)
-        gel(result, i+1) = fglm_poly_to_gp(out_p[i], nvars, vars_vec);
-
-    /* Cleanup */
-    for (int i=0; i<n_out; i++) { fglm_poly_free(out_p[i]); free(out_lm[i]); }
-    free(out_p); free(out_lm);
-    fheap_free(pq); fmap_free(pq_seen);
-    for (int i=0; i<nrows; i++) {
-        for (int k=1; k<=d; k++) gunclone(M[i][k]);
-        free(M[i]); free(mono_ev[i]);
-    }
-    free(M); free(pivots); free(mono_ev);
-    fmap_free(std_idx);
-    for (int i=0; i<d; i++) free(std_ev[i]);
-    free(std_ev);
-    gb_basis_free(B);
-
-    return gerepilecopy(ltop, result);
 }
