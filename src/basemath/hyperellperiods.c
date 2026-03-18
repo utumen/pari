@@ -495,11 +495,9 @@ static GEN
 periodmat(GEN P, long prec)
 {
   pari_sp av = avma;
-  GEN l = leading_coeff(P), A = roots(P, prec);
-  GEN hc, lambda;
-  GEN tree, tau, h, coh1x_homC, IntC, ABtoC;
-  long g = (lg(A)-2)/2;
-  long npoints;
+  GEN A = roots(P, prec), hc, lambda, tree, tau, h, coh1x_homC, IntC, ABtoC;
+  long npoints, g = (lg(A)-2)/2;
+
   lambda = Pi2n(-1, DEFAULTPREC);
   max_spanning(A, 2*g, lambda, DEFAULTPREC, &tree, &tau);
   h = integration_parameters(tau, stoi(prec), lambda, DEFAULTPREC, &npoints);
@@ -510,7 +508,8 @@ periodmat(GEN P, long prec)
   coh1x_homC = periods_spanning(hc, prec);
   IntC = intersection_spanning(A, tree, prec);
   ABtoC = symplectic_reduction(IntC, g, NULL);
-  return gc_upto(av, gdiv(gmul(coh1x_homC, ABtoC), gmul2n(gsqrt(l, prec),-1)));
+  return gc_upto(av, gdiv(gmul(coh1x_homC, ABtoC),
+                          gmul2n(gsqrt(leading_coeff(P), prec),-1)));
 }
 static long
 hyperellgenus(GEN H)
