@@ -164,11 +164,9 @@ symplectic_reduction(GEN m, long g, GEN * d)
       for (k = j + 1; k <= len; k++)
         if (signe(gcoeff(m,i,k)))
         {
-          if (gequal0(remii(gcoeff(m,i,k), gcoeff(m,i,j))))
-          {
-            GEN q = gneg(gdiv(gcoeff(m,i,k), gcoeff(m,i,j)));
-            transvect_step(p, m, k, j, q);
-          }
+          GEN r, q = dvmdii(gcoeff(m,i,k), gcoeff(m,i,j), &r);
+          if (r == gen_0)
+            transvect_step(p, m, k, j, negi(q));
           else
             bezout_step(p, m, j, k, gcoeff(m,i,j), gcoeff(m,i,k));
         }
@@ -177,16 +175,14 @@ symplectic_reduction(GEN m, long g, GEN * d)
       for (k = j + 1; k <= len; k++)
         if (signe(gcoeff(m,j,k)))
         {
-          if (gequal0(remii(gcoeff(m,j,k), gcoeff(m,i,j))))
-          {
-            GEN q = gdiv(gcoeff(m,j,k), gcoeff(m,i,j));
+          GEN r, q = dvmdii(gcoeff(m,j,k), gcoeff(m,i,j), &r);
+          if (r == gen_0)
             transvect_step(p, m, k, i, q);
-          }
           else
           {
             bezout_step(p, m, i, k, gcoeff(m,j,i), gcoeff(m,j,k));
             /* warning: row i now contains some ck.cl... */
-                        cleared = 0;
+            cleared = 0;
           }
         }
     }
