@@ -198,23 +198,11 @@ static GEN
 make_Aprim(GEN A, long ia, long ib)
 {
   long i, j = 0, lA = lg(A);
-  GEN Aprim;
-  if (ib)
-  {
-    GEN a = gel(A, ia), b = gel(A, ib);
-    Aprim = cgetg(lA-2, t_VEC);
-    for (i = 1; i < lA; ++i)
-      if (i != ia && i != ib)
-        gel(Aprim, ++j) = gdiv(gsub(gsub(gmulsg(2, gel(A, i)), a), b), gsub(b, a));
-  }
-  else
-  {
-    GEN a = gel(A, ia);
-    Aprim = cgetg(lA-1, t_VEC);
-    for (i = 1; i < lA; ++i)
-      if (i != ia)
-        gel(Aprim, ++j) = gdiv(gsub(a, gmulsg(2, gel(A, i))), a);
-  }
+  GEN a = gel(A, ia), b = gel(A, ib), p = gadd(b, a), m = gsub(b, a);
+  GEN Aprim = cgetg(lA - 2, t_VEC);
+  for (i = 1; i < lA; ++i)
+    if (i != ia && i != ib)
+      gel(Aprim, ++j) = gdiv(gsub(gmulsg(2, gel(A, i)), p), m);
   return Aprim;
 }
 
@@ -226,13 +214,9 @@ sqrt_affinereduction(GEN Aprim, GEN z, long prec)
   long i, l = lg(Aprim), s = 0;
   for (i = 1; i < l; ++i)
   {
-    if (signe(real_i(gel(Aprim, i))) > 0)
-    {
-      s++;
-      p = gmul(p, gsqrt(gsub(gel(Aprim, i), z), prec));
-    }
-    else
-      p = gmul(p, gsqrt(gsub(z, gel(Aprim, i)), prec));
+    GEN a = gel(Aprim, i);
+    if (signe(real_i(a)) > 0) { s++; a = gsub(a, z); } else a = gsub(z, a);
+    p = gmul(p, gsqrt(a, prec));
   }
   return gc_upto(av, gmul(p, powIs(s)));
 }
@@ -244,10 +228,10 @@ intersection_abbd(GEN A, long ia, long ib, long id, long prec)
   long k = lg(A)-1;
   GEN a = gel(A, ia), b = gel(A, ib), d = gel(A, id);
   GEN fbd = gmul(gpowgs(gsqrt(gsub(d, b), prec), k),
-      sqrt_affinereduction(make_Aprim(A, ib, id), gen_m1, prec));
+                 sqrt_affinereduction(make_Aprim(A, ib, id), gen_m1, prec));
   GEN fab = gmul(gpowgs(gsqrt(gsub(b, a), prec), k),
-      sqrt_affinereduction(make_Aprim(A, ia, ib), gen_1, prec));
-  return gc_long(av, gcmpgs(imag_i(gdiv(fbd, fab)), 0) < 0 ? -1: 1);
+                 sqrt_affinereduction(make_Aprim(A, ia, ib), gen_1, prec));
+  return gc_long(av, signe(imag_i(gdiv(fbd, fab))));
 }
 
 static long
@@ -255,13 +239,12 @@ intersection_abcb(GEN A, long ia, long ib, long ic, long prec)
 {
   pari_sp av = avma;
   long k = lg(A)-1;
-  GEN a = gel(A, ia), b = gel(A, ib), c = gel(A, ic);
-  GEN Aprim, fab, fcb;
-  Aprim = make_Aprim(A, ic, ib);
-  fcb = gmul(gpowgs(gsqrt(gsub(b, c), prec), k), sqrt_affinereduction(Aprim, stoi(1), prec));
-  Aprim = make_Aprim(A, ia, ib);
-  fab = gmul(gpowgs(gsqrt(gsub(b, a), prec), k), sqrt_affinereduction(Aprim, stoi(1), prec));
-  return gc_long(av, gcmpgs(imag_i(gdiv(fab, fcb)), 0) < 0 ? -1: 1);
+  GEN a = gel(A, ia), b = gel(A, ib), c = gel(A, ic), fab, fcb;
+  fcb = gmul(gpowgs(gsqrt(gsub(b, c), prec), k),
+             sqrt_affinereduction(make_Aprim(A, ic, ib), gen_1, prec));
+  fab = gmul(gpowgs(gsqrt(gsub(b, a), prec), k),
+             sqrt_affinereduction(make_Aprim(A, ia, ib), gen_1, prec));
+  return gc_long(av, signe(imag_i(gdiv(fab, fcb))));
 }
 
 static long
@@ -269,19 +252,12 @@ intersection_abad(GEN A, long ia, long ib, long id, long prec)
 {
   pari_sp av = avma;
   long k = lg(A)-1;
-  GEN a = gel(A, ia), b = gel(A, ib), d = gel(A, id);
-  GEN Aprim, fab, fad;
-  long i, j = 0;
-  Aprim = make_Aprim(A, ia, id);
-  fad = gmul(gpowgs(gsqrt(gsub(d, a), prec), k), sqrt_affinereduction(Aprim, gen_m1, prec));
-  Aprim = make_Aprim(A, ia, ib);
-  for (i = 1; i <= k; ++i)
-  {
-    if (!((i == ia) || (i == ib)))
-      gel(Aprim, ++j) = gdiv(gsub(gsub(gmulsg(2, gel(A, i)), a), b), gsub(b, a));
-  }
-  fab = gmul(gpowgs(gsqrt(gsub(b, a), prec), k), sqrt_affinereduction(Aprim, gen_m1, prec));
-  return gc_long(av, gcmpgs(imag_i(gdiv(fab, fad)), 0) < 0 ? -1 : 1);
+  GEN a = gel(A, ia), b = gel(A, ib), d = gel(A, id), fab, fad;
+  fad = gmul(gpowgs(gsqrt(gsub(d, a), prec), k),
+             sqrt_affinereduction(make_Aprim(A, ia, id), gen_m1, prec));
+  fab = gmul(gpowgs(gsqrt(gsub(b, a), prec), k),
+             sqrt_affinereduction(make_Aprim(A, ia, ib), gen_m1, prec));
+  return gc_long(av, signe(imag_i(gdiv(fab, fad))));
 }
 
 /* inner intersection I[ab].I[cd] */
@@ -291,8 +267,8 @@ intersection_inner(GEN A, long ia, long ib, long ic, long id, long prec)
 {
   pari_sp av = avma;
   GEN a = gel(A, ia), b = gel(A, ib), c = gel(A, ic), d = gel(A, id);
-  GEN xp, fp, xpab, pb, xpcd, fpab, fpcd, p;
-  long i, lA = lg(A);
+  GEN xp, fp, xpab, pb, xpcd, fpab, fpcd;
+  long lA = lg(A);
   GEN cprim = gdiv(gsub(gsub(gmulsg(2, c), a), b), gsub(b, a));
   GEN dprim = gdiv(gsub(gsub(gmulsg(2, d), a), b), gsub(b, a));
   GEN imc = imag_i(cprim), imd = imag_i(dprim);
@@ -308,17 +284,11 @@ intersection_inner(GEN A, long ia, long ib, long ic, long id, long prec)
   xpab = gdiv(xp, fp);
   pb = gadd(gmul(gdivgs(gsub(b, a), 2), xpab), gdivgs(gadd(b, a), 2));
   xpcd = gdiv(gsub(gsub(gmulsg(2, pb), c), d), gsub(d, c));
-  p = gen_1;
-  for (i = 1; i < lA; ++i)
-    if (i != ia && i != ib)
-      p = gmul(p, gsqrt(gsub(xpab, gdiv(gsub(gsub(gmulsg(2, gel(A, i)), a), b), gsub(b, a))), prec));
   /* should be in ]-1,1[ */
-  fpab = gmul(gpowgs(gsqrt(gsub(b, a), prec), lA-1), p);
-  p = gen_1;
-  for (i = 1; i < lA; ++i)
-    if (i != ic && i != id)
-      p = gmul(p, gsqrt(gsub(xpcd, gdiv(gsub(gsub(gmulsg(2, gel(A, i)), c), d), gsub(d, c))), prec));
-  fpcd = gmul(gpowgs(gsqrt(gsub(d, c), prec), lA-1), p);
+  fpab = gmul(gpowgs(gsqrt(gsub(b, a), prec), lA-1),
+              sqrt_affinereduction(make_Aprim(A, ia, ib), xpab, prec));
+  fpcd = gmul(gpowgs(gsqrt(gsub(d, c), prec), lA-1),
+              sqrt_affinereduction(make_Aprim(A, ic, id), xpcd, prec));
   return gc_long(av, 2*signe(fp)*signe(real_i(gdiv(fpab, fpcd))));
 }
 
