@@ -533,7 +533,7 @@ genus2BSDperiod(GEN C, long prec)
 {
   pari_sp av = avma;
   forsubset_t iter;
-  GEN PQ, P, M, Om = NULL, Omr, d, r, v;
+  GEN PQ, P, M, v, B = int2n(prec >> 1);
   long g;
   PQ = hyperellminimalmodel(C, NULL, NULL);
   P = gadd(gmulsg(4, gel(PQ, 1)), gsqr(gel(PQ, 2)));
@@ -542,14 +542,18 @@ genus2BSDperiod(GEN C, long prec)
   forsubset_init(&iter, mkvec2s(2*g,g));
   while ((v = forsubset_next(&iter)))
   {
-    Om = extract0(M, identity_perm(g), v);
-    if (expo(gabs(det(Om), prec))>-(prec>>1))
-      break;
+    GEN Om = vecpermute(M, v), Dm = det(Om);
+    if (expo(Dm) > -(prec>>1))
+    {
+      GEN r, d, Omr = bestappr(gmul(ginv(Om), M), B);
+      Omr = Q_remove_denom(Omr, &d);
+      r = gmul(Dm, ZM_det_triangular(ZM_hnf(Omr)));
+      if (d) r = gdiv(r, gsqr(d));
+      return gc_upto(av, gabs(r, prec));
+    }
   }
-  Omr = bestappr(gmul(ginv(Om), M), int2n(prec>>1));
-  d = denominator(Omr, NULL);
-  r = gabs(gdiv(gmul(det(Om), det(mathnf0(gmul(Omr, d), 0))), gsqr(d)), prec);
-  return gc_upto(av, r);
+  pari_err_BUG("genus2BSDperiod");
+  return NULL; /* LCOV_EXCL_LINE */
 }
 
 GEN
