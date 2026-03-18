@@ -1,3 +1,23 @@
 install(groebner,"GD2,L,DG");
 install(groebner_reduce,"GGD2,L,DG");
-\r groebner_tools.gp
+/* \r groebner_tools.gp */
+install("ideal_reduce","D0,G,D0,G,D2,L,DG");
+install("ideal_member","lD0,G,D0,G,D2,L,DG");
+install("ideal_member_gb","lD0,G,D0,G,D2,L,DG");
+install("ideal_is_zero_dim","lD0,G,D2,L,DG");
+install("ideal_dim","D0,G,D2,L,DG");
+install("ideal_degree","lD0,G,D2,L,DG");
+install("ideal_saturate","D0,G,D0,G,D2,L,DG");
+install("gb_bases_equal","lD0,G,D0,G,LD0,G,");
+install("ideal_intersect","D0,G,D0,G,D2,L,DG");
+install("ideal_quotient","D0,G,D0,G,D2,L,DG");
+install("ideal_radical_member","lD0,G,D0,G,D2,L,DG");
+install("ideal_hilbert_series","D0,G,D2,L,DGp");
+install("ideal_hilbert_function","D0,G,LD2,L,DGp");
+install("ideal_hilbert_poly","D0,G,D2,L,DGp");
+install("ideal_fglm","D0,G,D2,L,D0,L,DGp");
+install("ideal_lex_gb","D0,G,DGp");
+install("ideal_info","vD0,G,D2,L,DGp");
+
+
+
