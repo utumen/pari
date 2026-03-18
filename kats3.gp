@@ -66,3 +66,38 @@ cyclic(n) = {
   Vec(polys);
 }
             
+\\ Function to generate the ECO-n benchmark system
+\\ n: number of variables/equations
+econ_bench(n) = {
+    local(vars, eqns, s);
+    
+    \\ Define variables x1, x2, ..., xn
+    vars = vector(n, i, varstr("x", i));
+    eqns = List();
+    
+    \\ Standard ECO-n formulation (often used in POSSO/FRISCO benchmarks)
+    \\ Equation 1 to n-1: Sums with decreasing complexity
+    for(k=1, n-1,
+        s = 0;
+        for(i=1, n-k,
+            s += vars[i] * vars[i+k];
+        );
+        \\ Add trailing terms or constants based on the specific ECO variant
+        \\ This version follows the standard 'Economic' benchmark structure:
+        listput(eqns, s + vars[n-k+1] - 1);
+    );
+    
+    \\ The final equation is usually the product or a large sum
+    s = 1;
+    for(i=1, n, s *= vars[i]);
+    listput(eqns, s - 1);
+    
+    return(Vec(eqns));
+}
+
+\\ Example: Generate ECO-3
+print("ECO-3 System:");
+print(econ_bench(3));
+
+\\ To test the complexity, you can use the built-in ideal functions if using 
+\\ a GP version with experimental GB support, or export to Singular/Macaulay2.
