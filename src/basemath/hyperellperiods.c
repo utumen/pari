@@ -295,18 +295,13 @@ intersection_inner(GEN A, long ia, long ib, long ic, long id, long prec)
 static long
 intersection(GEN A, long ia, long ib, long ic, long id, long prec)
 {
-  if (ia == ib || ic == id)
-    return 0; /* bad entry */
-  if ((ia == ic && ib == id) || (ia == id && ib == ic))
-    return 0; /* self intersection */
-  if (ia == ic)
-    return intersection_abad(A, ia, ib, id, prec);
-  if (ib == ic)
-    return intersection_abbd(A, ia, ib, id, prec);
-  if (ia == id)
-    return -intersection_abbd(A, ic, id, ib, prec);
-  if (ib == id)
-    return intersection_abcb(A, ia, ib, ic, prec);
+  if (ia == ib || ic == id) return 0; /* bad entry */
+  if (ia == ic && ib == id) return 0; /* self intersection */
+  if (ia == id && ib == ic) return 0; /* self intersection */
+  if (ia == ic) return intersection_abad(A, ia, ib, id, prec);
+  if (ib == ic) return intersection_abbd(A, ia, ib, id, prec);
+  if (ia == id) return -intersection_abbd(A, ic, id, ib, prec);
+  if (ib == id) return intersection_abcb(A, ia, ib, ic, prec);
   return intersection_inner(A, ia, ib, ic, id, prec);
 }
 
