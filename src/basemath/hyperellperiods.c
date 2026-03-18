@@ -238,7 +238,7 @@ sqrt_affinereduction(GEN Aprim, GEN z, long prec)
 }
 
 static long
-intersection_abbd(GEN A, long ia, long ib, long ic, long id, long prec)
+intersection_abbd(GEN A, long ia, long ib, long id, long prec)
 {
   pari_sp av = avma;
   long k = lg(A)-1;
@@ -251,7 +251,7 @@ intersection_abbd(GEN A, long ia, long ib, long ic, long id, long prec)
 }
 
 static long
-intersection_abcb(GEN A, long ia, long ib, long ic, long id, long prec)
+intersection_abcb(GEN A, long ia, long ib, long ic, long prec)
 {
   pari_sp av = avma;
   long k = lg(A)-1;
@@ -265,7 +265,7 @@ intersection_abcb(GEN A, long ia, long ib, long ic, long id, long prec)
 }
 
 static long
-intersection_abad(GEN A, long ia, long ib, long ic, long id, long prec)
+intersection_abad(GEN A, long ia, long ib, long id, long prec)
 {
   pari_sp av = avma;
   long k = lg(A)-1;
@@ -330,13 +330,13 @@ intersection(GEN A, long ia, long ib, long ic, long id, long prec)
   if ((ia == ic && ib == id) || (ia == id && ib == ic))
     return 0; /* self intersection */
   if (ia == ic)
-    return intersection_abad(A, ia, ib, ic, id, prec);
+    return intersection_abad(A, ia, ib, id, prec);
   if (ib == ic)
-    return intersection_abbd(A, ia, ib, ic, id, prec);
+    return intersection_abbd(A, ia, ib, id, prec);
   if (ia == id)
-    return -intersection_abbd(A, ic, id, ia, ib, prec);
+    return -intersection_abbd(A, ic, id, ib, prec);
   if (ib == id)
-    return intersection_abcb(A, ia, ib, ic, id, prec);
+    return intersection_abcb(A, ia, ib, ic, prec);
   return intersection_inner(A, ia, ib, ic, id, prec);
 }
 
@@ -439,7 +439,7 @@ h_opt(GEN D, GEN tau, GEN M2, GEN lambda, long prec)
 }
 
 static GEN
-integration_parameters(GEN A, GEN tree, GEN tau, GEN D, GEN lambda, long prec, long *pnpoints)
+integration_parameters(GEN tau, GEN D, GEN lambda, long prec, long *pnpoints)
 {
   GEN h = h_opt(D, tau, gen_1, lambda, prec);
   *pnpoints = itos(gceil(gdiv(t_opt(D, gen_2, lambda, prec), h)));
@@ -548,8 +548,7 @@ periodmat(GEN P, long prec)
   long npoints;
   lambda = Pi2n(-1, DEFAULTPREC);
   max_spanning(A, 2*g, lambda, DEFAULTPREC, &tree, &tau);
-  h = integration_parameters(A, tree, tau, stoi(prec), lambda,
-                             DEFAULTPREC, &npoints);
+  h = integration_parameters(tau, stoi(prec), lambda, DEFAULTPREC, &npoints);
   h = rtor(h, prec);
   lambda = Pi2n(-1,prec);
   hc = mkvec5(stoi(g), A, tree, gen_0, gen_0);
