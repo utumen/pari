@@ -438,44 +438,34 @@ integration_points_thsh(GEN h, long npoints, GEN lambda, long prec, GEN *ph, GEN
 }
 
 static GEN
-tau_3(GEN ai, GEN aj, GEN ak, GEN lambda, long prec)
-{
-  GEN zk = gdiv(gsub(gsub(gmulsg(2, ak), ai), aj), gsub(aj, ai));
-  GEN xItau = gasinh(gdiv(gatanh(zk, prec), lambda), prec);
-  return gabs(imag_i(xItau), prec);
-}
-
-static GEN
 tau_edge(GEN A, long i, long j, GEN lambda, long prec)
 {
-  GEN tauij = utoipos(4);
-  long l = lg(A), k;
+  GEN tauij = utoipos(4), Aprim = make_Aprim(A, i, j);
+  long l = lg(Aprim), k;
   for (k = 1; k < l; ++k)
   {
-    if (k == i || k == j)
-      continue;
-    tauij = gmin(tauij, tau_3(gel(A, i), gel(A, j), gel(A, k), lambda, prec));
+    GEN xItau = gasinh(gdiv(gatanh(gel(Aprim,k), prec), lambda), prec);
+    tauij = gmin_shallow(tauij, absr(imag_i(xItau)));
   }
   return tauij;
 }
 
 static void
-max_spanning(GEN A, long nedges, GEN lambda, long prec, GEN *ptree, GEN *ptaumin)
+max_spanning(GEN A, long nedge, GEN lambda, long prec, GEN *ptree, GEN *ptaumin)
 {
   pari_sp av = avma;
-  GEN tau_v, tau_c, per;
-  long z;
-  GEN taken, tree, taumin;
-  long i, j, k;
-  long n = lg(A)-1, m = (n*(n-1))>>1;
+  GEN real_A, tau_v, tau_c, per, taken, tree, taumin;
+  long z, i, j, k, n = lg(A)-1, m = (n*(n-1))>>1;
+
   tau_v = cgetg(m+1, t_VEC);
   tau_c = cgetg(m+1, t_VEC);
+  real_A = real_i(A);
   z = 1;
   for (i = 1; i <= n; ++i)
     for (j = i+1; j <= n; ++j)
     {
       gel(tau_v, z) = tau_edge(A, i, j, lambda, prec);
-      if (gcmp(real_i(gel(A, i)), real_i(gel(A, j))) > 0)
+      if (gcmp(gel(real_A, i), gel(real_A, j)) > 0)
         gel(tau_c, z) = mkvecsmall2(j, i);
       else
         gel(tau_c, z) = mkvecsmall2(i, j);
@@ -485,14 +475,13 @@ max_spanning(GEN A, long nedges, GEN lambda, long prec, GEN *ptree, GEN *ptaumin
   tau_v = vecpermute(tau_v, per);
   tau_c = vecpermute(tau_c, per);
   taken = zero_Flv(n);
-  tree = cgetg(nedges+1, t_VEC);
+  tree = cgetg(nedge+1, t_VEC);
   taken[mael(tau_c, m, 1)] = 1;
   taumin = gel(tau_v, m);
-  for (k = 1; k <= nedges; ++k)
+  for (k = 1; k <= nedge; ++k)
   {
     z = m;
-    while(taken[mael(tau_c, z, 1)]+taken[mael(tau_c, z, 2)] != 1)
-      z--;
+    while (taken[mael(tau_c, z, 1)]+taken[mael(tau_c, z, 2)] != 1) z--;
     gel(tree, k) = gel(tau_c, z);
     taumin = gmin_shallow(taumin, gel(tau_v, z));
     taken[mael(tau_c, z, 1)] = taken[mael(tau_c, z, 2)] = 1;
