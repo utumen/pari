@@ -268,26 +268,26 @@ intersection_inner(GEN A, long ia, long ib, long ic, long id, long prec)
   pari_sp av = avma;
   GEN a = gel(A, ia), b = gel(A, ib), c = gel(A, ic), d = gel(A, id);
   GEN xp, fp, xpab, pb, xpcd, fpab, fpcd;
-  long lA = lg(A);
-  GEN cprim = gdiv(gsub(gsub(gmulsg(2, c), a), b), gsub(b, a));
-  GEN dprim = gdiv(gsub(gsub(gmulsg(2, d), a), b), gsub(b, a));
+  GEN bpa = gadd(b, a), bma = gsub(b, a), dpc, dmc;
+  GEN cprim = gdiv(gsub(gmulsg(2, c), bpa), bma);
+  GEN dprim = gdiv(gsub(gmulsg(2, d), bpa), bma);
   GEN imc = imag_i(cprim), imd = imag_i(dprim);
-  if (signe(imc)*signe(imd) == 1)
-    return 0;
+  long k;
+  if (signe(imc)*signe(imd) == 1) return 0;
   /* on the same side */
   /* p the intersection */
   xp = imag_i(gmul(gconj(cprim), gsub(dprim, cprim)));
   fp = gsub(imd, imc);
-  if (gcmp(gabs(xp, prec), gabs(fp, prec)) >= 0)
-    return 0;
+  if (gcmp(gabs(xp, prec), gabs(fp, prec)) >= 0) return 0;
   /* discard if xp not in ]-1,1[ */
-  xpab = gdiv(xp, fp);
-  pb = gadd(gmul(gdivgs(gsub(b, a), 2), xpab), gdivgs(gadd(b, a), 2));
-  xpcd = gdiv(gsub(gsub(gmulsg(2, pb), c), d), gsub(d, c));
+  xpab = gdiv(xp, fp); dpc = gadd(d, c); dmc = gsub(d, c);
+  pb = gadd(gmul(gdivgs(bma, 2), xpab), gdivgs(bpa, 2));
+  xpcd = gdiv(gsub(gmulsg(2, pb), dpc), dmc);
   /* should be in ]-1,1[ */
-  fpab = gmul(gpowgs(gsqrt(gsub(b, a), prec), lA-1),
+  k = lg(A)-1;
+  fpab = gmul(gpowgs(gsqrt(bma, prec), k),
               sqrt_affinereduction(make_Aprim(A, ia, ib), xpab, prec));
-  fpcd = gmul(gpowgs(gsqrt(gsub(d, c), prec), lA-1),
+  fpcd = gmul(gpowgs(gsqrt(dmc, prec), k),
               sqrt_affinereduction(make_Aprim(A, ic, id), xpcd, prec));
   return gc_long(av, 2*signe(fp)*signe(real_i(gdiv(fpab, fpcd))));
 }
