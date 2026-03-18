@@ -1231,7 +1231,6 @@ groebner_reduce(GEN f, GEN G, long codelex, GEN prime)
 /*                             TOOLS                                   */
 /***********************************************************************/
 
-void init_groebner_tools(void);
 GEN gb_check_prime(GEN p);
 GEN gb_lm_data(GEN G);
 GEN gb_poly_lm_rec(GEN f, GEN vars, long nvars, long idx, GEN ev);
@@ -1278,15 +1277,6 @@ GEN fglm_solve_orig(GEN v, GEN M_orig, long nrows, long d, GEN pp);
 GEN ideal_fglm(GEN G, long ord_from/*=2*/, long ord_to/*=0*/, GEN p, long prec);
 GEN ideal_lex_gb(GEN I, GEN p, long prec);
 void ideal_info(GEN I, long ord/*=2*/, GEN p, long prec);
-extern GEN groebner(GEN, long, GEN);
-extern GEN groebner_reduce(GEN, GEN, long, GEN);
-/*End of prototype*/
-
-void
-init_groebner_tools(void)	  /* void */
-{
-  return;
-}
 
 /* ============================================================ */
 /* groebner_tools.gp */
@@ -1368,37 +1358,14 @@ gb_check_prime(GEN p)
 /* The variable list (a t_VEC of variable GENs) is also needed by */
 /* callers, so we return [lm_list, vars_vec]. */
 GEN
-gb_lm_data(GEN G)	  /* vec */
+gb_lm_data(GEN G)
 {
-  GEN vars = gen_0;
-  GEN lms = gen_0, g = gen_0, lm = gen_0;
-  long l1;
-  GEN p2;	  /* vec */
-  long l3;
-  GEN p4;	  /* vec */
-  vars = variables_vec(G);
-  l1 = glength(G);
-  {
-    long l5;
-    p2 = cgetg(l1+1, t_VEC);
-    for (l5 = 1; l5 <= l1; ++l5)
-      gel(p2, l5) = gen_0;
-  }
-  lms = p2;
-  l3 = glength(G);
-  {
-    long i;
-    for (i = 1; i <= l3; ++i)
-    {
-      g = gcopy(gel(G, i));
-      lm = gb_poly_lm(g, vars);
-      gel(lms, i) = gcopy(lm);
-    }
-  }
-  p4 = cgetg(3, t_VEC);
-  gel(p4, 1) = gcopy(lms);
-  gel(p4, 2) = gcopy(vars);
-  return p4;
+  GEN vars = variables_vec(G), lms;
+  long nvars = lg(vars) - 1, i;
+  lms = cgetg(nvars + 1, t_VEC);
+  for (i = 1; i <= nvars; i++)
+    gel(lms, i) = gb_poly_lm(gel(G, i), vars);
+  return mkvec2(lms, vars);
 }
 
 /* gb_poly_lm_rec(f, vars, nvars, idx, ev) */
@@ -1407,82 +1374,39 @@ gb_lm_data(GEN G)	  /* vec */
 GEN
 gb_poly_lm_rec(GEN f, GEN vars, long nvars, long idx, GEN ev)
 {
-  GEN best;
-  GEN p1;	  /* vec */
-  long best_set = 0, d;
-  GEN c = gen_0, ne = gen_0, r = gen_0;
-  {
-    long l2;
-    p1 = cgetg(nvars+1, t_VEC);
-    for (l2 = 1; l2 <= nvars; ++l2)
-      gel(p1, l2) = gen_0;
-  }
-  best = p1;
+  GEN best = zerovec(nvars), c, ne, r;
+  long best_set = 0, d, k;
   if (idx > nvars)
   {
-    GEN p3 = gen_0;
+    GEN p3;
     /* All variables consumed: f should be a scalar */
-    if (!gequalgs(f, 0))
+    if (!gequal0(f))
     {
-      GEN p4;	  /* vec */
-      {
-        long ii;
-        p4 = cgetg(nvars+1, t_VEC);
-        for (ii = 1; ii <= nvars; ++ii)
-          gel(p4, ii) = gcopy(gel(ev, ii));
-      }
-      best = p4;
-      best_set = 1;
-    }
-    if (best_set)
+      long ii;
+      best = cgetg(nvars+1, t_VEC);
+      for (ii = 1; ii <= nvars; ++ii)
+        gel(best, ii) = gel(ev, ii);
       p3 = best;
-    else
-    {
-      GEN p5;	  /* vec */
-      {
-        long l6;
-        p5 = cgetg(nvars+1, t_VEC);
-        for (l6 = 1; l6 <= nvars; ++l6)
-          gel(p5, l6) = gen_0;
-      }
-      p3 = p5;
     }
+    else p3 = zerovec(nvars);
     return p3;
   }
-  if ((typ(f) != t_POL) || gequal0(gppoldegree(f, gvar(gel(vars, idx)))))
+  if ((typ(f) != t_POL) || !poldegree(f, gvar(gel(vars, idx))))
     /* vars[idx] does not appear: recurse with same f, next variable */
     return gb_poly_lm_rec(f, vars, nvars, idx + 1, ev);
   /* Peel off vars[idx] */
-  d = gtos(gppoldegree(f, gvar(gel(vars, idx))));
+  d = poldegree(f, gvar(gel(vars, idx)));
+  for (k = 0; k <= d; ++k)
   {
-    long k;
-    for (k = 0; k <= d; ++k)
-    {
-      GEN p7;	  /* vec */
-      c = polcoeff0(f, k, gvar(gel(vars, idx)));
-      if (gequal0(c))
-        continue;
-      {
-        long ii;
-        p7 = cgetg(nvars+1, t_VEC);
-        for (ii = 1; ii <= nvars; ++ii)
-        {
-          GEN p8 = gen_0;
-          if (ii == idx)
-            p8 = stoi(k);
-          else
-            p8 = gcopy(gel(ev, ii));
-          gel(p7, ii) = p8;
-        }
-      }
-      ne = p7;
-      r = gb_poly_lm_rec(c, vars, nvars, idx + 1, ne);
-      if ((!best_set) || gb_grevlex_gt(r, best, nvars))
-      {
-        best = r;
-        best_set = 1;
-      }
-    }
+    long ii;
+    c = polcoeff0(f, k, gvar(gel(vars, idx)));
+    if (gequal0(c)) continue;
+    ne = cgetg(nvars+1, t_VEC);
+    for (ii = 1; ii <= nvars; ++ii)
+      gel(ne, ii) = ii == idx ? stoi(k): gel(ev, ii);
+    r = gb_poly_lm_rec(c, vars, nvars, idx + 1, ne);
+    if ((!best_set) || gb_grevlex_gt(r, best, nvars))
+    { best = r; best_set = 1; }
   }
   return best;
 }
@@ -1492,16 +1416,8 @@ gb_poly_lm_rec(GEN f, GEN vars, long nvars, long idx, GEN ev)
 GEN
 gb_poly_lm(GEN f, GEN vars)
 {
-  long l1;
-  GEN p2;	  /* vec */
-  l1 = glength(vars);
-  {
-    long l3;
-    p2 = cgetg(l1+1, t_VEC);
-    for (l3 = 1; l3 <= l1; ++l3)
-      gel(p2, l3) = gen_0;
-  }
-  return gb_poly_lm_rec(f, vars, glength(vars), 1, p2);
+  long nvars = lg(vars) - 1;
+  return gb_poly_lm_rec(f, vars, nvars, 1, zerovec(nvars));
 }
 
 /* gb_grevlex_gt(a, b, nvars) */
@@ -1509,34 +1425,13 @@ gb_poly_lm(GEN f, GEN vars)
 long
 gb_grevlex_gt(GEN a, GEN b, long nvars)
 {
-  long da;
-  GEN p1;
-  long db;
-  GEN p2;
-  {
-    long i;
-    p1 = gen_0;
-    for (i = 1; i <= nvars; ++i)
-      p1 = gadd(p1, gel(a, i));
-  }
-  da = gtos(p1);
-  {
-    long i;
-    p2 = gen_0;
-    for (i = 1; i <= nvars; ++i)
-      p2 = gadd(p2, gel(b, i));
-  }
-  db = gtos(p2);
-  if (da != db)
-    return da > db;
+  long da = itos(vecsum(a)), db = itos(vecsum(b)), i;
+  if (da != db) return da > db;
   /* same total degree: reverse lex on last variable first */
+  for (i = nvars; i >= 1; i--)
   {
-    long i;
-    for (i = nvars; i >= 1; i += -1)
-    {
-      if (!gequal(gel(a, i), gel(b, i)))
-        return gcmp(gel(b, i), gel(a, i)) > 0;
-    }
+    int r = gcmp(gel(b, i), gel(a, i));
+    if (r) return r > 0;
   }
   return 0;
 }
@@ -1547,13 +1442,10 @@ gb_grevlex_gt(GEN a, GEN b, long nvars)
 long
 gb_monom_dividesl(GEN a, GEN b, long nvars)
 {
+  long i;
+  for (i = 1; i <= nvars; ++i)
   {
-    long i;
-    for (i = 1; i <= nvars; ++i)
-    {
-      if (gcmp(gel(a, i), gel(b, i)) > 0)
-        return 0;
-    }
+    if (gcmp(gel(a, i), gel(b, i)) > 0) return 0;
   }
   return 1;
 }
@@ -1570,8 +1462,7 @@ GEN
 ideal_reduce(GEN f, GEN I, long ord/*=2*/, GEN p)
 {
   GEN G;
-  if (!p)
-    p = gen_0;
+  if (!p) p = gen_0;
   G = groebner(I, ord, gb_check_prime(p));
   return groebner_reduce(f, G, ord, gb_check_prime(p));
 }
@@ -1582,8 +1473,7 @@ ideal_reduce(GEN f, GEN I, long ord/*=2*/, GEN p)
 long
 ideal_member(GEN f, GEN I, long ord/*=2*/, GEN p)	  /* bool */
 {
-  if (!p)
-    p = gen_0;
+  if (!p) p = gen_0;
   return gequal0(ideal_reduce(f, I, ord, p));
 }
 
@@ -1593,8 +1483,7 @@ ideal_member(GEN f, GEN I, long ord/*=2*/, GEN p)	  /* bool */
 long
 ideal_member_gb(GEN f, GEN G, long ord/*=2*/, GEN p)	  /* bool */
 {
-  if (!p)
-    p = gen_0;
+  if (!p) p = gen_0;
   return gequal0(groebner_reduce(f, G, ord, gb_check_prime(p)));
 }
 
@@ -1609,8 +1498,7 @@ ideal_member_gb(GEN f, GEN G, long ord/*=2*/, GEN p)	  /* bool */
 long
 ideal_is_zero_dim(GEN G, long ord/*=2*/, GEN p)	  /* bool */
 {
-  if (!p)
-    p = gen_0;
+  if (!p) p = gen_0;
   return gequal0(ideal_dim(G, ord, p));
 }
 
@@ -1629,46 +1517,24 @@ ideal_is_zero_dim(GEN G, long ord/*=2*/, GEN p)	  /* bool */
 GEN
 ideal_dim(GEN G, long ord/*=2*/, GEN p)
 {
-  GEN lmd, lms, vars;
-  long nvars;
-  GEN best = gen_0;
-  long nlms;
-  GEN p1;	  /* vec */
-  long l2;
-  if (!p)
-    p = gen_0;
-  lmd = gb_lm_data(G);
-  lms = gcopy(gel(lmd, 1));
-  vars = gcopy(gel(lmd, 2));
-  nvars = glength(vars);
-  nlms = glength(lms);
-  {
-    long i;
-    p1 = cgetg(nvars+1, t_VEC);
-    for (i = 1; i <= nvars; ++i)
-      gel(p1, i) = gen_0;
-  }
+  GEN lmd = gb_lm_data(G), lms = gel(lmd, 1), vars = gel(lmd, 2);
+  GEN best = gen_0, p1;
+  long nvars = lg(vars) - 1, nlms = lg(lms) - 1, l2;
+  if (!p) p = gen_0;
+  p1 = zerovec(nvars);
   if ((nlms == 1) && gequal(gel(lms, 1), p1))
     /* GB = {1}: ideal is the whole ring => dimension = -1 */
     return gen_m1;
   /* Iterate over all subsets of {1..nvars} */
-  l2 = itos(shifti(gen_1, nvars)) - 1;
+  l2 = (1 << nvars) - 1;
   {
     long mask;
-    for (mask = 0; mask <= l2; ++mask)
+    for (mask = 0; mask <= l2; mask++)
     {
-      long sz = 0, indep = 1;
+      long sz = 0, indep = 1, j;
       /* Build the subset and count its size */
-      {
-        long j;
-        for (j = 1; j <= nvars; ++j)
-        {
-          if ((mask>>(j - 1))&1)
-            ++sz;
-        }
-      }
-      if (gcmpsg(sz, best) <= 0)
-        continue;
+      for (j = 1; j <= nvars; ++j) if ((mask>>(j - 1))&1) sz++;
+      if (gcmpsg(sz, best) <= 0) continue;
       /* prune: can't beat current best */
       /* Check independence: for each LM, it must have at least one */
       /* variable outside the subset (otherwise the subset is not */
@@ -1679,7 +1545,7 @@ ideal_dim(GEN G, long ord/*=2*/, GEN p)
         {
           GEN e;
           long lm_in_subset = 1;
-          e = gcopy(gel(lms, i));
+          e = gel(lms, i);
           {
             long j;
             for (j = 1; j <= nvars; ++j)
@@ -1731,15 +1597,10 @@ ideal_degree(GEN G, long ord/*=2*/, GEN p)
   long nvars, nlms, deg_bound = 0, max_lm_deg = 0, count = 0;
   GEN queue, visited, zero_ev;
   GEN p1;	  /* vec */
-  if (!p)
-    p = gen_0;
-  if (!(ideal_is_zero_dim(G, ord, p)))
-    return -1;
-  lmd = gb_lm_data(G);
-  lms = gcopy(gel(lmd, 1));
-  vars = gcopy(gel(lmd, 2));
-  nvars = glength(vars);
-  nlms = glength(lms);
+  if (!p) p = gen_0;
+  if (!(ideal_is_zero_dim(G, ord, p))) return -1;
+  lmd = gb_lm_data(G); lms = gel(lmd, 1); vars = gel(lmd, 2);
+  nvars = lg(vars) - 1; nlms = lg(lms) - 1;
   {
     long i;
     for (i = 1; i <= nlms; ++i)
@@ -1752,9 +1613,8 @@ ideal_degree(GEN G, long ord/*=2*/, GEN p)
         for (k = 1; k <= nvars; ++k)
           p2 = gadd(p2, gel(gel(lms, i), k));
       }
-      td = gtos(p2);
-      if (td > max_lm_deg)
-        max_lm_deg = td;
+      td = itos(p2);
+      if (td > max_lm_deg) max_lm_deg = td;
     }
   }
   {
@@ -1785,8 +1645,7 @@ ideal_degree(GEN G, long ord/*=2*/, GEN p)
         }
       }
       /* If no pure-power LM found for x_j, use max_lm_deg as fallback */
-      if (kj < 0)
-        kj = max_lm_deg + 1;
+      if (kj < 0) kj = max_lm_deg + 1;
       deg_bound += (kj - 1);
     }
   }
@@ -1835,7 +1694,7 @@ ideal_degree(GEN G, long ord/*=2*/, GEN p)
           long ii;
           p3 = cgetg(nvars+1, t_VEC);
           for (ii = 1; ii <= nvars; ++ii)
-            gel(p3, ii) = gcopy(gel(ev, ii));
+            gel(p3, ii) = gel(ev, ii);
         }
         nev = p3;
         gel(nev, j) = gaddgs(gel(nev, j), 1);
