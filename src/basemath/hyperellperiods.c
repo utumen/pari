@@ -327,44 +327,34 @@ intersection_spanning(GEN A, GEN tree, long prec)
 }
 
 static GEN
-int_periods_affinereduction(GEN C, long i1, long i2, long prec)   /* vec */
+int_periods_affinereduction(GEN C, GEN edge, long prec)
 {
   pari_sp av = avma;
-  long g = itos(gel(C, 1));
+  long g = itos(gel(C, 1)), i1 = edge[1], i2 = edge[2];
   GEN A = gel(C, 2), a = gel(A, i1), b = gel(A, i2);
   GEN h = gel(C, 4), int_points = gel(C, 5);
-  GEN geom_factor, decprim, Aprim, res, fact;
+  GEN F, geom_factor, decprim, Aprim, res;
   long i, j, l = lg(int_points);
-  if (gcmp(real_i(a), real_i(b)) > 0)
-    pari_err_BUG("hyperellperiods");
-  geom_factor = gdivgs(gsub(b, a), 2);
+
+  if (gcmp(real_i(a), real_i(b)) > 0) pari_err_BUG("hyperellperiods");
   decprim = gdiv(gadd(b, a), gsub(b, a));
   Aprim = make_Aprim(A, i1, i2);
-  res = cgetg(g+1, t_COL);
-  gel(res, 1) = ginv(sqrt_affinereduction(Aprim, gen_0, prec));
-  for (j = 1; j < g; ++j)
-    gel(res, j + 1) = gmul(gel(res, j), decprim);
-  for (i = 1; i < l; ++i)
+  res = gpowers0(decprim, g-1, ginv(sqrt_affinereduction(Aprim, gen_0, prec)));
+  for (i = 1; i < l; i++)
   {
     GEN x  = gmael(int_points, i, 1), dx = gmael(int_points, i, 2);
     GEN tp = gdiv(dx, sqrt_affinereduction(Aprim, x, prec));
     GEN tm = gdiv(dx, sqrt_affinereduction(Aprim, gneg(x), prec));
-    gel(res, 1) = gadd(gel(res, 1), gadd(tp, tm));
-    for (j = 2; j <= g; ++j)
-    {
-      tp = gmul(tp, gadd(decprim, x));
-      tm = gmul(tm, gsub(decprim, x));
-      gel(res, j) = gadd(gel(res, j), gadd(tp, tm));
-    }
+    GEN Tp = gpowers0(gadd(decprim,x), g-1, tp);
+    GEN Tm = gpowers0(gsub(decprim,x), g-1, tm);
+    for (j = 1; j <= g; j++)
+      gel(res,j) = gadd(gel(res,j), gadd(gel(Tp,j), gel(Tm,j)));
   }
-  fact = gdiv(mulcxI(h), gpowgs(gsqrt(geom_factor, prec), lg(Aprim)-1));
-  gel(res, 1) = gmul(gel(res, 1), fact);
-  for (j = 2; j <= g; ++j)
-  {
-    fact = gmul(fact, geom_factor);
-    gel(res, j) = gmul(gel(res, j), fact);
-  }
-  return gc_GEN(av, res);
+  geom_factor = gdivgs(gsub(b, a), 2);
+  F = gpowers0(geom_factor, g-1,
+               gdiv(mulcxI(h), gpowgs(gsqrt(geom_factor, prec), lg(Aprim)-1)));
+  for (j = 1; j <= g; j++) gel(res,j) = gmul(gel(res,j), gel(F,j));
+  settyp(res, t_COL); return gc_GEN(av, res);
 }
 
 static GEN
@@ -373,11 +363,8 @@ periods_spanning(GEN C, long prec)
   GEN tree = gel(C, 3);
   long k, n = lg(tree)-1;
   GEN res = cgetg(n+1, t_MAT);
-  for (k = 1; k <= n; ++k)
-  {
-    long i = mael(tree, k, 1), j = mael(tree, k, 2);
-    gel(res, k) = gmul2n(int_periods_affinereduction(C, i, j, prec), 1);
-  }
+  for (k = 1; k <= n; k++)
+    gel(res, k) = gmul2n(int_periods_affinereduction(C, gel(tree,k), prec), 1);
   return res;
 }
 
